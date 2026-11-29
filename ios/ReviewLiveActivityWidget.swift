@@ -20,30 +20,45 @@ import WidgetKit
 struct ReviewLiveActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: ReviewLiveActivityAttributes.self) { context in
+      let total = max(context.state.total, 1)
+      let completed = min(max(context.state.completed, 0), total)
       VStack(alignment: .leading, spacing: 8) {
         Text("Reviews").font(.headline)
-        ProgressView(value: Double(context.state.completed),
-                     total: Double(max(context.state.total, 1)))
-        Text("\(context.state.completed) of \(context.state.total) completed")
+        ProgressView(value: Double(completed), total: Double(total))
+        Text("\(completed) of \(total) completed")
           .font(.subheadline)
+          .monospacedDigit()
       }
       .padding()
     } dynamicIsland: { context in
-      DynamicIsland {
+      let total = max(context.state.total, 1)
+      let completed = min(max(context.state.completed, 0), total)
+      return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) { Text("Reviews").font(.headline) }
         DynamicIslandExpandedRegion(.trailing) {
-          Text("\(context.state.completed)/\(context.state.total)").font(.headline)
+          Text("\(completed)/\(total)")
+            .font(.headline)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          ProgressView(value: Double(context.state.completed),
-                       total: Double(max(context.state.total, 1)))
+          ProgressView(value: Double(completed), total: Double(total))
         }
       } compactLeading: {
         Image(systemName: "checkmark.circle")
       } compactTrailing: {
-        Text("\(context.state.completed)/\(context.state.total)").font(.caption2)
+        Text("\(completed)/\(total)")
+          .font(.caption2)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
       } minimal: {
-        Text("\(context.state.completed)").font(.caption2)
+        Text("\(completed)")
+          .font(.caption2)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
       }
     }
   }
