@@ -18,11 +18,20 @@ import SVGKit
 class RadicalMnemonicImages {
   static let rasterSize = CGSize(width: 512, height: 512)
 
+  // Cached on the main thread at init so background cache lookups don't touch UIScreen.main.scale
+  // (which is MainActor-isolated) or risk deadlocking with DispatchQueue.main.sync.
+  private static let screenScaleLock = NSLock()
+  private static var _screenScale = 2
+  private static var screenScale: Int {
+    screenScaleLock.lock()
+    defer { screenScaleLock.unlock() }
+    return _screenScale
+  }
+
   static func pathForSubjectId(_ subjectId: Int64) -> String {
     let path = cacheDirectoryPath
-    let scale = Int(UIScreen.main.scale)
     let imageSizePx = Int(rasterSize.width)
-    return "\(path)/radical-\(subjectId)-\(imageSizePx)px@\(scale)x.png"
+    return "\(path)/radical-\(subjectId)-\(imageSizePx)px@\(screenScale)x.png"
   }
 
   private let services: TKMServices
@@ -32,6 +41,11 @@ class RadicalMnemonicImages {
 
   init(services: TKMServices) {
     self.services = services
+    if Thread.isMainThread {
+      Self.screenScaleLock.lock()
+      Self._screenScale = Int(UIScreen.main.scale)
+      Self.screenScaleLock.unlock()
+    }
     NotificationCenter.default.addObserver(forName: .lccSubjectsChanged, object: nil,
                                            queue: nil) { [weak self] _ in
       self?.setNeedsDownload(true)
