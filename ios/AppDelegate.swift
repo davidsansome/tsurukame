@@ -31,10 +31,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     Settings.migrate()
     Screenshotter.setUp()
 
+    if #available(iOS 16.2, *) {
+      ReviewLiveActivityManager.shared.end()
+    }
+
     application.setMinimumBackgroundFetchInterval(UIApplication.backgroundFetchIntervalMinimum)
     services = TKMServices()
 
     return true
+  }
+
+  func applicationWillTerminate(_: UIApplication) {
+    if #available(iOS 16.2, *) {
+      ReviewLiveActivityManager.shared.endAllSynchronously()
+    }
   }
 
   func application(_: UIApplication,

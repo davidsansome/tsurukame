@@ -173,6 +173,9 @@ protocol ReviewViewControllerDelegate: AnyObject {
   func showsSuccessRate() -> Bool
   func finishedAllReviewItems(_ reviewViewController: ReviewViewController)
 
+  // Only real review sessions show a Live Activity, not lessons.
+  @objc optional func showsLiveActivity() -> Bool
+
   @objc optional func tappedMenuButton(reviewViewController: ReviewViewController,
                                        menuButton: UIButton)
   @objc optional func tappedCloseButton(reviewViewController: ReviewViewController,
@@ -206,6 +209,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private var previousSubjectLabel: UILabel?
 
   private var isPracticeSession = false
+  private let liveActivitySessionID = UUID()
 
   private var isAnkiModeActiveForCurrentTask: Bool {
     guard Settings.ankiMode else { return false }
@@ -799,7 +803,14 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
   }
 
+  private func endLiveActivity() {
+    if #available(iOS 16.2, *) {
+      ReviewLiveActivityManager.shared.end(sessionID: liveActivitySessionID)
+    }
+  }
+
   @objc public func endReviewSession() {
+    endLiveActivity()
     if session.completedReviews.isEmpty {
       // There's nothing to show in the summary.
       navigationController?.popToRootViewController(animated: true)
@@ -812,6 +823,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   private func randomTask() {
     if session.activeQueueLength == 0 {
+      endLiveActivity()
       delegate.finishedAllReviewItems(self)
       return
     }
@@ -833,6 +845,11 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       // Update the progress bar.
       let totalLength = queueLength + session.reviewsCompleted
       updateHeader(completed: session.reviewsCompleted, total: totalLength)
+      if #available(iOS 16.2, *), !isPracticeSession, delegate.showsLiveActivity?() == true {
+        ReviewLiveActivityManager.shared.setProgress(sessionID: liveActivitySessionID,
+                                                     completed: session.reviewsCompleted,
+                                                     total: totalLength)
+      }
       updateChips()
       if totalLength == 0 {
         progressBar.setProgress(0.0, animated: true)
