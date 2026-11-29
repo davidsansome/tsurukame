@@ -209,6 +209,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private var previousSubjectLabel: UILabel?
 
   private var isPracticeSession = false
+  private let liveActivitySessionID = UUID()
 
   private var isAnkiModeActiveForCurrentTask: Bool {
     guard Settings.ankiMode else { return false }
@@ -793,7 +794,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   private func endLiveActivity() {
     if #available(iOS 16.2, *) {
-      Task { await ReviewLiveActivityManager.shared.end() }
+      ReviewLiveActivityManager.shared.end(sessionID: liveActivitySessionID)
     }
   }
 
@@ -834,7 +835,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       let totalLength = queueLength + session.reviewsCompleted
       updateHeader(completed: session.reviewsCompleted, total: totalLength)
       if #available(iOS 16.2, *), !isPracticeSession, delegate.showsLiveActivity?() == true {
-        ReviewLiveActivityManager.shared.setProgress(completed: session.reviewsCompleted,
+        ReviewLiveActivityManager.shared.setProgress(sessionID: liveActivitySessionID,
+                                                     completed: session.reviewsCompleted,
                                                      total: totalLength)
       }
       updateChips()

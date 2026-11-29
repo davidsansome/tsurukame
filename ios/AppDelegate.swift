@@ -32,7 +32,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     Screenshotter.setUp()
 
     if #available(iOS 16.2, *) {
-      Task { await ReviewLiveActivityManager.shared.end() }
+      ReviewLiveActivityManager.shared.end()
     }
 
     application.setMinimumBackgroundFetchInterval(UIApplication.backgroundFetchIntervalMinimum)

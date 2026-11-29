@@ -21,8 +21,8 @@ import UIKit
   final class ReviewLiveActivityManager {
     static let shared = ReviewLiveActivityManager()
 
-    func setProgress(completed _: Int, total _: Int) {}
-    func end() async {}
+    func setProgress(sessionID _: UUID, completed _: Int, total _: Int) {}
+    func end(sessionID _: UUID? = nil) {}
   }
 #else
   import ActivityKit
@@ -36,32 +36,42 @@ import UIKit
     static let shared = ReviewLiveActivityManager()
 
     private var activity: Activity<ReviewLiveActivityAttributes>?
+    private var activeSessionID: UUID?
     private var state = ReviewLiveActivityAttributes.ContentState(completed: 0, total: 0)
     private var observer: NSObjectProtocol?
 
-    func setProgress(completed: Int, total: Int) {
+    func setProgress(sessionID: UUID, completed: Int, total: Int) {
       guard Settings.reviewLiveActivity, total > 0 else { return }
       state = .init(completed: completed, total: total)
-      if activity == nil { start() }
+      activeSessionID = sessionID
+      if activity == nil { start(sessionID: sessionID) }
     }
 
-    /// Ends every review activity, including ones left behind if the app was killed mid-session.
-    func end() async {
-      if let observer { NotificationCenter.default.removeObserver(observer) }
-      observer = nil
-      activity = nil
-      for activity in Activity<ReviewLiveActivityAttributes>.activities {
-        await activity.end(nil, dismissalPolicy: .immediate)
+    /// Ends the current review activity, or every review activity when `sessionID` is nil (e.g.
+    /// cleaning up ones left behind after a crash). Local state and the list of activities to end
+    /// are snapshotted synchronously so a new session starting immediately afterward cannot be
+    /// torn down by an in-flight cleanup task.
+    func end(sessionID: UUID? = nil) {
+      if let sessionID, sessionID != activeSessionID { return }
+      clearLocalState()
+      let activitiesToEnd = Activity<ReviewLiveActivityAttributes>.activities
+      guard !activitiesToEnd.isEmpty else { return }
+      Task.detached {
+        for activity in activitiesToEnd {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
       }
     }
 
-    private func start() {
+    private func start(sessionID: UUID) {
       guard ActivityAuthorizationInfo().areActivitiesEnabled,
             let activity = try? Activity.request(attributes: ReviewLiveActivityAttributes(),
                                                  content: ActivityContent(state: state,
                                                                           staleDate: nil))
       else { return }
       self.activity = activity
+      activeSessionID = sessionID
+      if let observer { NotificationCenter.default.removeObserver(observer) }
       observer = NotificationCenter.default
         .addObserver(forName: UIApplication.willResignActiveNotification, object: nil,
                      queue: .main) { [weak self] _ in
@@ -71,8 +81,18 @@ import UIKit
 
     private func refresh() async {
       // The setting was turned off during the session.
-      guard Settings.reviewLiveActivity else { return await end() }
+      guard Settings.reviewLiveActivity else {
+        end()
+        return
+      }
       await activity?.update(ActivityContent(state: state, staleDate: nil))
+    }
+
+    private func clearLocalState() {
+      if let observer { NotificationCenter.default.removeObserver(observer) }
+      observer = nil
+      activity = nil
+      activeSessionID = nil
     }
   }
 #endif
