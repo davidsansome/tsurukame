@@ -142,13 +142,27 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
         Settings.showReviewAccuracy = $0.isOn
       })
     #if !targetEnvironment(macCatalyst)
-      if #available(iOS 16.2, *) {
-        model.add(SwitchModelItem(style: .subtitle,
-                                  title: "Live Activity",
-                                  subtitle: "Show progress on the Lock Screen and Dynamic Island",
-                                  on: Settings.reviewLiveActivity) {
-            Settings.reviewLiveActivity = $0.isOn
-          })
+      if !ProcessInfo.processInfo.isiOSAppOnMac {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let supportsLiveActivities: Bool
+        if isPad {
+          if #available(iOS 17.0, *) { supportsLiveActivities = true }
+          else { supportsLiveActivities = false }
+        } else {
+          if #available(iOS 16.2, *) { supportsLiveActivities = true }
+          else { supportsLiveActivities = false }
+        }
+        if supportsLiveActivities, #available(iOS 16.2, *) {
+          let subtitle = isPad
+            ? "Show progress on the Lock Screen"
+            : "Show progress on the Lock Screen and Dynamic Island"
+          model.add(SwitchModelItem(style: .subtitle,
+                                    title: "Live Activity",
+                                    subtitle: subtitle,
+                                    on: Settings.reviewLiveActivity) { [unowned self] in
+              reviewLiveActivitySwitchChanged($0)
+            })
+        }
       }
     #endif
 
@@ -372,6 +386,26 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
   private func showMinutesForNextLevelUpReview(_ switchView: UISwitch) {
     Settings.showMinutesForNextLevelUpReview = switchView.isOn
   }
+
+  #if !targetEnvironment(macCatalyst)
+    @available(iOS 16.2, *)
+    private func reviewLiveActivitySwitchChanged(_ switchView: UISwitch) {
+      if switchView.isOn, !ReviewLiveActivityManager.areActivitiesEnabled {
+        let message = "Live Activities are disabled for Tsurukame.\nEnable them in the Settings " +
+          "app under Tsurukame ⮕ Live Activities."
+        let ac = UIAlertController(title: "Live Activities disabled", message: message,
+                                   preferredStyle: .alert)
+        ac.addAction(UIAlertAction(title: "Close", style: .cancel, handler: nil))
+        present(ac, animated: true, completion: nil)
+        switchView.isOn = false
+        return
+      }
+      Settings.reviewLiveActivity = switchView.isOn
+      if !switchView.isOn {
+        ReviewLiveActivityManager.shared.end()
+      }
+    }
+  #endif
 
   private func autoSwitchKeyboardSwitchChanged(_ switchView: UISwitch) {
     if switchView.isOn, AnswerTextField.japaneseTextInputMode == nil {

@@ -20,6 +20,7 @@ import UIKit
   @MainActor
   final class ReviewLiveActivityManager {
     static let shared = ReviewLiveActivityManager()
+    static var areActivitiesEnabled: Bool { false }
 
     func setProgress(sessionID _: UUID, completed _: Int, total _: Int) {}
     func end(sessionID _: UUID? = nil) {}
@@ -35,6 +36,10 @@ import UIKit
   @MainActor
   final class ReviewLiveActivityManager {
     static let shared = ReviewLiveActivityManager()
+
+    static var areActivitiesEnabled: Bool {
+      ActivityAuthorizationInfo().areActivitiesEnabled
+    }
 
     private var activity: Activity<ReviewLiveActivityAttributes>?
     private var activeSessionID: UUID?
