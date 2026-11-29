@@ -60,6 +60,7 @@ class RadicalMnemonicModelCell: TableModelCell {
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.white)
+    .environment(\.colorScheme, .light)
     .cornerRadius(10)
     .shadow(radius: 5)
 
