@@ -37,11 +37,13 @@ import UIKit
 
     private var activity: Activity<ReviewLiveActivityAttributes>?
     private var activeSessionID: UUID?
+    private var dismissedSessionID: UUID?
     private var state = ReviewLiveActivityAttributes.ContentState(completed: 0, total: 0)
     private var observer: NSObjectProtocol?
+    private var stateUpdatesTask: Task<Void, Never>?
 
     func setProgress(sessionID: UUID, completed: Int, total: Int) {
-      guard Settings.reviewLiveActivity, total > 0 else { return }
+      guard Settings.reviewLiveActivity, total > 0, sessionID != dismissedSessionID else { return }
       state = .init(completed: completed, total: total)
       activeSessionID = sessionID
       if activity == nil { start(sessionID: sessionID) }
@@ -52,7 +54,10 @@ import UIKit
     /// are snapshotted synchronously so a new session starting immediately afterward cannot be
     /// torn down by an in-flight cleanup task.
     func end(sessionID: UUID? = nil) {
-      if let sessionID, sessionID != activeSessionID { return }
+      if let sessionID, sessionID != activeSessionID {
+        if sessionID == dismissedSessionID { dismissedSessionID = nil }
+        return
+      }
       clearLocalState()
       let activitiesToEnd = Activity<ReviewLiveActivityAttributes>.activities
       guard !activitiesToEnd.isEmpty else { return }
@@ -77,6 +82,23 @@ import UIKit
                      queue: .main) { [weak self] _ in
           Task { @MainActor in self?.refresh() }
         }
+      stateUpdatesTask?.cancel()
+      stateUpdatesTask = Task { @MainActor [weak self] in
+        for await activityState in activity.activityStateUpdates {
+          guard let self, self.activity?.id == activity.id else { break }
+          switch activityState {
+          case .dismissed:
+            self.dismissedSessionID = self.activeSessionID
+            self.clearActivityTracking()
+            return
+          case .ended:
+            self.clearActivityTracking()
+            return
+          default:
+            break
+          }
+        }
+      }
     }
 
     private func refresh() {
@@ -103,11 +125,18 @@ import UIKit
       }
     }
 
-    private func clearLocalState() {
+    private func clearActivityTracking() {
       if let observer { NotificationCenter.default.removeObserver(observer) }
       observer = nil
+      stateUpdatesTask?.cancel()
+      stateUpdatesTask = nil
       activity = nil
+    }
+
+    private func clearLocalState() {
+      clearActivityTracking()
       activeSessionID = nil
+      dismissedSessionID = nil
     }
   }
 #endif
