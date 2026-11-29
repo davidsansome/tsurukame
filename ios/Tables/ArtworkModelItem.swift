@@ -128,6 +128,7 @@ class ArtworkModelCell: TableModelCell {
 
     let modalController = ArtworkViewerHostingController(url: url)
     modalController.underlyingViewController = owningViewController()
+    modalController.previousFirstResponder = UIResponder.findCurrentFirstResponder()
     modalController.modalPresentationStyle = .overFullScreen
     modalController.modalTransitionStyle = .crossDissolve
     modalController.view.backgroundColor = .clear
@@ -293,6 +294,7 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
 @available(iOS 15.0, *)
 private final class ArtworkViewerHostingController: UIHostingController<FullWindowArtworkView> {
   weak var underlyingViewController: UIViewController?
+  weak var previousFirstResponder: UIResponder?
 
   init(url: URL) {
     super.init(rootView: FullWindowArtworkView(url: url, onDismiss: {}))
@@ -310,9 +312,21 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
     true
   }
 
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    becomeFirstResponder()
+  }
+
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    becomeFirstResponder()
+    if !isFirstResponder {
+      becomeFirstResponder()
+    }
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    resignFirstResponder()
   }
 
   override var keyCommands: [UIKeyCommand]? {
@@ -362,10 +376,26 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
 
   private func dismissViewer(then afterDismiss: (() -> Void)?) {
     guard !isBeingDismissed else { return }
+    let responderToRestore = previousFirstResponder
 
     dismiss(animated: true) {
+      if let responderToRestore,
+         Self.isInWindowHierarchy(responderToRestore),
+         responderToRestore.canBecomeFirstResponder {
+        responderToRestore.becomeFirstResponder()
+      }
       afterDismiss?()
     }
+  }
+
+  private static func isInWindowHierarchy(_ responder: UIResponder) -> Bool {
+    if let view = responder as? UIView {
+      return view.window != nil
+    }
+    if let viewController = responder as? UIViewController {
+      return viewController.viewIfLoaded?.window != nil
+    }
+    return true
   }
 
   @objc private func handleDismissAndForward(_ sender: UIKeyCommand) {
@@ -374,5 +404,22 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
       guard let match else { return }
       UIApplication.shared.sendAction(match.action, to: match.target, from: sender, for: nil)
     }
+  }
+}
+
+private extension UIResponder {
+  private weak static var capturedFirstResponder: UIResponder?
+
+  static func findCurrentFirstResponder() -> UIResponder? {
+    capturedFirstResponder = nil
+    UIApplication.shared.sendAction(#selector(captureAsFirstResponder),
+                                    to: nil, from: nil, for: nil)
+    let responder = capturedFirstResponder
+    capturedFirstResponder = nil
+    return responder
+  }
+
+  @objc private func captureAsFirstResponder() {
+    UIResponder.capturedFirstResponder = self
   }
 }
