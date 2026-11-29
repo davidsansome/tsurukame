@@ -229,7 +229,8 @@ enum XMLExtractionError: Error {
 }
 
 enum SVGMnemonicRenderer {
-  private static let canvasSize = 1420.0
+  private static let defaultCanvasSize = 1426.0
+  private static let maxCanvasSize = 4096.0
 
   private static let baseDefs: String = """
   <defs>
@@ -265,15 +266,23 @@ enum SVGMnemonicRenderer {
   private static let clipPathOpenTagRegex =
     try? NSRegularExpression(pattern: #"<clipPath\s+id="(clip-path-\d+)"[^>]*>"#,
                              options: [])
+  private static let viewBoxRegex =
+    try? NSRegularExpression(pattern: #"\bviewBox\s*=\s*["']\s*[-+]?\d*\.?\d+[\s,]+[-+]?\d*\.?\d+[\s,]+(\d*\.?\d+)[\s,]+(\d*\.?\d+)\s*["']"#,
+                             options: [])
 
-  /// Emulates `<pattern>` (not supported by SVGKit). Generated only once.
-  private static let halftoneDots: String = {
+  /// Emulates `<pattern>` (not supported by SVGKit). Generated once for standard canvas sizes.
+  private static let defaultHalftoneDots: String = makeHalftoneDots(width: defaultCanvasSize,
+                                                                    height: defaultCanvasSize)
+
+  private static func makeHalftoneDots(width: Double, height: Double) -> String {
     let spacing = 16.0
     let radius = 3.0
     let diameter = radius * 2
 
-    let rows = Int(canvasSize / (spacing / 2)) + 1
-    let columns = Int(canvasSize / spacing) + 1
+    let clampedWidth = min(max(width, 0), maxCanvasSize)
+    let clampedHeight = min(max(height, 0), maxCanvasSize)
+    let rows = Int(ceil(clampedHeight / (spacing / 2))) + 1
+    let columns = Int(ceil(clampedWidth / spacing)) + 1
 
     var path = ""
     path.reserveCapacity(rows * columns * 64)
@@ -290,7 +299,25 @@ enum SVGMnemonicRenderer {
     }
 
     return path
-  }()
+  }
+
+  private static func halftoneDots(for svg: String) -> String {
+    guard let regex = viewBoxRegex else {
+      return defaultHalftoneDots
+    }
+    let range = NSRange(svg.startIndex ..< svg.endIndex, in: svg)
+    guard let match = regex.firstMatch(in: svg, options: [], range: range),
+          let widthRange = Range(match.range(at: 1), in: svg),
+          let heightRange = Range(match.range(at: 2), in: svg),
+          let width = Double(svg[widthRange]),
+          let height = Double(svg[heightRange]) else {
+      return defaultHalftoneDots
+    }
+    if width <= defaultCanvasSize && height <= defaultCanvasSize {
+      return defaultHalftoneDots
+    }
+    return makeHalftoneDots(width: width, height: height)
+  }
 
   static func renderImage(from url: URL) async throws -> UIImage {
     let rawData = try await downloadSVGData(from: url)
@@ -383,7 +410,8 @@ enum SVGMnemonicRenderer {
       throw SVGMnemonicError.parseFailed
     }
 
-    result = result.replacingOccurrences(of: "{{ HALFTONE_DOTS }}", with: halftoneDots)
+    let dots = halftoneDots(for: result)
+    result = result.replacingOccurrences(of: "{{ HALFTONE_DOTS }}", with: dots)
     return result
   }
 
