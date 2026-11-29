@@ -16,7 +16,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-@available(iOS 15.0, *)
 class RadicalMnemonicModelItem: TableModelItem {
   let subjectId: Int64
 
@@ -29,7 +28,6 @@ class RadicalMnemonicModelItem: TableModelItem {
   }
 }
 
-@available(iOS 15.0, *)
 @MainActor
 class RadicalMnemonicModelCell: TableModelCell {
   @TypedModelItem var item: RadicalMnemonicModelItem
@@ -61,7 +59,7 @@ class RadicalMnemonicModelCell: TableModelCell {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.white)
     .environment(\.colorScheme, .light)
-    .cornerRadius(10)
+    .clipShape(RoundedRectangle(cornerRadius: 10))
     .shadow(radius: 5)
 
     if hostingController == nil {
@@ -144,7 +142,6 @@ private extension UIView {
 
 // MARK: - SVGAsyncImage
 
-@available(iOS 15.0, *)
 struct SVGAsyncImage: View {
   private struct LoadKey: Equatable {
     let url: URL
@@ -187,7 +184,8 @@ struct SVGAsyncImage: View {
     image = nil
     do {
       // The loader checks the cache, shares in-flight requests and stores the result.
-      let rendered = try await SVGImageLoader.shared.image(from: url, subjectId: subjectId)
+      let rendered = try await RadicalMnemonicImageLoader.shared.image(from: url,
+                                                                       subjectId: subjectId)
       // The shared load is not cancelled with this task, so do not apply a stale result.
       try Task.checkCancellation()
       image = rendered

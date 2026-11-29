@@ -101,13 +101,13 @@ class RadicalMnemonicImages {
 
   private func downloadRadical(_ id: Int64) async {
     // Don't do anything if we've got this image already.
-    if SVGImageCache.hasCachedImageForSubjectId(id) {
+    if RadicalMnemonicImageCache.hasCachedImageForSubjectId(id) {
       return
     }
     if let radicalURLString = ArtworkManager.radicalFullURL(subjectId: id),
        let url = URL(string: radicalURLString) {
       do {
-        _ = try await SVGImageLoader.shared.image(from: url, subjectId: id)
+        _ = try await RadicalMnemonicImageLoader.shared.image(from: url, subjectId: id)
       } catch {
         NSLog("[RadicalMnemonic] downloadRadical error: \(error)")
       }
@@ -132,7 +132,7 @@ class RadicalMnemonicImages {
 
 // MARK: - Cache
 
-enum SVGImageCache {
+enum RadicalMnemonicImageCache {
   static func key(subjectId: Int64) -> String {
     RadicalMnemonicImages.pathForSubjectId(subjectId)
   }
@@ -173,16 +173,16 @@ enum SVGImageCache {
 
 /// Loads images through the cache and shares in-flight requests: concurrent callers asking for
 /// the same subject wait for a single download/transform/render.
-actor SVGImageLoader {
-  static let shared = SVGImageLoader()
+actor RadicalMnemonicImageLoader {
+  static let shared = RadicalMnemonicImageLoader()
 
   private var inFlight: [String: Task<UIImage, Error>] = [:]
 
   /// `nonisolated`: the cache lookup (disk read + PNG decode) runs outside the actor, so it does
   /// not block other callers while it works.
   nonisolated func image(from url: URL, subjectId: Int64) async throws -> UIImage {
-    let key = SVGImageCache.key(subjectId: subjectId)
-    if let cached = SVGImageCache.image(subjectId: subjectId) {
+    let key = RadicalMnemonicImageCache.key(subjectId: subjectId)
+    if let cached = RadicalMnemonicImageCache.image(subjectId: subjectId) {
       return await cached.byPreparingForDisplay() ?? cached
     }
 
@@ -199,11 +199,11 @@ actor SVGImageLoader {
     // priority (e.g. `.background` for the prefetch).
     let task = Task.detached(priority: Task.currentPriority) { () throws -> UIImage in
       // A load that finished after the caller's cache miss may have saved the image already.
-      if let cached = SVGImageCache.image(subjectId: subjectId) {
+      if let cached = RadicalMnemonicImageCache.image(subjectId: subjectId) {
         return await cached.byPreparingForDisplay() ?? cached
       }
       let image = try await SVGMnemonicRenderer.renderImage(from: url)
-      SVGImageCache.insert(image, subjectId: subjectId)
+      RadicalMnemonicImageCache.insert(image, subjectId: subjectId)
       return image
     }
     inFlight[key] = task
