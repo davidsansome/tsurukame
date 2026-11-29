@@ -67,6 +67,7 @@ class RadicalMnemonicModelCell: TableModelCell {
       hostingController = UIHostingController(rootView: AnyView(artworkView))
 
       if let hostedView = hostingController?.view {
+        hostedView.backgroundColor = .clear
         hostedView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(hostedView)
 
