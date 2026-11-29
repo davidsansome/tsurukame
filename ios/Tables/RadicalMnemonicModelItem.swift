@@ -146,11 +146,17 @@ private extension UIView {
 
 @available(iOS 15.0, *)
 struct SVGAsyncImage: View {
+  private struct LoadKey: Equatable {
+    let url: URL
+    let attempt: Int
+  }
+
   let url: URL
   let subjectId: Int64
 
   @State private var image: UIImage?
   @State private var failed = false
+  @State private var reloadAttempt = 0
 
   var body: some View {
     Group {
@@ -158,13 +164,19 @@ struct SVGAsyncImage: View {
         Image(uiImage: image)
           .resizable()
           .scaledToFit()
+          .accessibilityLabel("Radical mnemonic artwork")
       } else if failed {
-        Text("Error loading image")
+        VStack(spacing: 8) {
+          Text("Error loading image")
+          Button("Retry") {
+            reloadAttempt += 1
+          }
+        }
       } else {
         ProgressView()
       }
     }
-    .task(id: url) {
+    .task(id: LoadKey(url: url, attempt: reloadAttempt)) {
       await loadRadicalSvg()
     }
   }
