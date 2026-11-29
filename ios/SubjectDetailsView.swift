@@ -616,7 +616,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
   private func addRadicalMnemonicSvg(_ subject: TKMSubject, _ model: MutableTableModel) {
     // Add the Radical Mnemonic section.
     if #available(iOS 15.0, *), Settings.showRadicalMnemonic,
-       services.reachability.isReachable(),
+       services.reachability.isReachable() || SVGImageCache.hasCachedImageForSubjectId(subject.id),
        ArtworkManager.containsRadical(subjectId: subject.id) {
       model.add(section: "Radical mnemonic artwork by Wanikani")
       model.add(RadicalMnemonicModelItem(subjectId: subject.id))
