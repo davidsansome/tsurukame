@@ -132,6 +132,7 @@ class ArtworkModelCell: TableModelCell {
     modalController.modalPresentationStyle = .overFullScreen
     modalController.modalTransitionStyle = .crossDissolve
     modalController.view.backgroundColor = .clear
+    modalController.view.accessibilityViewIsModal = true
 
     topViewController.present(modalController, animated: true)
   }
@@ -329,8 +330,17 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
     resignFirstResponder()
   }
 
+  override func accessibilityPerformEscape() -> Bool {
+    dismissViewer(then: nil)
+    return true
+  }
+
   override var keyCommands: [UIKeyCommand]? {
     [
+      UIKeyCommand(title: "Close",
+                   action: #selector(handleDismissOnly),
+                   input: UIKeyCommand.inputEscape,
+                   modifierFlags: []),
       UIKeyCommand(title: "Previous",
                    action: #selector(handleDismissAndForward(_:)),
                    input: UIKeyCommand.inputLeftArrow,
@@ -396,6 +406,10 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
       return viewController.viewIfLoaded?.window != nil
     }
     return true
+  }
+
+  @objc private func handleDismissOnly() {
+    dismissViewer(then: nil)
   }
 
   @objc private func handleDismissAndForward(_ sender: UIKeyCommand) {
