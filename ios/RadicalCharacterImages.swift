@@ -20,17 +20,37 @@ class RadicalCharacterImages {
     "\(NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0])/radical-images"
   }
 
-  // Size before pixel scaling.
-  private static let imageSizePx = 60
+  // Size before pixel scaling. Covers the iPad review screen at default font size (~127.5pt)
+  // and iPhone up to 250% font size (~127.5pt).
+  private static let imageSizePx = 150
+  private static let legacyImageSizePx = 60
 
-  static func pathForSubjectId(_ subjectId: Int64) -> String {
+  static func pathForSubjectId(_ subjectId: Int64, imageSizePx: Int = imageSizePx) -> String {
     let path = RadicalCharacterImages.cacheDirectoryPath
     let scale = Int(UIScreen.main.scale)
     return "\(path)/radical-\(subjectId)-\(imageSizePx)px@\(scale)x.png"
   }
 
-  static func hasCachedImageForSubjectId(_ subjectId: Int64) -> Bool {
+  private static func legacyPathForSubjectId(_ subjectId: Int64) -> String {
+    pathForSubjectId(subjectId, imageSizePx: legacyImageSizePx)
+  }
+
+  // Checks only the current rasterization size so downloadAll() upgrades legacy 60px files.
+  private static func hasCurrentSizeImageForSubjectId(_ subjectId: Int64) -> Bool {
     FileManager.default.fileExists(atPath: pathForSubjectId(subjectId))
+  }
+
+  static func cachedImageForSubjectId(_ subjectId: Int64) -> UIImage? {
+    let currentPath = pathForSubjectId(subjectId)
+    if let image = UIImage(contentsOfFile: currentPath) {
+      return image
+    }
+    if let image = UIImage(contentsOfFile: legacyPathForSubjectId(subjectId)) {
+      return image
+    }
+    // Retry currentPath once in case downloadAll() wrote it and removed the legacy file
+    // between the two loads above.
+    return UIImage(contentsOfFile: currentPath)
   }
 
   private let services: TKMServices
@@ -80,7 +100,7 @@ class RadicalCharacterImages {
         let id = subject.id
 
         // Don't do anything if we've got this image already.
-        if RadicalCharacterImages.hasCachedImageForSubjectId(id) {
+        if RadicalCharacterImages.hasCurrentSizeImageForSubjectId(id) {
           return
         }
 
@@ -105,10 +125,12 @@ class RadicalCharacterImages {
               return
             }
 
-            // Write it to the destination.
+            // Write it to the destination atomically so readers never see a partial file.
             do {
-              try pngData.write(to: URL(fileURLWithPath: destinationPath))
+              try pngData.write(to: URL(fileURLWithPath: destinationPath), options: .atomic)
               NSLog("Wrote image to \(destinationPath)")
+              try? FileManager.default
+                .removeItem(atPath: RadicalCharacterImages.legacyPathForSubjectId(id))
             } catch {}
           }.resume()
         }
@@ -118,20 +140,19 @@ class RadicalCharacterImages {
 }
 
 func japaneseText(_ subject: TKMSubject, imageSize: CGFloat = 0.0) -> NSAttributedString {
-  if !subject.hasRadical || !subject.radical.hasCharacterImageFile_p ||
-    !RadicalCharacterImages.hasCachedImageForSubjectId(subject.id) {
+  guard subject.hasRadical, subject.radical.hasCharacterImageFile_p,
+        let image = RadicalCharacterImages.cachedImageForSubjectId(subject.id) else {
     return NSAttributedString(string: subject.japanese)
   }
 
-  let image = UIImage(contentsOfFile: RadicalCharacterImages.pathForSubjectId(subject.id))
-  let templateImage = image?.withRenderingMode(.alwaysTemplate)
+  let templateImage = image.withRenderingMode(.alwaysTemplate)
 
   let imageAttachment = NSTextAttachment()
   imageAttachment.image = templateImage
 
   var size = imageSize
   if size == 0 {
-    size = imageAttachment.image?.size.width ?? 0
+    size = templateImage.size.width
   }
   imageAttachment.bounds = CGRect(x: 0, y: 0, width: size, height: size)
   return NSAttributedString(attachment: imageAttachment)
