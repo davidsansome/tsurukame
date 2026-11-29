@@ -181,7 +181,7 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
     }
   }
 
-  @IBAction func backButtonPressed(sender _: UIButton) {
+  @IBAction func backButtonPressed(sender _: Any) {
     navigationController?.popViewController(animated: true)
   }
 
@@ -225,7 +225,7 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
 
   override var canBecomeFirstResponder: Bool { true }
   override var keyCommands: [UIKeyCommand]? {
-    [
+    var commands = [
       UIKeyCommand(input: " ",
                    modifierFlags: [],
                    action: #selector(showAllInformation),
@@ -234,11 +234,14 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
                    modifierFlags: [],
                    action: #selector(playAudio),
                    discoverabilityTitle: "Play reading"),
-      UIKeyCommand(input: UIKeyCommand.inputLeftArrow,
-                   modifierFlags: [],
-                   action: #selector(backButtonPressed),
-                   discoverabilityTitle: "Back"),
     ]
+    if !(hideBackButton ?? false) {
+      commands.append(UIKeyCommand(input: UIKeyCommand.inputLeftArrow,
+                                   modifierFlags: [],
+                                   action: #selector(backButtonPressed),
+                                   discoverabilityTitle: "Back"))
+    }
+    return commands
   }
 
   @objc func showAllInformation() {
