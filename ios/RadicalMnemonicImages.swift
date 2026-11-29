@@ -269,6 +269,11 @@ enum SVGMnemonicRenderer {
   private static let viewBoxRegex =
     try? NSRegularExpression(pattern: #"\bviewBox\s*=\s*["']\s*[-+]?\d*\.?\d+[\s,]+[-+]?\d*\.?\d+[\s,]+(\d*\.?\d+)[\s,]+(\d*\.?\d+)\s*["']"#,
                              options: [])
+  private static let animationStyleRegex =
+    try? NSRegularExpression(pattern: #"<style\b[^>]*\bid=["']animations["'][^>]*>([\s\S]*?)</style>"#,
+                             options: [.caseInsensitive])
+  private static let animationFrameRegex =
+    try? NSRegularExpression(pattern: #"\bframe_(\d+)\b"#, options: [])
 
   /// Emulates `<pattern>` (not supported by SVGKit). Generated once for standard canvas sizes.
   private static let defaultHalftoneDots: String = makeHalftoneDots(width: defaultCanvasSize,
@@ -337,27 +342,30 @@ enum SVGMnemonicRenderer {
   }
 
   private static func prepareSVGData(from originalData: Data) async -> Data {
-    var halftone = false
-
-    if let rawSVG = String(data: originalData, encoding: .utf8) {
-      if rawSVG.contains("halftone") {
-        halftone = true
-      }
+    guard let rawSVG = String(data: originalData, encoding: .utf8) else {
+      return originalData
     }
 
-    guard halftone else {
+    let hasHalftone = rawSVG.contains("halftone")
+    let hasAnimations = rawSVG.contains("@keyframes") && rawSVG.contains("frame_")
+    guard hasHalftone || hasAnimations else {
       return originalData
     }
 
     do {
-      let resultSVG = try transformXMLSimple(data: originalData)
+      let resultSVG: String
+      if hasHalftone {
+        resultSVG = try transformXMLSimple(data: originalData)
+      } else {
+        resultSVG = try freezeAnimatedSVG(rawSVG)
+      }
       guard let encoded = resultSVG.data(using: .utf8) else {
         throw SVGMnemonicError.encodingFailed
       }
 
       return encoded
     } catch {
-      NSLog("[RadicalMnemonic] Halftone transform failed (\(error)), falling back to original SVG.")
+      NSLog("[RadicalMnemonic] SVG transform failed (\(error)), falling back to original SVG.")
       return originalData
     }
   }
@@ -397,7 +405,11 @@ enum SVGMnemonicRenderer {
 
     let numPaths = result.components(separatedBy: "<path").count - 1
     NSLog("[RadicalMnemonic] SVG has \(numPaths) paths.")
+    let animationStyle = staticAnimationStyle(in: result)
     result = replaceDefsBlock(in: result)
+    if let animationStyle, let defsClose = result.range(of: "</defs>") {
+      result.insert(contentsOf: animationStyle + "\n", at: defsClose.lowerBound)
+    }
     result = removeAttributeClass(in: result)
     result = convertHalftoneGroupToClipPath(in: result)
     result = try moveClipPathToEndOfDefs(in: result)
@@ -413,6 +425,57 @@ enum SVGMnemonicRenderer {
     let dots = halftoneDots(for: result)
     result = result.replacingOccurrences(of: "{{ HALFTONE_DOTS }}", with: dots)
     return result
+  }
+
+  /// Replaces CSS `@keyframes` animation rules (unsupported by SVGKit) with static CSS that shows
+  /// only `frame_1` and hides subsequent frames.
+  private static func freezeAnimatedSVG(_ svg: String) throws -> String {
+    guard let styleRegex = animationStyleRegex,
+          let staticStyle = staticAnimationStyle(in: svg) else {
+      return svg
+    }
+    let fullRange = NSRange(svg.startIndex ..< svg.endIndex, in: svg)
+    let updated = styleRegex.stringByReplacingMatches(in: svg,
+                                                      options: [],
+                                                      range: fullRange,
+                                                      withTemplate: NSRegularExpression
+                                                        .escapedTemplate(for: staticStyle))
+    guard XMLParser(data: Data(updated.utf8)).parse() else {
+      throw SVGMnemonicError.parseFailed
+    }
+    return updated
+  }
+
+  private static func staticAnimationStyle(in svg: String) -> String? {
+    guard let styleRegex = animationStyleRegex,
+          let frameRegex = animationFrameRegex else {
+      return nil
+    }
+    let fullRange = NSRange(svg.startIndex ..< svg.endIndex, in: svg)
+    guard let styleMatch = styleRegex.firstMatch(in: svg, options: [], range: fullRange),
+          let bodyRange = Range(styleMatch.range(at: 1), in: svg) else {
+      return nil
+    }
+    let body = String(svg[bodyRange])
+    let bodyRangeNS = NSRange(body.startIndex ..< body.endIndex, in: body)
+    let frameNumbers = Set(frameRegex.matches(in: body, options: [], range: bodyRangeNS)
+      .compactMap { match -> Int? in
+        guard let numRange = Range(match.range(at: 1), in: body) else { return nil }
+        return Int(body[numRange])
+      })
+    guard frameNumbers.contains(1) else {
+      return nil
+    }
+    let hiddenSelectors = frameNumbers
+      .filter { $0 > 1 }
+      .sorted()
+      .flatMap { ["#frame_\($0)", ".frame_\($0)"] }
+      .joined(separator: ", ")
+    var rules = "#frame_1, .frame_1 { opacity: 1; }"
+    if !hiddenSelectors.isEmpty {
+      rules += "\n\(hiddenSelectors) { opacity: 0; }"
+    }
+    return "<style id=\"animations\">\n\(rules)\n</style>"
   }
 
   private static func replaceDefsBlock(in xml: String) -> String {
