@@ -64,9 +64,10 @@ class SwitchModelCell: BasicModelCell {
     switchView.isOn = switchItem.isOn
     // Keep the item in step with the switch, so a reused cell shows the right state.
     // A fixed identifier means this replaces the action added for the cell's previous item.
-    switchView.addAction(UIAction(identifier: kSwitchActionIdentifier) { [unowned self] _ in
-      self.switchItem.isOn = self.switchView.isOn
-      self.switchItem.switchHandler?(self.switchView)
+    switchView.addAction(UIAction(identifier: kSwitchActionIdentifier) { [weak self] _ in
+      guard let self, let switchItem = self.$switchItem else { return }
+      switchItem.isOn = self.switchView.isOn
+      switchItem.switchHandler?(self.switchView)
     }, for: .valueChanged)
   }
 

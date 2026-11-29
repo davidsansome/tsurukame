@@ -45,7 +45,7 @@ class RedesignFeedbackCell: TableModelCell {
 
     card.addAction(UIAction { _ in UIApplication.shared.open(kRedesignFeedbackURL) },
                    for: .touchUpInside)
-    card.closeButton.addAction(UIAction { [weak self] _ in self?.item.close() },
+    card.closeButton.addAction(UIAction { [weak self] _ in self?.$item?.close() },
                                for: .touchUpInside)
 
     card.translatesAutoresizingMaskIntoConstraints = false

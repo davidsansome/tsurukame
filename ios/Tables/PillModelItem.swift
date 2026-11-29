@@ -70,7 +70,7 @@ class PillModelCell: TableModelCell {
   }
 
   override func didSelect() {
-    item.callback()
+    $item?.callback()
   }
 
   override func addSubview(_ view: UIView) {
