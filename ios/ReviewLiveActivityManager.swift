@@ -75,17 +75,32 @@ import UIKit
       observer = NotificationCenter.default
         .addObserver(forName: UIApplication.willResignActiveNotification, object: nil,
                      queue: .main) { [weak self] _ in
-          Task { @MainActor in await self?.refresh() }
+          Task { @MainActor in self?.refresh() }
         }
     }
 
-    private func refresh() async {
+    private func refresh() {
       // The setting was turned off during the session.
       guard Settings.reviewLiveActivity else {
         end()
         return
       }
-      await activity?.update(ActivityContent(state: state, staleDate: nil))
+      guard let activity else { return }
+      let content = ActivityContent(state: state, staleDate: nil)
+      var taskID = UIBackgroundTaskIdentifier.invalid
+      let endTask: @MainActor () -> Void = {
+        guard taskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(taskID)
+        taskID = .invalid
+      }
+      taskID = UIApplication.shared
+        .beginBackgroundTask(withName: "ReviewLiveActivityRefresh") {
+          endTask()
+        }
+      Task { @MainActor in
+        await activity.update(content)
+        endTask()
+      }
     }
 
     private func clearLocalState() {
