@@ -28,10 +28,14 @@ class RadicalMnemonicImages {
     return _screenScale
   }
 
+  // Increment when SVG preprocessing or rasterization changes in a way that should invalidate
+  // previously cached PNGs on disk.
+  private static let cacheVersion = 1
+
   static func pathForSubjectId(_ subjectId: Int64) -> String {
     let path = cacheDirectoryPath
     let imageSizePx = Int(rasterSize.width)
-    return "\(path)/radical-\(subjectId)-\(imageSizePx)px@\(screenScale)x.png"
+    return "\(path)/radical-v\(cacheVersion)-\(subjectId)-\(imageSizePx)px@\(screenScale)x.png"
   }
 
   private let services: TKMServices
