@@ -104,7 +104,7 @@ class RadicalMnemonicImages {
     if RadicalMnemonicImageCache.hasCachedImageForSubjectId(id) {
       return
     }
-    if let radicalURLString = ArtworkManager.radicalFullURL(subjectId: id),
+    if let radicalURLString = ArtworkManager.radicalFullURL(subjectID: id),
        let url = URL(string: radicalURLString) {
       do {
         _ = try await RadicalMnemonicImageLoader.shared.image(from: url, subjectId: id)

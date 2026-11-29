@@ -45,7 +45,7 @@ class RadicalMnemonicModelCell: TableModelCell {
   }
 
   private func updateHostingController(subjectId: Int64) {
-    let url = ArtworkManager.radicalFullURL(subjectId: subjectId).flatMap { URL(string: $0) }
+    let url = ArtworkManager.radicalFullURL(subjectID: subjectId).flatMap { URL(string: $0) }
     let maxRasterWidth = RadicalMnemonicImages.rasterSize.width
 
     let artworkView: some View = VStack(alignment: .center, spacing: 0) {

@@ -74,7 +74,7 @@ class SubjectDetailsSettingsViewController: SettingsTableViewController, TKMView
                                 switchHandler: showArtworkChanged))
 
       model.add(SwitchModelItem(style: .subtitle,
-                                title: "Show radical mnemonic artwork by Wanikani",
+                                title: "Show radical mnemonic artwork by WaniKani",
                                 subtitle: "Mnemonic artwork for radicals",
                                 on: Settings.showRadicalMnemonic,
                                 switchHandler: showRadicalMnemonicChanged))

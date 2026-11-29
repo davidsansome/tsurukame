@@ -618,8 +618,8 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if Settings.showRadicalMnemonic,
        services.reachability.isReachable() ||
        RadicalMnemonicImageCache.hasCachedImageForSubjectId(subject.id),
-       ArtworkManager.containsRadical(subjectId: subject.id) {
-      model.add(section: "Radical mnemonic artwork by Wanikani")
+       ArtworkManager.containsRadical(subjectID: subject.id) {
+      model.add(section: "Radical mnemonic artwork by WaniKani")
       model.add(RadicalMnemonicModelItem(subjectId: subject.id))
     }
   }

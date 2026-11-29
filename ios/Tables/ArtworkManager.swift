@@ -31,15 +31,15 @@ enum ArtworkManager {
     artworkURLs.keys.contains(subjectID)
   }
 
-  static func radicalFullURL(subjectId: Int64) -> String? {
-    guard let radicalURL = radicalURLs[subjectId] else {
+  static func radicalFullURL(subjectID: Int64) -> String? {
+    guard let radicalURL = radicalURLs[subjectID] else {
       return nil
     }
     return "\(baseRadicalURL)\(radicalURL)"
   }
 
-  static func containsRadical(subjectId: Int64) -> Bool {
-    radicalURLs.keys.contains(subjectId)
+  static func containsRadical(subjectID: Int64) -> Bool {
+    radicalURLs.keys.contains(subjectID)
   }
 
   // https://community.wanikani.com/t/wk-mnemonic-art-for-kanji-levels-1-7-radical-levels-1-10/47656
