@@ -248,20 +248,18 @@ enum SVGMnemonicRenderer {
     try? NSRegularExpression(pattern: #"<defs\b[^>]*>[\s\S]*?</defs>"#,
                              options: [])
   private static let classAttributeRegex =
-    try? NSRegularExpression(pattern: #"\s*\bclass\s*=\s*(["'])[\s\S]*?\1"#,
+    try? NSRegularExpression(pattern: #"\s+class\s*=\s*(["'])[\s\S]*?\1"#,
                              options: [.caseInsensitive])
-  private static let halftoneGroupRegex =
-    try? NSRegularExpression(
-      pattern: #"<g\b[^>]*\b(?:id=["']halftone(?:-\d+)?["']|data-name=["']halftone["'])[^>]*>([\s\S]*?)</g>"#,
-      options: [.caseInsensitive]
-    )
+  private static let halftoneOpenTagRegex =
+    try? NSRegularExpression(pattern: #"<g\b[^>]*\s(?:id=["']halftone(?:-\d+)?["']|data-name=["']halftone["'])[^>]*>"#,
+                             options: [.caseInsensitive])
+  private static let groupBoundaryRegex =
+    try? NSRegularExpression(pattern: #"<g\b[^>]*>|</g>"#,
+                             options: [.caseInsensitive])
   private static let groupTagRegex = try? NSRegularExpression(pattern: #"<g\b([^>]*)>"#,
                                                               options: [])
-  private static let groupClassAttributeRegex =
-    try? NSRegularExpression(pattern: #"\s+class\s*=\s*(?:"[^"]*"|'[^']*')"#,
-                             options: [])
   private static let groupIdAttributeRegex =
-    try? NSRegularExpression(pattern: #"\bid\s*=\s*("[^"]*"|'[^']*')"#,
+    try? NSRegularExpression(pattern: #"(?<=\s)id\s*=\s*("[^"]*"|'[^']*')"#,
                              options: [])
   private static let clipPathOpenTagRegex =
     try? NSRegularExpression(pattern: #"<clipPath\s+id="(clip-path-\d+)"[^>]*>"#,
@@ -503,25 +501,65 @@ enum SVGMnemonicRenderer {
   }
 
   private static func convertHalftoneGroupToClipPath(in svgString: String) -> String {
-    guard let regex = Self.halftoneGroupRegex else {
-      return svgString
-    }
-
-    let fullRange = NSRange(svgString.startIndex ..< svgString.endIndex, in: svgString)
-    let matches = regex.matches(in: svgString, options: [], range: fullRange)
-    guard !matches.isEmpty else {
+    guard let openRegex = halftoneOpenTagRegex,
+          let boundaryRegex = groupBoundaryRegex else {
       return svgString
     }
 
     var updatedXML = svgString
-    for (index, match) in matches.enumerated().reversed() {
-      guard let matchRange = Range(match.range, in: updatedXML),
-            let bodyRange = Range(match.range(at: 1), in: updatedXML) else {
+    var searchStart = updatedXML.startIndex
+    var clipIndex = 0
+
+    while searchStart < updatedXML.endIndex {
+      let searchRange = NSRange(searchStart ..< updatedXML.endIndex, in: updatedXML)
+      guard let openMatch = openRegex.firstMatch(in: updatedXML, options: [], range: searchRange),
+            let openRange = Range(openMatch.range, in: updatedXML) else {
+        break
+      }
+
+      if updatedXML[openRange].hasSuffix("/>") {
+        searchStart = openRange.upperBound
         continue
       }
-      let body = updatedXML[bodyRange]
-      updatedXML.replaceSubrange(matchRange, with: "<clipPath id=\"clip-path-\(index)\">\(body)</clipPath>")
+
+      var depth = 1
+      var scanPos = openRange.upperBound
+      var closingRange: Range<String.Index>?
+
+      while scanPos < updatedXML.endIndex {
+        let scanRange = NSRange(scanPos ..< updatedXML.endIndex, in: updatedXML)
+        guard let boundary = boundaryRegex.firstMatch(in: updatedXML, options: [],
+                                                      range: scanRange),
+          let tokenRange = Range(boundary.range, in: updatedXML) else {
+          break
+        }
+        let token = updatedXML[tokenRange]
+        if token.lowercased() == "</g>" {
+          depth -= 1
+          if depth == 0 {
+            closingRange = tokenRange
+            break
+          }
+        } else if !token.hasSuffix("/>") {
+          depth += 1
+        }
+        scanPos = tokenRange.upperBound
+      }
+
+      guard let closeRange = closingRange else {
+        break
+      }
+
+      let body = updatedXML[openRange.upperBound ..< closeRange.lowerBound]
+      let replacement = "<clipPath id=\"clip-path-\(clipIndex)\">\(body)</clipPath>"
+      let fullGroupRange = openRange.lowerBound ..< closeRange.upperBound
+      let startOffset = updatedXML.distance(from: updatedXML.startIndex, to: openRange.lowerBound)
+      updatedXML.replaceSubrange(fullGroupRange, with: replacement)
+      searchStart = updatedXML.index(updatedXML.startIndex,
+                                     offsetBy: startOffset + replacement.count)
+      clipIndex += 1
     }
+
     return updatedXML
   }
 
@@ -574,7 +612,6 @@ enum SVGMnemonicRenderer {
   private static func replaceClassForId(in xml: String) -> String {
     var updatedXML = xml
     if let gRegex = Self.groupTagRegex,
-       let classAttrRegex = Self.groupClassAttributeRegex,
        let idAttrRegex = Self.groupIdAttributeRegex {
       let fullNSRange = NSRange(updatedXML.startIndex ..< updatedXML.endIndex, in: updatedXML)
       let matches = gRegex.matches(in: updatedXML, options: [], range: fullNSRange)
@@ -587,16 +624,9 @@ enum SVGMnemonicRenderer {
 
         var attrs = String(updatedXML[attrsRange])
         let attrsNSRange = NSRange(attrs.startIndex ..< attrs.endIndex, in: attrs)
-
-        attrs = classAttrRegex.stringByReplacingMatches(in: attrs,
-                                                        options: [],
-                                                        range: attrsNSRange,
-                                                        withTemplate: "")
-
-        let updatedAttrsNSRange = NSRange(attrs.startIndex ..< attrs.endIndex, in: attrs)
         attrs = idAttrRegex.stringByReplacingMatches(in: attrs,
                                                      options: [],
-                                                     range: updatedAttrsNSRange,
+                                                     range: attrsNSRange,
                                                      withTemplate: "class=$1")
 
         updatedXML.replaceSubrange(tagRange, with: "<g\(attrs)>")
