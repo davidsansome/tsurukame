@@ -118,9 +118,14 @@ class RadicalMnemonicImages {
 
   private var lastLevel: Int32 = 0
   private func userInfoChanged() {
-    if let level = services.localCachingClient.getUserInfo()?.level, level != lastLevel {
+    guard let level = services.localCachingClient.getUserInfo()?.level else {
+      return
+    }
+    lock.lock()
+    defer { lock.unlock() }
+    if level != lastLevel {
       lastLevel = level
-      setNeedsDownload(true)
+      needsDownload = true
     }
   }
 }
