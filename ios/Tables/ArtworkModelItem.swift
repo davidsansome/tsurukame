@@ -126,17 +126,24 @@ class ArtworkModelCell: TableModelCell {
   private func presentFullWindowArtwork(url: URL) {
     guard let topViewController = topPresentedViewController() else { return }
 
-    let modalController =
-      ArtworkViewerHostingController(rootView: FullWindowArtworkView(url: url) {})
-    modalController.rootView = FullWindowArtworkView(url: url) { [weak modalController] in
-      modalController?.dismiss(animated: true)
-    }
-    modalController.underlyingResponder = self
+    let modalController = ArtworkViewerHostingController(url: url)
+    modalController.underlyingViewController = owningViewController()
     modalController.modalPresentationStyle = .overFullScreen
     modalController.modalTransitionStyle = .crossDissolve
     modalController.view.backgroundColor = .clear
 
     topViewController.present(modalController, animated: true)
+  }
+
+  private func owningViewController() -> UIViewController? {
+    var responder: UIResponder? = next
+    while let current = responder {
+      if let viewController = current as? UIViewController {
+        return viewController
+      }
+      responder = current.next
+    }
+    return nil
   }
 
   private func topPresentedViewController() -> UIViewController? {
@@ -284,8 +291,20 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
 }
 
 @available(iOS 15.0, *)
-private final class ArtworkViewerHostingController<Content: View>: UIHostingController<Content> {
-  weak var underlyingResponder: UIResponder?
+private final class ArtworkViewerHostingController: UIHostingController<FullWindowArtworkView> {
+  weak var underlyingViewController: UIViewController?
+
+  init(url: URL) {
+    super.init(rootView: FullWindowArtworkView(url: url, onDismiss: {}))
+    rootView = FullWindowArtworkView(url: url) { [weak self] in
+      self?.dismiss(animated: true)
+    }
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
 
   override var canBecomeFirstResponder: Bool {
     true
@@ -297,60 +316,56 @@ private final class ArtworkViewerHostingController<Content: View>: UIHostingCont
   }
 
   override var keyCommands: [UIKeyCommand]? {
-    let inputs = [
-      UIKeyCommand.inputRightArrow,
-      UIKeyCommand.inputLeftArrow,
-      "\r",
-    ]
-    return inputs.map { input in
-      UIKeyCommand(input: input,
+    [
+      UIKeyCommand(title: "Previous",
+                   action: #selector(handleDismissAndForward(_:)),
+                   input: UIKeyCommand.inputLeftArrow,
+                   modifierFlags: []),
+      UIKeyCommand(title: "Next",
+                   action: #selector(handleDismissAndForward(_:)),
+                   input: UIKeyCommand.inputRightArrow,
+                   modifierFlags: []),
+      UIKeyCommand(title: "Continue",
+                   action: #selector(handleDismissAndForward(_:)),
+                   input: "\r",
+                   modifierFlags: []),
+      UIKeyCommand(input: "\u{3}",
                    modifierFlags: [],
-                   action: #selector(handleDismissAndForward(_:)))
-    }
+                   action: #selector(handleDismissAndForward(_:))),
+    ]
   }
 
-  private func candidateSelectors(for input: String?) -> [Selector] {
-    switch input {
-    case UIKeyCommand.inputLeftArrow:
-      return [
-        Selector(("prevPage")),
-        Selector(("backButtonPressedWithSender:")),
-      ]
-    case UIKeyCommand.inputRightArrow:
-      return [
-        Selector(("nextPage")),
-      ]
-    case "\r":
-      return [
-        Selector(("nextPage")),
-        Selector(("enterKeyPressed")),
-      ]
-    default:
-      return []
-    }
-  }
+  private func findAction(for command: UIKeyCommand) -> (target: Any, action: Selector)? {
+    guard let startResponder = underlyingViewController else { return nil }
+    let inputsToMatch: [String] =
+      command.input == "\u{3}" ? ["\u{3}", "\r"] : (command.input.map { [$0] } ?? [])
 
-  private func findResponderAndSelector(for input: String?,
-                                        withSender sender: Any?)
-    -> (target: Any, selector: Selector)? {
-    guard let responder = underlyingResponder else { return nil }
-
-    for selector in candidateSelectors(for: input) {
-      if let resolvedTarget = responder.target(forAction: selector, withSender: sender),
-         (resolvedTarget as AnyObject).responds(to: selector) {
-        return (resolvedTarget, selector)
+    var current: UIResponder? = startResponder
+    while let responder = current {
+      if let commands = responder.keyCommands {
+        for candidate in commands where candidate.modifierFlags == command.modifierFlags {
+          guard let candidateInput = candidate.input,
+                inputsToMatch.contains(candidateInput),
+                let action = candidate.action else {
+            continue
+          }
+          if let target = responder.target(forAction: action, withSender: command),
+             (target as AnyObject).responds(to: action) {
+            return (target, action)
+          }
+        }
       }
+      current = responder.next
     }
-
     return nil
   }
 
   @objc private func handleDismissAndForward(_ sender: UIKeyCommand) {
-    let match = findResponderAndSelector(for: sender.input, withSender: sender)
+    let match = findAction(for: sender)
 
     dismiss(animated: true) {
       guard let match else { return }
-      UIApplication.shared.sendAction(match.selector, to: match.target, from: sender, for: nil)
+      UIApplication.shared.sendAction(match.action, to: match.target, from: sender, for: nil)
     }
   }
 }
