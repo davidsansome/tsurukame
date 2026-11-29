@@ -194,7 +194,7 @@ private struct FullWindowArtworkView: View {
         ProgressView()
           .tint(.white)
       case let .loaded(image):
-        ZoomableArtworkScrollView(image: image, onSingleTapOutsideZoom: onDismiss)
+        ZoomableArtworkScrollView(image: image, onDismiss: onDismiss)
           .ignoresSafeArea()
       case .failed:
         Text("Error loading image")
@@ -310,10 +310,10 @@ private final class ZoomArtworkScrollView: UIScrollView {
 @available(iOS 15.0, *)
 private struct ZoomableArtworkScrollView: UIViewRepresentable {
   let image: UIImage
-  let onSingleTapOutsideZoom: () -> Void
+  let onDismiss: () -> Void
 
   func makeCoordinator() -> Coordinator {
-    Coordinator(onSingleTapOutsideZoom: onSingleTapOutsideZoom)
+    Coordinator(onDismiss: onDismiss)
   }
 
   func makeUIView(context: Context) -> ZoomArtworkScrollView {
@@ -331,25 +331,25 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
     let singleTap = UITapGestureRecognizer(target: context.coordinator,
                                            action: #selector(Coordinator.handleSingleTap(_:)))
     singleTap.numberOfTapsRequired = 1
-    singleTap.cancelsTouchesInView = false
-    singleTap.delaysTouchesEnded = false
     singleTap.delegate = context.coordinator
     scrollView.addGestureRecognizer(singleTap)
+    context.coordinator.singleTapGesture = singleTap
 
     return scrollView
   }
 
   func updateUIView(_ scrollView: ZoomArtworkScrollView, context: Context) {
-    context.coordinator.onSingleTapOutsideZoom = onSingleTapOutsideZoom
+    context.coordinator.onDismiss = onDismiss
     scrollView.updateImage(image)
   }
 
   @MainActor
   final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
-    var onSingleTapOutsideZoom: () -> Void
+    var onDismiss: () -> Void
+    weak var singleTapGesture: UITapGestureRecognizer?
 
-    init(onSingleTapOutsideZoom: @escaping () -> Void) {
-      self.onSingleTapOutsideZoom = onSingleTapOutsideZoom
+    init(onDismiss: @escaping () -> Void) {
+      self.onDismiss = onDismiss
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? {
@@ -360,15 +360,19 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
       (scrollView as? ZoomArtworkScrollView)?.centerImageView()
     }
 
-    func gestureRecognizer(_: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
-      true
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      if gestureRecognizer === singleTapGesture,
+         let scrollView = gestureRecognizer.view as? UIScrollView {
+        return !(scrollView.isDragging || scrollView.isDecelerating ||
+          scrollView.isZooming || scrollView.isZoomBouncing)
+      }
+      return true
     }
 
     @objc func handleSingleTap(_ gesture: UITapGestureRecognizer) {
       guard let scrollView = gesture.view as? UIScrollView else { return }
       if scrollView.zoomScale <= 1.01 {
-        onSingleTapOutsideZoom()
+        onDismiss()
       } else {
         scrollView.setZoomScale(1.0, animated: true)
       }
