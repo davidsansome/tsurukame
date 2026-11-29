@@ -117,6 +117,7 @@ class DownloadModelView: TableModelCell {
   }
 
   func updateProgress() {
+    guard let item = $item else { return }
     switch item.state {
     case .downloading:
       let percent = item.downloadingProgressBytes * 100 / item.totalSizeBytes
