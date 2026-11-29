@@ -1113,6 +1113,10 @@
 				LastUpgradeCheck = 1610;
 				ORGANIZATIONNAME = "David Sansome";
 				TargetAttributes = {
+					3D3D968F262143598AB551AC = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Manual;
+					};
 					630FD6121FC45BDF00D21C1F = {
 						CreatedOnToolsVersion = 9.1;
 						LastSwiftMigration = 0920;
@@ -1720,8 +1724,8 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		AD959B1060664C59B53F17E4 /* ReviewLiveActivity Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = 7B2GP77Y4A; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ReviewLiveActivity/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.ReviewLiveActivity; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		0288E49476C440DEA8948AA7 /* ReviewLiveActivity Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = 7B2GP77Y4A; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ReviewLiveActivity/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.ReviewLiveActivity; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		AD959B1060664C59B53F17E4 /* ReviewLiveActivity Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_IDENTITY = "iPhone Developer"; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = 7B2GP77Y4A; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ReviewLiveActivity/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.liveactivity; PRODUCT_NAME = "$(TARGET_NAME)"; PROVISIONING_PROFILE_SPECIFIER = "match Development com.davidsansome.wanikani.liveactivity"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		0288E49476C440DEA8948AA7 /* ReviewLiveActivity Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_IDENTITY = "iPhone Developer"; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = 7B2GP77Y4A; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ReviewLiveActivity/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.liveactivity; PRODUCT_NAME = "$(TARGET_NAME)"; PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.davidsansome.wanikani.liveactivity"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 
 		630FD6271FC45BDF00D21C1F /* Debug */ = {
 			isa = XCBuildConfiguration;

@@ -81,7 +81,7 @@ lane :beta do
   update_project_provisioning(
     xcodeproj: "Tsurukame.xcodeproj",
     target_filter: "^ReviewLiveActivity$",
-    profile:ENV["sigh_com.davidsansome.wanikani.ReviewLiveActivity_appstore_profile-path"],
+    profile:ENV["sigh_com.davidsansome.wanikani.liveactivity_appstore_profile-path"],
     build_configuration: "Release",
   )
 
@@ -136,7 +136,7 @@ lane :release do
   update_project_provisioning(
     xcodeproj: "Tsurukame.xcodeproj",
     target_filter: "^ReviewLiveActivity$",
-    profile:ENV["sigh_com.davidsansome.wanikani.ReviewLiveActivity_appstore_profile-path"],
+    profile:ENV["sigh_com.davidsansome.wanikani.liveactivity_appstore_profile-path"],
     build_configuration: "Release",
   )
 
