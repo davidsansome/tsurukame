@@ -297,7 +297,7 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
   init(url: URL) {
     super.init(rootView: FullWindowArtworkView(url: url, onDismiss: {}))
     rootView = FullWindowArtworkView(url: url) { [weak self] in
-      self?.dismiss(animated: true)
+      self?.dismissViewer(then: nil)
     }
   }
 
@@ -360,10 +360,17 @@ private final class ArtworkViewerHostingController: UIHostingController<FullWind
     return nil
   }
 
-  @objc private func handleDismissAndForward(_ sender: UIKeyCommand) {
-    let match = findAction(for: sender)
+  private func dismissViewer(then afterDismiss: (() -> Void)?) {
+    guard !isBeingDismissed else { return }
 
     dismiss(animated: true) {
+      afterDismiss?()
+    }
+  }
+
+  @objc private func handleDismissAndForward(_ sender: UIKeyCommand) {
+    let match = findAction(for: sender)
+    dismissViewer {
       guard let match else { return }
       UIApplication.shared.sendAction(match.action, to: match.target, from: sender, for: nil)
     }
