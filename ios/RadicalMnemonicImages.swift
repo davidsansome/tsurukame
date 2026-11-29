@@ -250,8 +250,10 @@ enum SVGMnemonicRenderer {
     try? NSRegularExpression(pattern: #"\s*\bclass\s*=\s*(["'])[\s\S]*?\1"#,
                              options: [.caseInsensitive])
   private static let halftoneGroupRegex =
-    try? NSRegularExpression(pattern: #"<g\b[^>]*\bid=["']halftone["'][^>]*>([\s\S]*?)</g>"#,
-                             options: [.caseInsensitive])
+    try? NSRegularExpression(
+      pattern: #"<g\b[^>]*\b(?:id=["']halftone(?:-\d+)?["']|data-name=["']halftone["'])[^>]*>([\s\S]*?)</g>"#,
+      options: [.caseInsensitive]
+    )
   private static let groupTagRegex = try? NSRegularExpression(pattern: #"<g\b([^>]*)>"#,
                                                               options: [])
   private static let groupClassAttributeRegex =
@@ -261,7 +263,7 @@ enum SVGMnemonicRenderer {
     try? NSRegularExpression(pattern: #"\bid\s*=\s*("[^"]*"|'[^']*')"#,
                              options: [])
   private static let clipPathOpenTagRegex =
-    try? NSRegularExpression(pattern: #"<clipPath\s+id="clip-path-0"[^>]*>"#,
+    try? NSRegularExpression(pattern: #"<clipPath\s+id="(clip-path-\d+)"[^>]*>"#,
                              options: [])
 
   /// Emulates `<pattern>` (not supported by SVGKit). Generated only once.
@@ -410,44 +412,71 @@ enum SVGMnemonicRenderer {
   }
 
   private static func convertHalftoneGroupToClipPath(in svgString: String) -> String {
-    let replacement = #"<clipPath id="clip-path-0">$1</clipPath>"#
-
     guard let regex = Self.halftoneGroupRegex else {
       return svgString
     }
 
-    let range = NSRange(svgString.startIndex ..< svgString.endIndex, in: svgString)
-    return regex.stringByReplacingMatches(in: svgString, options: [], range: range,
-                                          withTemplate: replacement)
+    let fullRange = NSRange(svgString.startIndex ..< svgString.endIndex, in: svgString)
+    let matches = regex.matches(in: svgString, options: [], range: fullRange)
+    guard !matches.isEmpty else {
+      return svgString
+    }
+
+    var updatedXML = svgString
+    for (index, match) in matches.enumerated().reversed() {
+      guard let matchRange = Range(match.range, in: updatedXML),
+            let bodyRange = Range(match.range(at: 1), in: updatedXML) else {
+        continue
+      }
+      let body = updatedXML[bodyRange]
+      updatedXML.replaceSubrange(matchRange, with: "<clipPath id=\"clip-path-\(index)\">\(body)</clipPath>")
+    }
+    return updatedXML
   }
 
   private static func moveClipPathToEndOfDefs(in xml: String) throws -> String {
-    let fullNSRange = NSRange(xml.startIndex ..< xml.endIndex, in: xml)
-    guard let openTagRegex = Self.clipPathOpenTagRegex,
-          let openMatch = openTagRegex.firstMatch(in: xml, options: [], range: fullNSRange),
-          let openRange = Range(openMatch.range, in: xml) else {
+    guard let openTagRegex = clipPathOpenTagRegex else {
       throw XMLExtractionError.clipPathNotFound
     }
 
     let closeClipPathTag = "</clipPath>"
-    guard let closeClipPathRange = xml.range(of: closeClipPathTag,
-                                             range: openRange.upperBound ..< xml.endIndex) else {
-      throw XMLExtractionError.clipPathClosingTagNotFound
+    var updatedXML = xml
+    var clipPathBlocks: [String] = []
+
+    while true {
+      let fullNSRange = NSRange(updatedXML.startIndex ..< updatedXML.endIndex, in: updatedXML)
+      guard let openMatch = openTagRegex.firstMatch(in: updatedXML, options: [],
+                                                    range: fullNSRange),
+        let openRange = Range(openMatch.range, in: updatedXML),
+        let idRange = Range(openMatch.range(at: 1), in: updatedXML) else {
+        break
+      }
+
+      guard let closeClipPathRange = updatedXML.range(of: closeClipPathTag,
+                                                      range: openRange.upperBound ..< updatedXML
+                                                        .endIndex) else {
+        throw XMLExtractionError.clipPathClosingTagNotFound
+      }
+
+      let clipId = String(updatedXML[idRange])
+      let fullClipPathRange = openRange.lowerBound ..< closeClipPathRange.upperBound
+      clipPathBlocks.append(String(updatedXML[fullClipPathRange]))
+
+      updatedXML.replaceSubrange(fullClipPathRange, with: """
+        <g clip-path="url(#\(clipId))"><path d="{{ HALFTONE_DOTS }}"/></g>
+      """)
     }
 
-    let fullClipPathRange = openRange.lowerBound ..< closeClipPathRange.upperBound
-    let clipPathBlock = String(xml[fullClipPathRange])
-
-    var updatedXML = xml
-    updatedXML.replaceSubrange(fullClipPathRange, with: """
-      <g clip-path="url(#clip-path-0)"><path d="{{ HALFTONE_DOTS }}"/></g>
-    """)
+    guard !clipPathBlocks.isEmpty else {
+      throw XMLExtractionError.clipPathNotFound
+    }
 
     let defsCloseTag = "</defs>"
     guard let defsRange = updatedXML.range(of: defsCloseTag) else {
       throw XMLExtractionError.defsClosingTagNotFound
     }
-    updatedXML.insert(contentsOf: clipPathBlock + "\n", at: defsRange.lowerBound)
+    updatedXML.insert(contentsOf: clipPathBlocks.joined(separator: "\n") + "\n",
+                      at: defsRange.lowerBound)
     return updatedXML
   }
 
