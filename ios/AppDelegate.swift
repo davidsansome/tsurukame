@@ -41,6 +41,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     return true
   }
 
+  func applicationWillTerminate(_: UIApplication) {
+    if #available(iOS 16.2, *) {
+      ReviewLiveActivityManager.shared.endAllSynchronously()
+    }
+  }
+
   func application(_: UIApplication,
                    performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult)
                      -> Void) {

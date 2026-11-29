@@ -23,6 +23,7 @@ import UIKit
 
     func setProgress(sessionID _: UUID, completed _: Int, total _: Int) {}
     func end(sessionID _: UUID? = nil) {}
+    func endAllSynchronously() {}
   }
 #else
   import ActivityKit
@@ -66,6 +67,21 @@ import UIKit
           await activity.end(nil, dismissalPolicy: .immediate)
         }
       }
+    }
+
+    /// Best-effort synchronous cleanup for `applicationWillTerminate`.
+    func endAllSynchronously() {
+      clearLocalState()
+      let activitiesToEnd = Activity<ReviewLiveActivityAttributes>.activities
+      guard !activitiesToEnd.isEmpty else { return }
+      let semaphore = DispatchSemaphore(value: 0)
+      Task.detached {
+        for activity in activitiesToEnd {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        semaphore.signal()
+      }
+      _ = semaphore.wait(timeout: .now() + 0.5)
     }
 
     private func start(sessionID: UUID) {
