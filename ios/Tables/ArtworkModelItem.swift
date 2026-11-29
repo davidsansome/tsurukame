@@ -170,8 +170,16 @@ class ArtworkModelCell: TableModelCell {
 
 @available(iOS 15.0, *)
 private struct FullWindowArtworkView: View {
+  private enum LoadState {
+    case loading
+    case loaded(UIImage)
+    case failed
+  }
+
   let url: URL
   let onDismiss: () -> Void
+
+  @State private var loadState: LoadState = .loading
 
   var body: some View {
     ZStack {
@@ -181,37 +189,135 @@ private struct FullWindowArtworkView: View {
           onDismiss()
         }
 
-      AsyncImage(url: url) { phase in
-        switch phase {
-        case .empty:
-          ProgressView()
-            .tint(.white)
-        case let .success(image):
-          ZoomableArtworkScrollView(image: image, onSingleTapOutsideZoom: onDismiss)
-            .ignoresSafeArea()
-        case .failure:
-          Text("Error loading image")
-            .foregroundColor(.white)
-        @unknown default:
-          EmptyView()
-        }
+      switch loadState {
+      case .loading:
+        ProgressView()
+          .tint(.white)
+      case let .loaded(image):
+        ZoomableArtworkScrollView(image: image, onSingleTapOutsideZoom: onDismiss)
+          .ignoresSafeArea()
+      case .failed:
+        Text("Error loading image")
+          .foregroundColor(.white)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .task(id: url) {
+      await loadImage()
+    }
+  }
+
+  @MainActor
+  private func loadImage() async {
+    loadState = .loading
+    do {
+      let (data, response) = try await URLSession.shared.data(from: url)
+      if let httpResponse = response as? HTTPURLResponse,
+         !(200 ..< 300).contains(httpResponse.statusCode) {
+        loadState = .failed
+        return
+      }
+      if let image = UIImage(data: data) {
+        let prepared = await image.byPreparingForDisplay() ?? image
+        loadState = .loaded(prepared)
+      } else {
+        loadState = .failed
+      }
+    } catch is CancellationError {
+      return
+    } catch let error as URLError where error.code == .cancelled {
+      return
+    } catch {
+      loadState = .failed
     }
   }
 }
 
 @available(iOS 15.0, *)
+private final class ZoomArtworkScrollView: UIScrollView {
+  let imageView: UIImageView = {
+    let view = UIImageView()
+    view.contentMode = .scaleAspectFit
+    view.backgroundColor = .clear
+    return view
+  }()
+
+  private var lastBoundsSize: CGSize = .zero
+  private var lastImageSize: CGSize = .zero
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    addSubview(imageView)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func updateImage(_ image: UIImage) {
+    guard imageView.image !== image else { return }
+    imageView.image = image
+    lastImageSize = .zero
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    let currentBoundsSize = bounds.size
+    let currentImageSize = imageView.image?.size ?? .zero
+    guard currentBoundsSize.width > 0, currentBoundsSize.height > 0,
+          currentImageSize.width > 0, currentImageSize.height > 0 else {
+      return
+    }
+
+    let needsReset = currentBoundsSize != lastBoundsSize || currentImageSize != lastImageSize
+    if needsReset {
+      lastBoundsSize = currentBoundsSize
+      lastImageSize = currentImageSize
+
+      if zoomScale != 1.0 {
+        setZoomScale(1.0, animated: false)
+      }
+
+      let scale = min(currentBoundsSize.width / currentImageSize.width,
+                      currentBoundsSize.height / currentImageSize.height)
+      let fittedSize = CGSize(width: currentImageSize.width * scale,
+                              height: currentImageSize.height * scale)
+
+      imageView.transform = .identity
+      imageView.frame = CGRect(origin: .zero, size: fittedSize)
+      contentSize = fittedSize
+    }
+
+    centerImageView()
+    if needsReset {
+      contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
+    }
+  }
+
+  func centerImageView() {
+    let boundsSize = bounds.size
+    let contentFrame = imageView.frame
+    let horizontalInset = max((boundsSize.width - contentFrame.width) * 0.5, 0)
+    let verticalInset = max((boundsSize.height - contentFrame.height) * 0.5, 0)
+    contentInset = UIEdgeInsets(top: verticalInset, left: horizontalInset,
+                                bottom: verticalInset, right: horizontalInset)
+  }
+}
+
+@available(iOS 15.0, *)
 private struct ZoomableArtworkScrollView: UIViewRepresentable {
-  let image: Image
+  let image: UIImage
   let onSingleTapOutsideZoom: () -> Void
 
   func makeCoordinator() -> Coordinator {
     Coordinator(onSingleTapOutsideZoom: onSingleTapOutsideZoom)
   }
 
-  func makeUIView(context: Context) -> UIScrollView {
-    let scrollView = UIScrollView()
+  func makeUIView(context: Context) -> ZoomArtworkScrollView {
+    let scrollView = ZoomArtworkScrollView()
     scrollView.delegate = context.coordinator
     scrollView.minimumZoomScale = 1.0
     scrollView.maximumZoomScale = 4.0
@@ -219,30 +325,8 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
     scrollView.showsVerticalScrollIndicator = false
     scrollView.backgroundColor = .clear
     scrollView.bouncesZoom = true
-
-    let hostingController = UIHostingController(rootView: AnyView(image
-        .resizable()
-        .scaledToFit()))
-    hostingController.view.backgroundColor = .clear
-    hostingController.view.translatesAutoresizingMaskIntoConstraints = false
-
-    scrollView.addSubview(hostingController.view)
-    context.coordinator.hostedView = hostingController.view
-    context.coordinator.hostingController = hostingController
-
-    NSLayoutConstraint.activate([
-      hostingController.view.leadingAnchor
-        .constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-      hostingController.view.trailingAnchor
-        .constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-      hostingController.view.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-      hostingController.view.bottomAnchor
-        .constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-      hostingController.view.widthAnchor
-        .constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
-      hostingController.view.heightAnchor
-        .constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
-    ])
+    scrollView.contentInsetAdjustmentBehavior = .never
+    scrollView.updateImage(image)
 
     let singleTap = UITapGestureRecognizer(target: context.coordinator,
                                            action: #selector(Coordinator.handleSingleTap(_:)))
@@ -255,25 +339,25 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
     return scrollView
   }
 
-  func updateUIView(_: UIScrollView, context: Context) {
+  func updateUIView(_ scrollView: ZoomArtworkScrollView, context: Context) {
     context.coordinator.onSingleTapOutsideZoom = onSingleTapOutsideZoom
-    context.coordinator.hostingController?.rootView = AnyView(image
-      .resizable()
-      .scaledToFit())
+    scrollView.updateImage(image)
   }
 
   @MainActor
-  final class Coordinator: NSObject, UIScrollViewDelegate,
-    UIGestureRecognizerDelegate { var onSingleTapOutsideZoom: () -> Void
-    weak var hostedView: UIView?
-    var hostingController: UIHostingController<AnyView>?
+  final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+    var onSingleTapOutsideZoom: () -> Void
 
     init(onSingleTapOutsideZoom: @escaping () -> Void) {
       self.onSingleTapOutsideZoom = onSingleTapOutsideZoom
     }
 
-    func viewForZooming(in _: UIScrollView) -> UIView? {
-      hostedView
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+      (scrollView as? ZoomArtworkScrollView)?.imageView
+    }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+      (scrollView as? ZoomArtworkScrollView)?.centerImageView()
     }
 
     func gestureRecognizer(_: UIGestureRecognizer,
