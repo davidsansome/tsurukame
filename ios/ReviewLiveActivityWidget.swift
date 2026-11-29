@@ -33,6 +33,7 @@ struct ReviewLiveActivityWidget: Widget {
     } dynamicIsland: { context in
       let total = max(context.state.total, 1)
       let completed = min(max(context.state.completed, 0), total)
+      let progressAccessibilityLabel = "\(completed) of \(total) reviews completed"
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) { Text("Reviews").font(.headline) }
         DynamicIslandExpandedRegion(.trailing) {
@@ -41,24 +42,28 @@ struct ReviewLiveActivityWidget: Widget {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .accessibilityLabel(progressAccessibilityLabel)
         }
         DynamicIslandExpandedRegion(.bottom) {
           ProgressView(value: Double(completed), total: Double(total))
         }
       } compactLeading: {
         Image(systemName: "checkmark.circle")
+          .accessibilityHidden(true)
       } compactTrailing: {
         Text("\(completed)/\(total)")
           .font(.caption2)
           .monospacedDigit()
           .lineLimit(1)
           .minimumScaleFactor(0.6)
+          .accessibilityLabel(progressAccessibilityLabel)
       } minimal: {
         Text("\(completed)")
           .font(.caption2)
           .monospacedDigit()
           .lineLimit(1)
           .minimumScaleFactor(0.5)
+          .accessibilityLabel(progressAccessibilityLabel)
       }
     }
   }
