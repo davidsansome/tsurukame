@@ -40,16 +40,17 @@ class RadicalCharacterImages {
     FileManager.default.fileExists(atPath: pathForSubjectId(subjectId))
   }
 
-  static func cachedImagePathForSubjectId(_ subjectId: Int64) -> String? {
+  static func cachedImageForSubjectId(_ subjectId: Int64) -> UIImage? {
     let currentPath = pathForSubjectId(subjectId)
-    if FileManager.default.fileExists(atPath: currentPath) {
-      return currentPath
+    if let image = UIImage(contentsOfFile: currentPath) {
+      return image
     }
-    let legacyPath = legacyPathForSubjectId(subjectId)
-    if FileManager.default.fileExists(atPath: legacyPath) {
-      return legacyPath
+    if let image = UIImage(contentsOfFile: legacyPathForSubjectId(subjectId)) {
+      return image
     }
-    return nil
+    // Retry currentPath once in case downloadAll() wrote it and removed the legacy file
+    // between the two loads above.
+    return UIImage(contentsOfFile: currentPath)
   }
 
   private let services: TKMServices
@@ -140,19 +141,18 @@ class RadicalCharacterImages {
 
 func japaneseText(_ subject: TKMSubject, imageSize: CGFloat = 0.0) -> NSAttributedString {
   guard subject.hasRadical, subject.radical.hasCharacterImageFile_p,
-        let imagePath = RadicalCharacterImages.cachedImagePathForSubjectId(subject.id) else {
+        let image = RadicalCharacterImages.cachedImageForSubjectId(subject.id) else {
     return NSAttributedString(string: subject.japanese)
   }
 
-  let image = UIImage(contentsOfFile: imagePath)
-  let templateImage = image?.withRenderingMode(.alwaysTemplate)
+  let templateImage = image.withRenderingMode(.alwaysTemplate)
 
   let imageAttachment = NSTextAttachment()
   imageAttachment.image = templateImage
 
   var size = imageSize
   if size == 0 {
-    size = imageAttachment.image?.size.width ?? 0
+    size = templateImage.size.width
   }
   imageAttachment.bounds = CGRect(x: 0, y: 0, width: size, height: size)
   return NSAttributedString(attachment: imageAttachment)
