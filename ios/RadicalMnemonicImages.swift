@@ -401,8 +401,6 @@ enum SVGMnemonicRenderer {
       throw SVGMnemonicError.parseFailed
     }
 
-    let numPaths = result.components(separatedBy: "<path").count - 1
-    NSLog("[RadicalMnemonic] SVG has \(numPaths) paths.")
     let animationStyle = staticAnimationStyle(in: result)
     result = replaceDefsBlock(in: result)
     if let animationStyle, let defsClose = result.range(of: "</defs>") {

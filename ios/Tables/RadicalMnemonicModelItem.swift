@@ -183,7 +183,6 @@ struct SVGAsyncImage: View {
 
   @MainActor
   private func loadRadicalSvg() async {
-    let startTime = CFAbsoluteTimeGetCurrent()
     failed = false
     image = nil
     do {
@@ -192,17 +191,12 @@ struct SVGAsyncImage: View {
       // The shared load is not cancelled with this task, so do not apply a stale result.
       try Task.checkCancellation()
       image = rendered
-      NSLog("[RadicalMnemonic] loadRadicalSvg: image applied url=\(url.absoluteString)")
     } catch {
       if error is CancellationError || (error as? URLError)?.code == .cancelled {
-        NSLog("[RadicalMnemonic] loadRadicalSvg: load cancelled url=\(url.absoluteString)")
         return
       }
       NSLog("[RadicalMnemonic] loadRadicalSvg SVG loading error: \(error)")
       failed = true
     }
-
-    let elapsedMs = Int((CFAbsoluteTimeGetCurrent() - startTime) * 1000)
-    NSLog("[RadicalMnemonic] loadRadicalSvg: finished in \(elapsedMs) ms")
   }
 }
