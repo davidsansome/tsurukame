@@ -328,9 +328,15 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
     scrollView.contentInsetAdjustmentBehavior = .never
     scrollView.updateImage(image)
 
+    let doubleTap = UITapGestureRecognizer(target: context.coordinator,
+                                           action: #selector(Coordinator.handleDoubleTap(_:)))
+    doubleTap.numberOfTapsRequired = 2
+    scrollView.addGestureRecognizer(doubleTap)
+
     let singleTap = UITapGestureRecognizer(target: context.coordinator,
                                            action: #selector(Coordinator.handleSingleTap(_:)))
     singleTap.numberOfTapsRequired = 1
+    singleTap.require(toFail: doubleTap)
     singleTap.delegate = context.coordinator
     scrollView.addGestureRecognizer(singleTap)
     context.coordinator.singleTapGesture = singleTap
@@ -375,6 +381,23 @@ private struct ZoomableArtworkScrollView: UIViewRepresentable {
         onDismiss()
       } else {
         scrollView.setZoomScale(1.0, animated: true)
+      }
+    }
+
+    @objc func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
+      guard let scrollView = gesture.view as? ZoomArtworkScrollView else { return }
+      if scrollView.zoomScale > 1.01 {
+        scrollView.setZoomScale(1.0, animated: true)
+      } else {
+        let targetScale: CGFloat = 2.5
+        let location = gesture.location(in: scrollView.imageView)
+        let width = scrollView.bounds.width / targetScale
+        let height = scrollView.bounds.height / targetScale
+        let zoomRect = CGRect(x: location.x - width * 0.5,
+                              y: location.y - height * 0.5,
+                              width: width,
+                              height: height)
+        scrollView.zoom(to: zoomRect, animated: true)
       }
     }
   }
