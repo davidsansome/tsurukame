@@ -557,7 +557,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     chips.translatesAutoresizingMaskIntoConstraints = false
     questionBackground.addSubview(chips)
     NSLayoutConstraint.activate([
-      chips.centerXAnchor.constraint(equalTo: questionBackground.centerXAnchor),
+      chips.centerXAnchor.constraint(equalTo: questionBackground.safeAreaLayoutGuide.centerXAnchor),
       chips.bottomAnchor.constraint(equalTo: questionBackground.bottomAnchor,
                                     constant: -kChipsBottomMargin),
     ])
