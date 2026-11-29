@@ -181,6 +181,7 @@ struct SVGAsyncImage: View {
     }
   }
 
+  @MainActor
   private func loadRadicalSvg() async {
     let startTime = CFAbsoluteTimeGetCurrent()
     failed = false

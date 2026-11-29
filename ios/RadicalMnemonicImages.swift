@@ -132,7 +132,7 @@ class RadicalMnemonicImages {
 
 // MARK: - Cache
 
-final class SVGImageCache: @unchecked Sendable {
+enum SVGImageCache {
   static func key(subjectId: Int64) -> String {
     RadicalMnemonicImages.pathForSubjectId(subjectId)
   }
@@ -183,7 +183,7 @@ actor SVGImageLoader {
   nonisolated func image(from url: URL, subjectId: Int64) async throws -> UIImage {
     let key = SVGImageCache.key(subjectId: subjectId)
     if let cached = SVGImageCache.image(subjectId: subjectId) {
-      return cached
+      return await cached.byPreparingForDisplay() ?? cached
     }
 
     return try await loadShared(from: url, subjectId: subjectId, key: key)
@@ -200,7 +200,7 @@ actor SVGImageLoader {
     let task = Task.detached(priority: Task.currentPriority) { () throws -> UIImage in
       // A load that finished after the caller's cache miss may have saved the image already.
       if let cached = SVGImageCache.image(subjectId: subjectId) {
-        return cached
+        return await cached.byPreparingForDisplay() ?? cached
       }
       let image = try await SVGMnemonicRenderer.renderImage(from: url)
       SVGImageCache.insert(image, subjectId: subjectId)
