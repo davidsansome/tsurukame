@@ -222,7 +222,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       }
       guard let item = item else { return }
       item.isOn = false
-      for case let cell as SwitchModelCell in self.visibleCells where cell.switchItem === item {
+      for case let cell as SwitchModelCell in self.visibleCells where cell.$switchItem === item {
         cell.switchView.setOn(false, animated: true)
       }
     }
