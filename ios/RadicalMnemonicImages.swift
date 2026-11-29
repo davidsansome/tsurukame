@@ -310,20 +310,31 @@ enum SVGMnemonicRenderer {
     }
   }
 
+  // Serial queue keeps radical mnemonic SVGKit parsing and rasterization off the main thread.
+  private static let rasterQueue = DispatchQueue(label: "com.tsurukame.radicalMnemonicRasterizer")
+
   private static func rasterizeSVG(data: Data) async throws -> UIImage {
-    try await MainActor.run { () throws -> UIImage in
-      guard let svgImage = SVGKImage(data: data) else {
-        NSLog("[RadicalMnemonic] SVGKit was unable to create an SVGKImage")
-        throw SVGMnemonicError.renderFailed
-      }
+    try await withCheckedThrowingContinuation { continuation in
+      rasterQueue.async {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
 
-      svgImage.size = RadicalMnemonicImages.rasterSize
-      guard let image = svgImage.uiImage else {
-        NSLog("[RadicalMnemonic] UIImage: nil")
-        throw SVGMnemonicError.renderFailed
-      }
+        guard let svgImage = SVGKImage(data: data) else {
+          NSLog("[RadicalMnemonic] SVGKit was unable to create an SVGKImage")
+          continuation.resume(throwing: SVGMnemonicError.renderFailed)
+          return
+        }
 
-      return image
+        svgImage.size = RadicalMnemonicImages.rasterSize
+        guard let image = svgImage.uiImage else {
+          NSLog("[RadicalMnemonic] UIImage: nil")
+          continuation.resume(throwing: SVGMnemonicError.renderFailed)
+          return
+        }
+
+        continuation.resume(returning: image)
+      }
     }
   }
 
