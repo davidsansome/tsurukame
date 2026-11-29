@@ -198,11 +198,12 @@ class OfflineAudioViewController: UITableViewController {
     }
 
     DispatchQueue.main.async {
-      if let statusCell = self.tableView.cellForRow(at: statusIndex) as? BasicModelCell {
-        statusCell.item.title = self.statusTitle
-        statusCell.item.subtitle = self.statusSubtitle
-        statusCell.textLabel?.text = statusCell.item.title
-        statusCell.detailTextLabel?.text = statusCell.item.subtitle
+      if let statusCell = self.tableView.cellForRow(at: statusIndex) as? BasicModelCell,
+         let item = statusCell.$item {
+        item.title = self.statusTitle
+        item.subtitle = self.statusSubtitle
+        statusCell.textLabel?.text = item.title
+        statusCell.detailTextLabel?.text = item.subtitle
       }
     }
   }
@@ -216,8 +217,9 @@ class OfflineAudioViewController: UITableViewController {
       cacheDirectorySize()
     }.done { sizeLabel in
       DispatchQueue.main.async {
-        if let sizeCell = self.tableView.cellForRow(at: sizeIndex) as? BasicModelCell {
-          sizeCell.item.subtitle = sizeLabel
+        if let sizeCell = self.tableView.cellForRow(at: sizeIndex) as? BasicModelCell,
+           let item = sizeCell.$item {
+          item.subtitle = sizeLabel
           sizeCell.detailTextLabel?.text = sizeLabel
         }
       }

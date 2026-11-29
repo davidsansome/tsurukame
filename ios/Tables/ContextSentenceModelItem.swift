@@ -82,6 +82,7 @@ private class ContextSentenceModelCell: AttributedModelCell {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    guard let contextSentenceItem = $contextSentenceItem else { return }
 
     let rect = contentView.bounds
     let size = rect.size

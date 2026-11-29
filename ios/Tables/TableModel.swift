@@ -246,7 +246,8 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
   }
 
   func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-    if let cell = tableView.cellForRow(at: indexPath) as? TableModelCell {
+    if let cell = tableView.cellForRow(at: indexPath) as? TableModelCell,
+       cell.baseItem != nil {
       cell.didSelect()
     }
   }

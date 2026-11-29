@@ -51,6 +51,7 @@ class ArtworkModelCell: TableModelCell {
 
     let currentSize = contentView.bounds.size
     if currentSize != lastSize && currentSize.width > 0 {
+      guard let item = $item else { return }
       lastSize = currentSize
       updateHostingController(with: item.subjectID)
     }
