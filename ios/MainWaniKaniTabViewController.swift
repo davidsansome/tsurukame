@@ -84,16 +84,8 @@ class MainWaniKaniTabViewController: UITableViewController {
 
     let model = MutableTableModel(tableView: tableView)
 
-    model.addSection()
-    if !Settings.dismissedRedesignFeedbackCard {
-      let feedbackIndexPath = IndexPath(row: 0, section: 0)
-      model.add(RedesignFeedbackItem { [unowned self] in
-        Settings.dismissedRedesignFeedbackCard = true
-        self.model.setIndexPath(feedbackIndexPath, hidden: true)
-      })
-    }
-
     if !user.hasVacationStartedAt {
+      model.addSection()
       let apprenticeCount = services.localCachingClient.apprenticeCount
       let limit = Settings.apprenticeLessonsLimit
       let lessonsDisabledMessage = apprenticeCount >= limit ? "Apprentice limit reached" : nil

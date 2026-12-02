@@ -93,13 +93,6 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 
     model.addSection()
     model.add(BasicModelItem(style: .default,
-                             title: "Give feedback on the new app look",
-                             accessoryType: .disclosureIndicator) {
-        UIApplication.shared.open(kRedesignFeedbackURL)
-      })
-
-    model.addSection()
-    model.add(BasicModelItem(style: .default,
                              title: "Credits",
                              accessoryType: .disclosureIndicator) { [unowned self] in
         navigationController?.pushViewController(CreditsViewController(), animated: true)
