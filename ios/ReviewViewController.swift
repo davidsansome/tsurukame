@@ -200,6 +200,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private var lastMarkAnswerWasFirstTime = false
   private var ankiModeCachedSubmit = false
   private var isAnimatingSubjectDetailsView = false
+  private var isSubjectDetailsShown = false
 
   private var isShowingWrongAnswer = false
 
@@ -275,10 +276,14 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   @IBOutlet private var queueIcon: UIImageView!
   @IBOutlet private var levelLabel: UILabel!
 
+  @IBOutlet private var answerFieldLeadingConstraint: NSLayoutConstraint!
+  @IBOutlet private var answerFieldTrailingConstraint: NSLayoutConstraint!
   @IBOutlet private var answerFieldToBottomConstraint: NSLayoutConstraint!
   @IBOutlet private var answerFieldToSubjectDetailsViewConstraint: NSLayoutConstraint!
   @IBOutlet private var previousSubjectButtonWidthConstraint: NSLayoutConstraint!
   @IBOutlet private var previousSubjectButtonHeightConstraint: NSLayoutConstraint!
+  @IBOutlet private var questionLabelLeadingConstraint: NSLayoutConstraint!
+  @IBOutlet private var questionLabelTrailingConstraint: NSLayoutConstraint!
   @IBOutlet private var questionLabelBottomConstraint: NSLayoutConstraint!
 
   @IBOutlet private var successRateIconWidthConstraint: NSLayoutConstraint!
@@ -557,7 +562,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     chips.translatesAutoresizingMaskIntoConstraints = false
     questionBackground.addSubview(chips)
     NSLayoutConstraint.activate([
-      chips.centerXAnchor.constraint(equalTo: questionBackground.safeAreaLayoutGuide.centerXAnchor),
+      chips.centerXAnchor.constraint(equalTo: questionBackground.centerXAnchor),
       chips.bottomAnchor.constraint(equalTo: questionBackground.bottomAnchor,
                                     constant: -kChipsBottomMargin),
     ])
@@ -640,8 +645,15 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       UIFontMetrics(forTextStyle: .title2).scaledValue(for: 64.0)
   }
 
+  override func viewSafeAreaInsetsDidChange() {
+    super.viewSafeAreaInsetsDidChange()
+    updateHorizontalLayout(subjectDetailsShown: isSubjectDetailsShown)
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
+
+    updateHorizontalLayout(subjectDetailsShown: isSubjectDetailsShown)
 
     // Fix the extra inset at the top of the subject details view. This isn't necessary after iOS
     // 15.
@@ -649,6 +661,49 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       subjectDetailsView
         .contentInset = UIEdgeInsets(top: -view.safeAreaInsets.top, left: 0, bottom: 0,
                                      right: 0)
+    }
+  }
+
+  // Keeps the question label physically centred while clearing any side status bar symmetrically,
+  // and only insets the answer bar into an asymmetric side safe area (like iPhone Duo's top-right
+  // status bar) when the subject details view is shown and pulls the bar up beside it.
+  private func updateHorizontalLayout(subjectDetailsShown: Bool) {
+    let safeArea = view.safeAreaInsets
+    let symmetricSafeInset = max(safeArea.left, safeArea.right)
+
+    if questionLabelLeadingConstraint.constant != symmetricSafeInset {
+      questionLabelLeadingConstraint.constant = symmetricSafeInset
+    }
+    if questionLabelTrailingConstraint.constant != symmetricSafeInset {
+      questionLabelTrailingConstraint.constant = symmetricSafeInset
+    }
+
+    let answerLeading: CGFloat
+    let answerTrailing: CGFloat
+    if subjectDetailsShown {
+      // Align the rounded answer box with the inset-grouped cards directly below it, while
+      // guaranteeing it stays clear of any horizontal safe area inset.
+      let cardLeading = max(subjectDetailsView.layoutMargins.left, safeArea.left)
+      let cardTrailing = max(subjectDetailsView.layoutMargins.right, safeArea.right)
+      answerLeading = max(0, cardLeading - AnswerTextField.horizontalInset)
+      answerTrailing = max(0, cardTrailing - AnswerTextField.horizontalInset)
+    } else if safeArea.left != safeArea.right {
+      // Asymmetric horizontal safe area (iPhone Duo): while typing, the answer bar sits below the
+      // top-right status bar pill, so keep it full-width and centred with the keyboard.
+      answerLeading = 0
+      answerTrailing = 0
+    } else {
+      // Symmetric horizontal safe area (standard portrait or landscape notched iPhone): respect
+      // safeAreaInsets so the bar stays centred and clear of any side notch / Dynamic Island.
+      answerLeading = safeArea.left
+      answerTrailing = safeArea.right
+    }
+
+    if answerFieldLeadingConstraint.constant != answerLeading {
+      answerFieldLeadingConstraint.constant = answerLeading
+    }
+    if answerFieldTrailingConstraint.constant != answerTrailing {
+      answerFieldTrailingConstraint.constant = answerTrailing
     }
   }
 
@@ -1096,6 +1151,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
 
     isAnimatingSubjectDetailsView = true
+    isSubjectDetailsShown = shown
 
     UIView.beginAnimations(nil, context: Unmanaged.passRetained(context).toOpaque())
     UIView.setAnimationDelegate(self)
@@ -1106,6 +1162,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Constraints.
     answerFieldToBottomConstraint.isActive = !shown
+    updateHorizontalLayout(subjectDetailsShown: shown)
     if shown {
       keyboardNudge = 0
     } else if updateFirstResponder, !isAnkiModeActiveForCurrentTask, !answerField.isFirstResponder,

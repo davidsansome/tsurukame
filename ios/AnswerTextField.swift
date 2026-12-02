@@ -41,7 +41,7 @@ class AnswerTextField: UITextField {
 
   // The field is drawn as a rounded box inset from the edges of the text field. The review screen
   // marks a wrong answer by colouring its text with the accent colour, and the box follows suit.
-  private static let horizontalInset: CGFloat = 16
+  static let horizontalInset: CGFloat = 16
   private static let verticalInset: CGFloat = 6
   // Room on the right for the submit button that sits over the field.
   private static let trailingTextInset: CGFloat = 56
