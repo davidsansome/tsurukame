@@ -143,7 +143,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
   @IBAction func showFilterInfo(sender _: Any) {
     let alert = UIAlertController(title: "Vocabulary Filter",
                                   message: """
-                                  When enabled, only vocabulary with learned kanji readings appears in your lessons.
+                                  When enabled, the Lesson picker only shows vocabulary with kanji readings you've already learned.
 
                                   This helps you focus on words you can actually read based on your current kanji knowledge (SRS Guru+).
 
@@ -174,7 +174,6 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     if Settings.filterVocabularyWithKnownReadings {
       reviewItems = filterVocabularyWithKnownReadings(reviewItems: reviewItems,
                                                       learnedKanjis: learnedKanjiSubjects)
-      NSLog("FILTER PICK reviewItems \(reviewItems.count)")
     }
 
     var byLevelAndType = [Int32: [TKMSubject.TypeEnum: [(TKMSubject, ReviewItem)]]]()
@@ -226,11 +225,6 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
       }
     }
 
-    NSLog("FILTER PICK learnedKanjis \(learnedKanjis.count)")
-    NSLog("FILTER PICK reviewItems \(reviewItems.count)")
-    NSLog("FILTER PICK vocabulary \(vocabulary.count)")
-    NSLog("FILTER PICK radicalsAndKanjis \(radicalsAndKanjis.count)")
-
     var filteredVocabulary: [ReviewItem] = []
     for vocab in vocabulary {
       let assignment = vocab.assignment
@@ -257,15 +251,9 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
       if vocabularyReadings.contains(where: { readingMatches(Substring($0), segments: segments) }) {
         filteredVocabulary.append(vocab)
-      } else {
-//        NSLog("FILTER PICK REJECTED SubjectId: \(vocabularySubject.id), " +
-//          "Slug: \(vocabularySubject.slug), " +
-//          "expectedReading: \(segments.map(\.text).joined()), " +
-//          "vocabularyReadings: \(vocabularyReadings)")
       }
     }
 
-    NSLog("FILTER PICK filteredVocabulary \(filteredVocabulary.count)")
     return radicalsAndKanjis + filteredVocabulary
   }
 
