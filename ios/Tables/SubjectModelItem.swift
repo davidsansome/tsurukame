@@ -53,6 +53,9 @@ class SubjectModelView: TableModelCell {
 
   private weak var gradient: CAGradientLayer?
   private let tile = UIView()
+  private let readingRow = UIStackView()
+  private let readingSpacer = UIView()
+  private let levelPill = PillLabel()
 
   @IBOutlet var levelLabel: UILabel!
   @IBOutlet var subjectLabel: UILabel!
@@ -92,6 +95,34 @@ class SubjectModelView: TableModelCell {
       tile.widthAnchor.constraint(greaterThanOrEqualTo: tile.heightAnchor),
       tileWidth,
     ])
+
+    levelPill.font = UIFont
+      .monospacedDigitSystemFont(ofSize: UIFontMetrics.default.scaledValue(for: 10.5),
+                                 weight: .bold)
+    levelPill.insets = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+    levelPill.textColor = TKMStyle.Color.grey33
+    levelPill.backgroundColor = .clear
+    levelPill.layer.borderWidth = 1
+    levelPill.setContentHuggingPriority(.required, for: .horizontal)
+    levelPill.setContentCompressionResistancePriority(.required, for: .horizontal)
+    levelPill.setContentHuggingPriority(.required, for: .vertical)
+    levelPill.setContentCompressionResistancePriority(.required, for: .vertical)
+
+    // Keeps the pill trailing-aligned even when readingLabel is hidden (e.g. no reading).
+    readingSpacer.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
+    readingSpacer.setContentCompressionResistancePriority(.fittingSizeLevel, for: .horizontal)
+    // Truncate long readings before shrinking the level pill.
+    readingLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+    readingRow.axis = .horizontal
+    readingRow.alignment = .center
+    readingRow.spacing = 6
+
+    answerStack.removeArrangedSubview(readingLabel)
+    readingRow.addArrangedSubview(readingSpacer)
+    readingRow.addArrangedSubview(readingLabel)
+    readingRow.addArrangedSubview(levelPill)
+    answerStack.insertArrangedSubview(readingRow, at: 0)
   }
 
   override func layoutSubviews() {
@@ -111,9 +142,14 @@ class SubjectModelView: TableModelCell {
     setShowAnswers(item.showAnswers, animated: false)
 
     levelLabel.isHidden = !item.showLevelNumber || item.showsTile
+    let showLevelPill = item.showLevelNumber && item.showsTile
+    levelPill.isHidden = !showLevelPill
     if item.showLevelNumber {
       levelLabel.text = "\(item.subject.level)"
+      levelPill.text = "Lv \(item.subject.level)"
+      levelPill.accessibilityLabel = "Level \(item.subject.level)"
     }
+    answerStack.spacing = showLevelPill ? 2 : 0
     updateGradient()
     // The tile reaches past the subject, so leave room for it before the answers.
     (subjectLabel.superview as? UIStackView)?
@@ -146,6 +182,8 @@ class SubjectModelView: TableModelCell {
     default:
       break
     }
+
+    readingRow.isHidden = readingLabel.isHidden && levelPill.isHidden
 
     readingLabel.font = item.readingWrong ? UIFont(name: TKMStyle.japaneseFontNameBold,
                                                    size: kFontSize)
@@ -200,6 +238,8 @@ class SubjectModelView: TableModelCell {
       gradient?.isHidden = true
       tile.isHidden = false
       tile.backgroundColor = UIColor(cgColor: colors.first as! CGColor)
+      levelPill.layer.borderColor = TKMStyle.Color.grey80
+        .resolvedColor(with: traitCollection).cgColor
     } else {
       gradient?.isHidden = false
       tile.isHidden = true
