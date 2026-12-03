@@ -100,17 +100,30 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
     view.addSubview(footerView)
 
     // Constraints
+    let contentPreferredWidth = contentStackView.widthAnchor
+      .constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+    contentPreferredWidth.priority = .defaultHigh
+
     NSLayoutConstraint.activate([
       scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       scrollView.bottomAnchor.constraint(equalTo: footerView.topAnchor),
 
-      contentStackView.topAnchor.constraint(equalTo: scrollView.topAnchor, constant: 16),
-      contentStackView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
-      contentStackView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
-      contentStackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -16),
-      contentStackView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
+      scrollView.contentLayoutGuide.widthAnchor
+        .constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+      contentStackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor,
+                                            constant: 16),
+      contentStackView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor,
+                                               constant: -16),
+      contentStackView.centerXAnchor
+        .constraint(equalTo: scrollView.frameLayoutGuide.centerXAnchor),
+      contentPreferredWidth,
+      contentStackView.widthAnchor.constraint(lessThanOrEqualToConstant: 720),
+      contentStackView.leadingAnchor
+        .constraint(greaterThanOrEqualTo: scrollView.contentLayoutGuide.leadingAnchor),
+      contentStackView.trailingAnchor
+        .constraint(lessThanOrEqualTo: scrollView.contentLayoutGuide.trailingAnchor),
 
       footerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       footerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -384,17 +397,31 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
     startButton.backgroundColor = TKMStyle.defaultTintColor
     startButton.setTitleColor(.white, for: .normal)
     startButton.layer.cornerRadius = 25
+    startButton.isPointerInteractionEnabled = true
     startButton.addTarget(self, action: #selector(startButtonTapped), for: .touchUpInside)
     footerView.addSubview(startButton)
 
+    let buttonPreferredWidth = startButton.widthAnchor
+      .constraint(equalTo: footerView.widthAnchor, constant: -32)
+    buttonPreferredWidth.priority = .defaultHigh
+
     NSLayoutConstraint.activate([
       countLabel.topAnchor.constraint(equalTo: footerView.topAnchor, constant: 12),
-      countLabel.leadingAnchor.constraint(equalTo: footerView.leadingAnchor, constant: 16),
-      countLabel.trailingAnchor.constraint(equalTo: footerView.trailingAnchor, constant: -16),
+      countLabel.centerXAnchor.constraint(equalTo: footerView.centerXAnchor),
+      countLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 720),
+      countLabel.leadingAnchor.constraint(greaterThanOrEqualTo: footerView.leadingAnchor,
+                                          constant: 16),
+      countLabel.trailingAnchor.constraint(lessThanOrEqualTo: footerView.trailingAnchor,
+                                           constant: -16),
 
       startButton.topAnchor.constraint(equalTo: countLabel.bottomAnchor, constant: 8),
-      startButton.leadingAnchor.constraint(equalTo: footerView.leadingAnchor, constant: 16),
-      startButton.trailingAnchor.constraint(equalTo: footerView.trailingAnchor, constant: -16),
+      startButton.centerXAnchor.constraint(equalTo: footerView.centerXAnchor),
+      buttonPreferredWidth,
+      startButton.widthAnchor.constraint(lessThanOrEqualToConstant: 360),
+      startButton.leadingAnchor.constraint(greaterThanOrEqualTo: footerView.leadingAnchor,
+                                           constant: 16),
+      startButton.trailingAnchor.constraint(lessThanOrEqualTo: footerView.trailingAnchor,
+                                            constant: -16),
       startButton.heightAnchor.constraint(equalToConstant: 50),
       startButton.bottomAnchor.constraint(equalTo: footerView.safeAreaLayoutGuide.bottomAnchor,
                                           constant: -8),
@@ -436,6 +463,7 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
     button.layer.cornerRadius = 18
     button.layer.borderWidth = 1
     button.layer.borderColor = TKMStyle.Color.separator.cgColor
+    button.isPointerInteractionEnabled = true
 
     let tapAction = UIAction { _ in action() }
     button.addAction(tapAction, for: .touchUpInside)

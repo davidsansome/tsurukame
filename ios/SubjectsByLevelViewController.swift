@@ -16,7 +16,8 @@ import Foundation
 import WaniKaniAPI
 
 // All the subjects in one level, as a page of SubjectCatalogueViewController.
-class SubjectsByLevelViewController: UITableViewController, SubjectDelegate {
+class SubjectsByLevelViewController: UITableViewController, SubjectDelegate,
+  UIPointerInteractionDelegate {
   private var services: TKMServices!
   private(set) var level: Int!
   private var showAnswers: Bool!
@@ -52,7 +53,7 @@ class SubjectsByLevelViewController: UITableViewController, SubjectDelegate {
       items[subject.subjectType, default: []].append(item)
     }
 
-    let model = MutableTableModel(tableView: tableView)
+    let model = MutableTableModel(tableView: tableView, delegate: self)
     sections.removeAll { items[$0.0] == nil }
     for (type, name) in sections {
       let typeItems = items[type]!.sorted { order($0.assignment!) < order($1.assignment!) }
@@ -80,7 +81,10 @@ class SubjectsByLevelViewController: UITableViewController, SubjectDelegate {
   // The number of subjects, and buttons to move to the previous and next levels.
   private func makeHeader(itemCount: Int) -> UIView {
     let label = UILabel()
-    label.text = "\(itemCount) items · swipe for other levels"
+    let navigationHint = SubjectCatalogueHelpers.isRunningOnMac
+      ? "use buttons or ← → for other levels"
+      : "swipe for other levels"
+    label.text = "\(itemCount) items · \(navigationHint)"
     label.font = UIFont.systemFont(ofSize: 14)
     label.textColor = TKMStyle.Color.grey33
     label.adjustsFontSizeToFitWidth = true
@@ -103,6 +107,7 @@ class SubjectsByLevelViewController: UITableViewController, SubjectDelegate {
         config.background.strokeWidth = 1
         let button = UIButton(configuration: config)
         button.isEnabled = enabled
+        button.isPointerInteractionEnabled = true
         button.accessibilityLabel = "\(name) level"
         button.addAction(UIAction { [unowned self] _ in
           self.onChangeLevel?(self.level + delta)
@@ -142,6 +147,38 @@ class SubjectsByLevelViewController: UITableViewController, SubjectDelegate {
     if isViewLoaded {
       setSubjectListAnswersShown(value, model: model, tableView: tableView, animated: animated)
     }
+  }
+
+  // MARK: - UITableViewDelegate
+
+  override func tableView(_: UITableView,
+                          contextMenuConfigurationForRowAt indexPath: IndexPath,
+                          point _: CGPoint) -> UIContextMenuConfiguration? {
+    guard let model = model else { return nil }
+    let modelPath = model.viewIndexPathToModelIndexPath(indexPath)
+    guard let item = model.item(inSection: modelPath.section, atRow: modelPath.row)
+      as? SubjectListItem else {
+      return nil
+    }
+    return SubjectCatalogueHelpers.contextMenuConfiguration(for: item.subject) { [weak self] in
+      self?.didTapSubject(item.subject)
+    }
+  }
+
+  override func tableView(_: UITableView, willDisplay cell: UITableViewCell,
+                          forRowAt _: IndexPath) {
+    if !cell.interactions.contains(where: { $0 is UIPointerInteraction }) {
+      cell.addInteraction(UIPointerInteraction(delegate: self))
+    }
+  }
+
+  func pointerInteraction(_ interaction: UIPointerInteraction,
+                          styleFor _: UIPointerRegion) -> UIPointerStyle? {
+    guard let view = interaction.view else { return nil }
+    return UIPointerStyle(effect: .hover(UITargetedPreview(view: view),
+                                         preferredTintMode: .overlay,
+                                         prefersShadow: false,
+                                         prefersScaledContent: false))
   }
 
   // MARK: - SubjectDelegate

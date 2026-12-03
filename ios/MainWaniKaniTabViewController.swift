@@ -29,6 +29,9 @@ private func setTableViewCellCount(_ item: BasicModelItem, count: Int,
   return item.isEnabled
 }
 
+private let kWideDashboardBreakpoint: CGFloat = 720
+private let kMaxDashboardContentWidth: CGFloat = 820
+
 class MainWaniKaniTabViewController: UITableViewController {
   protocol Delegate: AnyObject {
     func didPullToRefresh()
@@ -43,6 +46,12 @@ class MainWaniKaniTabViewController: UITableViewController {
 
   var hasLessons = false
   var hasReviews = false
+  private var isUsingWideHeroLayout = false
+  private var defaultHorizontalMargins: (leading: CGFloat, trailing: CGFloat)?
+
+  private var isWideLayout: Bool {
+    view.bounds.width >= kWideDashboardBreakpoint
+  }
 
   func setup(services: TKMServices, delegate: Delegate?) {
     self.services = services
@@ -50,6 +59,9 @@ class MainWaniKaniTabViewController: UITableViewController {
   }
 
   override func viewDidLoad() {
+    super.viewDidLoad()
+    tableView.cellLayoutMarginsFollowReadableWidth = false
+
     // Add a refresh control for when the user pulls down.
     let refreshControl = UIRefreshControl()
     refreshControl.tintColor = TKMStyle.Color.label
@@ -68,12 +80,48 @@ class MainWaniKaniTabViewController: UITableViewController {
     recreateTableModel()
   }
 
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    updateReadableMargins()
+    if services != nil, isWideLayout != isUsingWideHeroLayout,
+       services.localCachingClient.getUserInfo() != nil {
+      recreateTableModel()
+    }
+  }
+
+  private func updateReadableMargins() {
+    if defaultHorizontalMargins == nil {
+      defaultHorizontalMargins = (tableView.directionalLayoutMargins.leading,
+                                  tableView.directionalLayoutMargins.trailing)
+    }
+    let defaults = defaultHorizontalMargins ?? (16, 16)
+    let leadingMargin: CGFloat
+    let trailingMargin: CGFloat
+    if tableView.bounds.width > kMaxDashboardContentWidth + defaults.leading + defaults.trailing {
+      let centered = floor((tableView.bounds.width - kMaxDashboardContentWidth) / 2)
+      leadingMargin = max(defaults.leading, centered)
+      trailingMargin = max(defaults.trailing, centered)
+    } else {
+      leadingMargin = defaults.leading
+      trailingMargin = defaults.trailing
+    }
+    if abs(tableView.directionalLayoutMargins.leading - leadingMargin) > 0.5 ||
+      abs(tableView.directionalLayoutMargins.trailing - trailingMargin) > 0.5 {
+      var margins = tableView.directionalLayoutMargins
+      margins.leading = leadingMargin
+      margins.trailing = trailingMargin
+      tableView.directionalLayoutMargins = margins
+    }
+  }
+
   func update() {
     recreateTableModel()
   }
 
   private func recreateTableModel() {
     guard let user = services.localCachingClient.getUserInfo() else { return }
+    let useWideHero = isWideLayout
+    isUsingWideHeroLayout = useWideHero
 
     // make sure that the selected subject level is reset each time table is loaded in case things
     // change
@@ -102,14 +150,25 @@ class MainWaniKaniTabViewController: UITableViewController {
       hasReviews = reviews > 0
 
       let now = Date()
-      let hero = HomeHeroItem(reviewCount: reviews, lessonCount: lessons,
-                              apprenticeLimitReached: apprenticeLimitReached,
-                              upcomingReviews: upcomingReviews, date: now)
-      hero.startReviews = { [unowned self] in self.startReviews() }
-      hero.startLessons = { [unowned self] in self.startLessons() }
-      hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
-      hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
-      model.add(hero)
+      if useWideHero {
+        let hero = WideHomeHeroItem(reviewCount: reviews, lessonCount: lessons,
+                                    apprenticeLimitReached: apprenticeLimitReached,
+                                    upcomingReviews: upcomingReviews, date: now)
+        hero.startReviews = { [unowned self] in self.startReviews() }
+        hero.startLessons = { [unowned self] in self.startLessons() }
+        hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
+        hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
+        model.add(hero)
+      } else {
+        let hero = HomeHeroItem(reviewCount: reviews, lessonCount: lessons,
+                                apprenticeLimitReached: apprenticeLimitReached,
+                                upcomingReviews: upcomingReviews, date: now)
+        hero.startReviews = { [unowned self] in self.startReviews() }
+        hero.startLessons = { [unowned self] in self.startLessons() }
+        hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
+        hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
+        model.add(hero)
+      }
 
       model.add(section: "Upcoming reviews")
       model.add(UpcomingReviewsChartItem(reviewComposition: reviewComposition,
@@ -481,5 +540,436 @@ class MainWaniKaniTabViewController: UITableViewController {
 
   @objc func startBurnedItemReviews() {
     perform(segue: StoryboardSegue.Main.startBurnedItemReviews, sender: self)
+  }
+}
+
+// MARK: - Adaptive Wide Hero Row
+
+private let kWideHeroCardSpacing: CGFloat = 12
+private let kWideHeroCardHeight: CGFloat = 96
+private let kWideHeroButtonHeight: CGFloat = 44
+
+private func wideHeroArrowImage(pointSize: CGFloat) -> UIImage? {
+  UIImage(systemName: "arrow.right",
+          withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .bold))
+}
+
+private func wideHeroCaptionText(_ text: String, color: UIColor) -> NSAttributedString {
+  NSAttributedString(string: text, attributes: [
+    .font: UIFont.systemFont(ofSize: 12, weight: .bold),
+    .foregroundColor: color,
+    .kern: 2,
+  ])
+}
+
+// Side-by-side Reviews and Lessons hero cards used on wide (regular / macOS) layouts so the top
+// banners aren't stretched full-width and more of the dashboard fits above the fold.
+private class WideHomeHeroItem: TableModelItem {
+  let reviewCount: Int
+  let lessonCount: Int
+  let apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?
+  let nextReviewDate: Date?
+  let nextReviewCount: Int
+
+  var startReviews: (() -> Void)?
+  var startLessons: (() -> Void)?
+  var showLessonPicker: (() -> Void)?
+  var showLessonSettings: (() -> Void)?
+
+  init(reviewCount: Int, lessonCount: Int,
+       apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?,
+       upcomingReviews: [Int], date: Date) {
+    self.reviewCount = reviewCount
+    self.lessonCount = lessonCount
+    self.apprenticeLimitReached = apprenticeLimitReached
+
+    if let index = upcomingReviews.firstIndex(where: { $0 > 0 }) {
+      let startOfHour = Calendar.current.dateInterval(of: .hour, for: date)?.start ?? date
+      nextReviewDate = startOfHour.addingTimeInterval(Double(index + 1) * 3600)
+      nextReviewCount = upcomingReviews[index]
+    } else {
+      nextReviewDate = nil
+      nextReviewCount = 0
+    }
+  }
+
+  var cellFactory: TableModelCellFactory {
+    .fromDefaultConstructor(cellClass: WideHomeHeroCell.self)
+  }
+}
+
+private class WideHomeHeroCell: TableModelCell {
+  @TypedModelItem var item: WideHomeHeroItem
+
+  private let reviewsCard = WideHomeReviewsCard()
+  private let caughtUpCard = WideHomeCaughtUpCard()
+  private let lessonsCard = WideHomeLessonsCard()
+
+  override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+    super.init(style: style, reuseIdentifier: reuseIdentifier)
+    selectionStyle = .none
+
+    reviewsCard.addAction(UIAction { [weak self] _ in self?.item.startReviews?() },
+                          for: .touchUpInside)
+    lessonsCard.startButton.addAction(UIAction { [weak self] _ in self?.item.startLessons?() },
+                                      for: .touchUpInside)
+    lessonsCard.pickButton.addAction(UIAction { [weak self] _ in self?.item.showLessonPicker?() },
+                                     for: .touchUpInside)
+
+    let stack = UIStackView(arrangedSubviews: [reviewsCard, caughtUpCard, lessonsCard])
+    stack.axis = .horizontal
+    stack.distribution = .fillEqually
+    stack.alignment = .fill
+    stack.spacing = kWideHeroCardSpacing
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(stack)
+
+    NSLayoutConstraint.activate([
+      stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+      stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+      stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
+      stack.heightAnchor.constraint(equalToConstant: kWideHeroCardHeight),
+    ])
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func update() {
+    backgroundConfiguration = UIBackgroundConfiguration.clear()
+
+    let hasReviews = item.reviewCount > 0
+    reviewsCard.isHidden = !hasReviews
+    caughtUpCard.isHidden = hasReviews
+    reviewsCard.count = item.reviewCount
+    caughtUpCard.setNextReview(date: item.nextReviewDate, count: item.nextReviewCount)
+
+    lessonsCard.count = item.lessonCount
+    if let limit = item.apprenticeLimitReached {
+      lessonsCard.detail = "paused (\(limit.count)/\(limit.limit) Apprentice)"
+    } else {
+      lessonsCard.detail = "ready"
+    }
+    lessonsCard.setEnabled(item.lessonCount > 0 && item.apprenticeLimitReached == nil)
+  }
+}
+
+private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
+  var count = 0 {
+    didSet {
+      countLabel.text = "\(count)"
+      accessibilityLabel = "Start \(count) reviews"
+    }
+  }
+
+  private let captionLabel = UILabel()
+  private let countLabel = UILabel()
+  private let readyLabel = UILabel()
+  private let startPill = UIView()
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    backgroundColor = TKMStyle.Color.night
+    layer.cornerRadius = 22
+    layer.cornerCurve = .continuous
+    isAccessibilityElement = true
+    accessibilityTraits = .button
+
+    captionLabel.attributedText = wideHeroCaptionText("REVIEWS",
+                                                      color: TKMStyle.Color.onNightSecondary)
+    countLabel.font = UIFont.systemFont(ofSize: 40, weight: .heavy)
+    countLabel.textColor = TKMStyle.Color.onNight
+    countLabel.adjustsFontSizeToFitWidth = true
+    countLabel.minimumScaleFactor = 0.75
+    readyLabel.text = "ready now"
+    readyLabel.font = UIFont.systemFont(ofSize: 15)
+    readyLabel.textColor = TKMStyle.Color.onNightSecondary
+    readyLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+    let countRow = UIStackView(arrangedSubviews: [countLabel, readyLabel])
+    countRow.alignment = .firstBaseline
+    countRow.spacing = 8
+    let text = UIStackView(arrangedSubviews: [captionLabel, countRow])
+    text.axis = .vertical
+    text.alignment = .leading
+
+    startPill.backgroundColor = TKMStyle.Color.onNight
+    startPill.layer.cornerRadius = 12
+    startPill.layer.cornerCurve = .continuous
+    let startLabel = UILabel()
+    startLabel.text = "Start"
+    startLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+    startLabel.textColor = TKMStyle.Color.night
+    let arrow = UIImageView(image: wideHeroArrowImage(pointSize: 14))
+    arrow.tintColor = TKMStyle.Color.night
+    let pillContent = UIStackView(arrangedSubviews: [startLabel, arrow])
+    pillContent.alignment = .center
+    pillContent.spacing = 6
+    pillContent.translatesAutoresizingMaskIntoConstraints = false
+    startPill.addSubview(pillContent)
+    startPill.setContentCompressionResistancePriority(.required, for: .horizontal)
+    startPill.setContentHuggingPriority(.required, for: .horizontal)
+
+    for view in [text, startPill] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      view.isUserInteractionEnabled = false
+      addSubview(view)
+    }
+    NSLayoutConstraint.activate([
+      text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+      text.centerYAnchor.constraint(equalTo: centerYAnchor),
+      text.trailingAnchor.constraint(lessThanOrEqualTo: startPill.leadingAnchor, constant: -12),
+      startPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+      startPill.centerYAnchor.constraint(equalTo: centerYAnchor),
+      startPill.heightAnchor.constraint(equalToConstant: kWideHeroButtonHeight),
+      pillContent.leadingAnchor.constraint(equalTo: startPill.leadingAnchor, constant: 16),
+      pillContent.trailingAnchor.constraint(equalTo: startPill.trailingAnchor, constant: -16),
+      pillContent.centerYAnchor.constraint(equalTo: startPill.centerYAnchor),
+    ])
+
+    addInteraction(UIPointerInteraction(delegate: self))
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var isHighlighted: Bool {
+    didSet {
+      UIView.animate(withDuration: 0.15) {
+        self.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.98, y: 0.98) : .identity
+      }
+    }
+  }
+
+  func pointerInteraction(_: UIPointerInteraction,
+                          styleFor _: UIPointerRegion) -> UIPointerStyle? {
+    UIPointerStyle(effect: .hover(UITargetedPreview(view: self),
+                                  preferredTintMode: .overlay,
+                                  prefersShadow: false,
+                                  prefersScaledContent: false))
+  }
+}
+
+private class WideHomeCaughtUpCard: UIView {
+  private let iconCircle = UIView()
+  private let titleLabel = UILabel()
+  private let subtitleLabel = UILabel()
+
+  private let formatter: DateFormatter = {
+    let f = DateFormatter()
+    f.setLocalizedDateFormatFromTemplate("ha")
+    return f
+  }()
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    backgroundColor = TKMStyle.Color.cellBackground
+    layer.cornerRadius = 22
+    layer.cornerCurve = .continuous
+    layer.borderWidth = 1
+    isAccessibilityElement = true
+
+    iconCircle.backgroundColor = TKMStyle.Color.night
+    iconCircle.layer.cornerRadius = 18
+    let icon = UIImageView(image: UIImage(systemName: "checkmark",
+                                          withConfiguration: UIImage
+                                            .SymbolConfiguration(pointSize: 14, weight: .bold)))
+    icon.tintColor = TKMStyle.Color.onNight
+    icon.translatesAutoresizingMaskIntoConstraints = false
+    iconCircle.addSubview(icon)
+
+    titleLabel.text = "All caught up on reviews"
+    titleLabel.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+    titleLabel.textColor = TKMStyle.Color.label
+    subtitleLabel.font = UIFont.systemFont(ofSize: 13)
+    subtitleLabel.textColor = TKMStyle.Color.grey33
+    subtitleLabel.adjustsFontSizeToFitWidth = true
+    subtitleLabel.minimumScaleFactor = 0.8
+
+    let text = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+    text.axis = .vertical
+    text.spacing = 2
+
+    for view in [iconCircle, text] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(view)
+    }
+    NSLayoutConstraint.activate([
+      iconCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
+      iconCircle.centerYAnchor.constraint(equalTo: centerYAnchor),
+      iconCircle.widthAnchor.constraint(equalToConstant: 36),
+      iconCircle.heightAnchor.constraint(equalToConstant: 36),
+      icon.centerXAnchor.constraint(equalTo: iconCircle.centerXAnchor),
+      icon.centerYAnchor.constraint(equalTo: iconCircle.centerYAnchor),
+      text.leadingAnchor.constraint(equalTo: iconCircle.trailingAnchor, constant: 12),
+      text.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -16),
+      text.centerYAnchor.constraint(equalTo: centerYAnchor),
+    ])
+    updateColors()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func setNextReview(date: Date?, count: Int) {
+    if let date = date {
+      let items = count == 1 ? "1 item" : "\(count) items"
+      subtitleLabel.text = "Next review at \(formatter.string(from: date)) (\(items))"
+    } else {
+      subtitleLabel.text = "No reviews in the next few days"
+    }
+    accessibilityLabel = "\(titleLabel.text!). \(subtitleLabel.text!)"
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    updateColors()
+  }
+
+  private func updateColors() {
+    layer.borderColor = TKMStyle.Color.cardBorder.resolvedColor(with: traitCollection).cgColor
+  }
+}
+
+private class WideHomeLessonsCard: UIView {
+  let pickButton = UIButton(type: .system)
+  let startButton = UIButton(type: .system)
+
+  var count = 0 {
+    didSet {
+      countLabel.text = "\(count)"
+      updateAccessibility()
+    }
+  }
+
+  var detail = "" {
+    didSet {
+      detailLabel.text = detail
+      updateAccessibility()
+    }
+  }
+
+  private let captionLabel = UILabel()
+  private let countLabel = UILabel()
+  private let detailLabel = UILabel()
+  private weak var textAccessibilityElement: UIView?
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    backgroundColor = TKMStyle.Color.cellBackground
+    layer.cornerRadius = 22
+    layer.cornerCurve = .continuous
+    layer.borderWidth = 1
+
+    captionLabel.attributedText = wideHeroCaptionText("LESSONS", color: TKMStyle.Color.grey33)
+    countLabel.font = UIFont.systemFont(ofSize: 40, weight: .heavy)
+    countLabel.textColor = TKMStyle.Color.label
+    countLabel.adjustsFontSizeToFitWidth = true
+    countLabel.minimumScaleFactor = 0.75
+    detailLabel.font = UIFont.systemFont(ofSize: 15)
+    detailLabel.textColor = TKMStyle.Color.grey33
+    detailLabel.adjustsFontSizeToFitWidth = true
+    detailLabel.minimumScaleFactor = 0.7
+    detailLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+    let countRow = UIStackView(arrangedSubviews: [countLabel, detailLabel])
+    countRow.alignment = .firstBaseline
+    countRow.spacing = 8
+    let text = UIStackView(arrangedSubviews: [captionLabel, countRow])
+    text.axis = .vertical
+    text.alignment = .leading
+    text.isAccessibilityElement = true
+    textAccessibilityElement = text
+
+    var pickConfig = UIButton.Configuration.filled()
+    pickConfig.baseBackgroundColor = TKMStyle.Color.background
+    pickConfig.baseForegroundColor = TKMStyle.Color.label
+    pickConfig.cornerStyle = .fixed
+    pickConfig.background.cornerRadius = 12
+    pickConfig.background.strokeWidth = 1
+    pickConfig.background.strokeColor = TKMStyle.Color.grey80
+    pickConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0,
+                                                       trailing: 12)
+    pickConfig.image = UIImage(systemName: "list.bullet",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 13,
+                                                                              weight: .semibold))
+    pickConfig.imagePadding = 6
+    pickConfig.attributedTitle = AttributedString("Pick", attributes: AttributeContainer([
+      .font: UIFont.systemFont(ofSize: 15, weight: .bold),
+    ]))
+    pickButton.configuration = pickConfig
+    pickButton.accessibilityLabel = "Lesson picker"
+    pickButton.accessibilityHint = "Choose exactly what to learn next"
+    pickButton.isPointerInteractionEnabled = true
+
+    var startConfig = UIButton.Configuration.filled()
+    startConfig.baseBackgroundColor = TKMStyle.Color.night
+    startConfig.baseForegroundColor = TKMStyle.Color.onNight
+    startConfig.cornerStyle = .fixed
+    startConfig.background.cornerRadius = 12
+    startConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0,
+                                                        trailing: 14)
+    startConfig.image = wideHeroArrowImage(pointSize: 14)
+    startConfig.imagePlacement = .trailing
+    startConfig.imagePadding = 6
+    startConfig.attributedTitle = AttributedString("Start", attributes: AttributeContainer([
+      .font: UIFont.systemFont(ofSize: 16, weight: .bold),
+    ]))
+    startButton.configuration = startConfig
+    startButton.accessibilityLabel = "Start lessons"
+    startButton.isPointerInteractionEnabled = true
+
+    for button in [pickButton, startButton] {
+      button.setContentCompressionResistancePriority(.required, for: .horizontal)
+      button.setContentHuggingPriority(.required, for: .horizontal)
+    }
+
+    let buttons = UIStackView(arrangedSubviews: [pickButton, startButton])
+    buttons.spacing = 8
+
+    for view in [text, buttons] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(view)
+    }
+    NSLayoutConstraint.activate([
+      text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+      text.centerYAnchor.constraint(equalTo: centerYAnchor),
+      text.trailingAnchor.constraint(lessThanOrEqualTo: buttons.leadingAnchor, constant: -8),
+      buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+      buttons.centerYAnchor.constraint(equalTo: centerYAnchor),
+      pickButton.heightAnchor.constraint(equalToConstant: kWideHeroButtonHeight),
+      startButton.heightAnchor.constraint(equalToConstant: kWideHeroButtonHeight),
+    ])
+    updateColors()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func setEnabled(_ enabled: Bool) {
+    pickButton.isEnabled = enabled
+    startButton.isEnabled = enabled
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    updateColors()
+  }
+
+  private func updateColors() {
+    layer.borderColor = TKMStyle.Color.cardBorder.resolvedColor(with: traitCollection).cgColor
+  }
+
+  private func updateAccessibility() {
+    textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), \(detail)"
   }
 }
