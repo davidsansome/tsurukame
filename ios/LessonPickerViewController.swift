@@ -34,7 +34,9 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
   private var groups = [Group]()
   private var selectedItems: [Int64: ReviewItem] = [:]
-  @IBOutlet var filterToggleBarButtonItem: UIBarButtonItem!
+  private var filterToggleButton: UIButton?
+  private var filterStackView: UIStackView?
+  private var isFilterEnabled = false
 
   private var collectionView: UICollectionView!
   private let bottomBar = LessonPickerBottomBar()
@@ -50,8 +52,10 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     navigationItem.title = "Lesson picker"
     navigationItem.largeTitleDisplayMode = .always
 
-    // Update filter button icon based on current setting
-    updateFilterButtonIcon()
+    if Settings.filterVocabularyWithKnownReadings {
+      setupFilterButtonIcon()
+      updateFilterButtonIcon()
+    }
 
     view.backgroundColor = TKMStyle.Color.background
     loadGroups()
@@ -99,7 +103,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
       Settings.seenVocabularyFilterTooltip = true
       // Delay slightly so the view is fully loaded
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-        self?.showFilterInfo(sender: self as Any)
+        self?.showFilterInfo()
       }
     }
   }
@@ -126,8 +130,8 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
   // MARK: - Filter Toggle
 
-  @IBAction func toggleFilter(sender _: Any) {
-    Settings.filterVocabularyWithKnownReadings.toggle()
+  @objc private func toggleFilter() {
+    isFilterEnabled.toggle()
 
     // Update button icon
     updateFilterButtonIcon()
@@ -140,12 +144,12 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     updateSelection()
   }
 
-  @IBAction func showFilterInfo(sender _: Any) {
+  @objc private func showFilterInfo() {
     let alert = UIAlertController(title: "Vocabulary Filter",
                                   message: """
-                                  When enabled, the Lesson picker only shows vocabulary with kanji readings you've already learned.
+                                  When enabled, hides vocabulary items with irregular readings.
 
-                                  This helps you focus on words you can actually read based on your current kanji knowledge (SRS Guru+).
+                                  Only vocabulary where all kanji use their learned primary readings (SRS Guru+) will appear.
 
                                   Vocabulary with only kana is always shown.
                                   """,
@@ -156,11 +160,45 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     present(alert, animated: true)
   }
 
+  private func setupFilterButtonIcon() {
+    let filterButton = UIButton(type: .system)
+    filterButton.setImage(UIImage(systemName: "line.3.horizontal.decrease.circle"), for: .normal)
+    filterButton.tintColor = .white
+    filterButton.setTitleColor(.white, for: .normal)
+
+    filterButton.addTarget(self, action: #selector(toggleFilter), for: .touchUpInside)
+    filterButton.accessibilityLabel = "Filter vocabulary"
+
+    let infoButton = UIButton(type: .system)
+    infoButton.setImage(UIImage(systemName: "info.circle"), for: .normal)
+    infoButton.addTarget(self, action: #selector(showFilterInfo), for: .touchUpInside)
+    infoButton.accessibilityLabel = "Filter information"
+    infoButton.tintColor = .white
+
+    let stackView = UIStackView(arrangedSubviews: [filterButton, infoButton])
+    stackView.axis = .horizontal
+    stackView.spacing = 32
+    stackView.alignment = .center
+    stackView.isLayoutMarginsRelativeArrangement = true
+    stackView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0,
+                                                                 trailing: 10)
+
+    navigationItem.rightBarButtonItem = UIBarButtonItem(customView: stackView)
+    filterToggleButton = filterButton
+    filterStackView = stackView
+  }
+
   private func updateFilterButtonIcon() {
-    let iconName = Settings.filterVocabularyWithKnownReadings ?
-      "line.3.horizontal.decrease.circle.fill" :
-      "line.3.horizontal.decrease.circle"
-    filterToggleBarButtonItem?.image = UIImage(systemName: iconName)
+    let activeColor = UIColor(red: 165 / 255, green: 80 / 255, blue: 167 / 255, alpha: 1.0)
+
+    filterToggleButton?.setImage(UIImage(systemName: isFilterEnabled ?
+        "line.3.horizontal.decrease.circle.fill" :
+        "line.3.horizontal.decrease.circle"), for: .normal)
+    filterToggleButton?.setTitle(isFilterEnabled ? " Hidden vocabulary" : "", for: .normal)
+    filterToggleButton?.tintColor = isFilterEnabled ? activeColor : .white
+    filterToggleButton?.setTitleColor(isFilterEnabled ? activeColor : .white, for: .normal)
+
+    filterStackView?.spacing = isFilterEnabled ? 8 : 32
   }
 
   // MARK: - Data
@@ -171,7 +209,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
                                                  localCachingClient: services.localCachingClient)
     let learnedKanjiSubjects = services.localCachingClient.getLearnedKanjiSubjects()
 
-    if Settings.filterVocabularyWithKnownReadings {
+    if Settings.filterVocabularyWithKnownReadings && isFilterEnabled {
       reviewItems = filterVocabularyWithKnownReadings(reviewItems: reviewItems,
                                                       learnedKanjis: learnedKanjiSubjects)
     }

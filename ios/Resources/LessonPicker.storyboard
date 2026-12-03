@@ -16,23 +16,9 @@
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                     </view>
-                    <navigationItem key="navigationItem" id="rL4-Vu-YuP">
-                        <rightBarButtonItems>
-                            <barButtonItem title="Filter Info" image="info.circle" catalog="system" id="filter-info-btn">
-                                <connections>
-                                    <action selector="showFilterInfoWithSender:" destination="dSL-HU-ltD" id="filter-info-action"/>
-                                </connections>
-                            </barButtonItem>
-                            <barButtonItem title="Filter" image="line.3.horizontal.decrease.circle" catalog="system" id="filter-toggle-btn">
-                                <connections>
-                                    <action selector="toggleFilterWithSender:" destination="dSL-HU-ltD" id="filter-toggle-action"/>
-                                </connections>
-                            </barButtonItem>
-                        </rightBarButtonItems>
-                    </navigationItem>
+                    <navigationItem key="navigationItem" id="rL4-Vu-YuP"/>
                     <simulatedNavigationBarMetrics key="simulatedTopBarMetrics" prompted="NO"/>
                     <connections>
-                        <outlet property="filterToggleBarButtonItem" destination="filter-toggle-btn" id="filter-toggle-outlet"/>
                         <segue destination="cAb-cO-8UZ" kind="show" identifier="startCustomLessons" id="qUH-XI-g4x"/>
                     </connections>
                 </viewController>
