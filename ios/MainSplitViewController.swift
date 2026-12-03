@@ -198,6 +198,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
       detailNavigationController.setViewControllers([mainViewController], animated: false)
 
     case .practice:
+      guard FeatureFlags.showOtherPracticeModes else { return }
       selectedDestination = .practice
       mainViewController.selectTab(1)
       detailNavigationController.setViewControllers([mainViewController], animated: false)
@@ -363,7 +364,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
     let settingsSplit = SettingsSplitViewController(services: services)
     settingsSplit.modalPresentationStyle = .formSheet
-    settingsSplit.preferredContentSize = CGSize(width: 880, height: 640)
+    settingsSplit.preferredContentSize = CGSize(width: 900, height: 640)
     present(settingsSplit, animated: true)
   }
 }
@@ -399,9 +400,9 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
     primaryBackgroundStyle = .sidebar
     preferredSplitBehavior = .tile
     preferredDisplayMode = .oneBesideSecondary
-    preferredPrimaryColumnWidth = 280
-    minimumPrimaryColumnWidth = 240
-    maximumPrimaryColumnWidth = 320
+    preferredPrimaryColumnWidth = 300
+    minimumPrimaryColumnWidth = 260
+    maximumPrimaryColumnWidth = 340
     view.backgroundColor = TKMStyle.Color.background
 
     categoriesVC.onSelectDetail = { [weak self] detailVC in
@@ -478,7 +479,8 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
   private struct Item: Hashable {
     let destination: SidebarDestination
     let title: String
-    let subtitle: String?
+    let badge: String?
+    let accessibilityLabel: String?
     let systemImage: String
     let accessibilityId: String
   }
@@ -610,15 +612,45 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     collectionView.backgroundColor = .clear
     collectionView.delegate = self
 
+    let symbolConfig = UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+    let titleFont = UIFontMetrics(forTextStyle: .subheadline)
+      .scaledFont(for: UIFont.systemFont(ofSize: 14, weight: .medium))
+    let badgeFont = UIFontMetrics(forTextStyle: .caption1)
+      .scaledFont(for: UIFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium))
+
     let cellRegistration = UICollectionView
       .CellRegistration<UICollectionViewListCell, Item> { cell, _, item in
-        var content = UIListContentConfiguration.sidebarCell()
-        content.text = item.title
-        content.secondaryText = item.subtitle
-        content.image = UIImage(systemName: item.systemImage)
-        content.imageProperties.tintColor = TKMStyle.Color.accent
-        cell.contentConfiguration = content
         cell.accessibilityIdentifier = item.accessibilityId
+        cell.accessibilityLabel = item.accessibilityLabel ?? item.title
+        cell.configurationUpdateHandler = { cell, state in
+          guard let listCell = cell as? UICollectionViewListCell else { return }
+          var content = UIListContentConfiguration.sidebarCell().updated(for: state)
+          content.text = item.title
+          content.secondaryText = nil
+          content.textProperties.font = titleFont
+          content.textProperties.adjustsFontForContentSizeCategory = true
+          content.textProperties.numberOfLines = 1
+          content.textProperties.lineBreakMode = .byTruncatingTail
+          content.image = UIImage(systemName: item.systemImage, withConfiguration: symbolConfig)
+          content.imageProperties.reservedLayoutSize = CGSize(width: 22, height: 22)
+          content.imageProperties.maximumSize = CGSize(width: 22, height: 22)
+          content.imageToTextPadding = 10
+          content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 8, leading: 10,
+                                                                     bottom: 8, trailing: 10)
+          if !state.isSelected && !state.isHighlighted {
+            content.imageProperties.tintColor = TKMStyle.Color.accent
+          }
+          listCell.contentConfiguration = content
+        }
+
+        if let badge = item.badge {
+          var options = UICellAccessory.LabelOptions()
+          options.font = badgeFont
+          options.adjustsFontForContentSizeCategory = true
+          cell.accessories = [.label(text: badge, options: options)]
+        } else {
+          cell.accessories = []
+        }
       }
 
     dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) {
@@ -663,33 +695,42 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     let lessonCount = services.localCachingClient?.availableLessonCount ?? 0
     let currentLevel = Int(services.localCachingClient?.getUserInfo()?.currentLevel ?? 1)
 
-    let dashboardSubtitle: String?
+    let dashboardBadge: String?
+    let dashboardAccessibilityLabel: String?
     if reviewCount > 0 || lessonCount > 0 {
-      dashboardSubtitle = "\(reviewCount) reviews · \(lessonCount) lessons"
+      dashboardBadge = "\(reviewCount) · \(lessonCount)"
+      dashboardAccessibilityLabel = "Dashboard, \(reviewCount) reviews, \(lessonCount) lessons"
     } else {
-      dashboardSubtitle = nil
+      dashboardBadge = nil
+      dashboardAccessibilityLabel = nil
     }
 
     var mainItems: [Item] = [
-      Item(destination: .dashboard, title: "Dashboard", subtitle: dashboardSubtitle,
+      Item(destination: .dashboard, title: "Dashboard", badge: dashboardBadge,
+           accessibilityLabel: dashboardAccessibilityLabel,
            systemImage: "house.fill", accessibilityId: "sidebar_dashboard"),
     ]
     if FeatureFlags.showOtherPracticeModes {
-      mainItems.append(Item(destination: .practice, title: "Practice", subtitle: nil,
+      mainItems.append(Item(destination: .practice, title: "Practice", badge: nil,
+                            accessibilityLabel: nil,
                             systemImage: "character.ja", accessibilityId: "sidebar_practice"))
     }
     mainItems.append(contentsOf: [
       Item(destination: .subjectCatalogue, title: "Subject Catalogue",
-           subtitle: "Level \(currentLevel)", systemImage: "books.vertical.fill",
-           accessibilityId: "sidebar_catalogue"),
-      Item(destination: .upcomingReviews, title: "Upcoming Reviews", subtitle: nil,
+           badge: "Lv \(currentLevel)",
+           accessibilityLabel: "Subject Catalogue, Level \(currentLevel)",
+           systemImage: "books.vertical.fill", accessibilityId: "sidebar_catalogue"),
+      Item(destination: .upcomingReviews, title: "Upcoming Reviews", badge: nil,
+           accessibilityLabel: nil,
            systemImage: "clock.fill", accessibilityId: "sidebar_upcoming"),
-      Item(destination: .burnedReview, title: "Burned Review", subtitle: nil,
+      Item(destination: .burnedReview, title: "Burned Review", badge: nil,
+           accessibilityLabel: nil,
            systemImage: "flame.fill", accessibilityId: "sidebar_burned"),
     ])
 
     let utilityItems: [Item] = [
-      Item(destination: .settings, title: "Settings", subtitle: nil,
+      Item(destination: .settings, title: "Settings", badge: nil,
+           accessibilityLabel: nil,
            systemImage: "gearshape.fill", accessibilityId: "sidebar_settings"),
     ]
 

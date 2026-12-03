@@ -220,6 +220,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   @objc func showPracticeCommand(_: Any) {
+    guard FeatureFlags.showOtherPracticeModes else { return }
     SceneDelegate.activeSplitViewController?.showPractice()
   }
 
@@ -283,24 +284,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                            children: [startReviewsCommand, startLessonsCommand])
     builder.insertSibling(studyMenu, afterMenu: .view)
 
-    // View menu: Navigation shortcuts (Dashboard ⌘1, Practice ⌘2, Back ⌘[)
+    // View menu: Navigation shortcuts (Dashboard ⌘1, optional Practice ⌘2, Back ⌘[)
     let dashboardCommand = UIKeyCommand(title: "Dashboard",
                                         action: #selector(showDashboardCommand(_:)),
                                         input: "1",
                                         modifierFlags: .command)
-    let practiceCommand = UIKeyCommand(title: "Practice",
-                                       action: #selector(showPracticeCommand(_:)),
-                                       input: "2",
-                                       modifierFlags: .command)
     let backCommand = UIKeyCommand(title: "Back",
                                    action: #selector(navigateBackCommand(_:)),
                                    input: "[",
                                    modifierFlags: .command)
+    var navigationChildren: [UIMenuElement] = [dashboardCommand]
+    if FeatureFlags.showOtherPracticeModes {
+      let practiceCommand = UIKeyCommand(title: "Practice",
+                                         action: #selector(showPracticeCommand(_:)),
+                                         input: "2",
+                                         modifierFlags: .command)
+      navigationChildren.append(practiceCommand)
+    }
+    navigationChildren.append(backCommand)
     let navigationMenu = UIMenu(title: "",
                                 image: nil,
                                 identifier: UIMenu.Identifier("app.tsurukame.menu.navigation"),
                                 options: .displayInline,
-                                children: [dashboardCommand, practiceCommand, backCommand])
+                                children: navigationChildren)
     builder.insertChild(navigationMenu, atStartOfMenu: .view)
 
     // Zoom commands on Mac Catalyst and Mac Designed for iPad

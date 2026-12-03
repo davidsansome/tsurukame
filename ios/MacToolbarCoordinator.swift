@@ -55,6 +55,16 @@ import UIKit
     }
 
     func detach() {
+      if let viewControllers = splitViewController?.detailNavigationController.viewControllers {
+        for vc in viewControllers {
+          vc.navigationItem.setHidesBackButton(false, animated: false)
+          if let subjectDetailsVC = vc as? SubjectDetailsViewController,
+             subjectDetailsVC.isViewLoaded {
+            subjectDetailsVC.backButton?.isHidden = false
+          }
+        }
+      }
+
       guard let titlebar = windowScene?.titlebar else { return }
       titlebar.toolbar = nil
       titlebar.titleVisibility = .hidden
@@ -68,12 +78,25 @@ import UIKit
     func updateToolbarState() {
       let inFocus = splitViewController?.isInFocusSession ?? false
       let hasModal = splitViewController?.presentedViewController != nil
-      let canGoBack = !inFocus && !hasModal &&
-        (splitViewController?.detailNavigationController.viewControllers.count ?? 0) > 1
+      let viewControllers = splitViewController?.detailNavigationController.viewControllers ?? []
+      let canGoBack = !inFocus && !hasModal && viewControllers.count > 1
       backItem?.isEnabled = canGoBack
       refreshItem?.isEnabled = (splitViewController?.canFullRefresh ?? false) && !hasModal
       searchItem?.isEnabled = !inFocus
       settingsItem?.isEnabled = !inFocus
+
+      // Hide the redundant UIKit navigation bar (and SubjectDetails hero) Back button while the
+      // NSToolbar Back item is active on Mac Catalyst.
+      let hideUIKitBackButton = toolbar != nil && !inFocus
+      for vc in viewControllers {
+        if vc.navigationItem.hidesBackButton != hideUIKitBackButton {
+          vc.navigationItem.setHidesBackButton(hideUIKitBackButton, animated: false)
+        }
+        if let subjectDetailsVC = vc as? SubjectDetailsViewController,
+           subjectDetailsVC.isViewLoaded {
+          subjectDetailsVC.backButton?.isHidden = hideUIKitBackButton
+        }
+      }
     }
 
     // MARK: - NSToolbarDelegate

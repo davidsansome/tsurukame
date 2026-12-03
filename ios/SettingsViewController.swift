@@ -38,6 +38,28 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     rerender()
   }
 
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    configureSidebarTableLayoutIfNeeded()
+  }
+
+  private func configureSidebarTableLayoutIfNeeded() {
+    guard onSelectDetail != nil else { return }
+    // In SettingsSplitViewController's narrow sidebar column, cellLayoutMarginsFollowReadableWidth
+    // aligns cell content margins to the table's readableContentGuide (which coincides with the
+    // insetGrouped card edge), causing text to hug the left border of each rounded card.
+    if tableView.cellLayoutMarginsFollowReadableWidth {
+      tableView.cellLayoutMarginsFollowReadableWidth = false
+    }
+    let targetMargins = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+    if tableView.directionalLayoutMargins != targetMargins {
+      tableView.directionalLayoutMargins = targetMargins
+    }
+    if #available(iOS 15.0, *), tableView.sectionHeaderTopPadding != 12 {
+      tableView.sectionHeaderTopPadding = 12
+    }
+  }
+
   private func rerender() {
     let model = MutableTableModel(tableView: tableView, delegate: self)
 
@@ -131,6 +153,7 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 
     self.model = model
     styleRows(model)
+    configureSidebarTableLayoutIfNeeded()
     model.reloadTable()
   }
 
@@ -146,6 +169,23 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
   }
 
   // MARK: - UITableViewController
+
+  override func tableView(_: UITableView, willDisplay cell: UITableViewCell,
+                          forRowAt _: IndexPath) {
+    guard onSelectDetail != nil else { return }
+
+    cell.preservesSuperviewLayoutMargins = false
+    cell.contentView.preservesSuperviewLayoutMargins = false
+    let cellMargins = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+    cell.directionalLayoutMargins = cellMargins
+    cell.contentView.directionalLayoutMargins = cellMargins
+    cell.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+
+    if cell is BasicModelCell {
+      cell.textLabel?.numberOfLines = 0
+      cell.textLabel?.lineBreakMode = .byWordWrapping
+    }
+  }
 
   override func tableView(_: UITableView, shouldShowMenuForRowAt indexPath: IndexPath) -> Bool {
     indexPath == versionIndexPath
