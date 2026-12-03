@@ -133,12 +133,10 @@ class ReviewSummaryViewController: UITableViewController, SubjectDelegate {
                    discoverabilityTitle: "Done"),
       UIKeyCommand(input: "\u{3}",
                    modifierFlags: [],
-                   action: #selector(doneClicked),
-                   discoverabilityTitle: "Done"),
+                   action: #selector(doneClicked)),
       UIKeyCommand(input: UIKeyCommand.inputEscape,
                    modifierFlags: [],
-                   action: #selector(doneClicked),
-                   discoverabilityTitle: "Done"),
+                   action: #selector(doneClicked)),
     ]
   }
 

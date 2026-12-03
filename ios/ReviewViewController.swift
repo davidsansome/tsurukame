@@ -41,7 +41,6 @@ private let kChipsBottomMargin: CGFloat = 24.0
 // Desktop / wide-screen layout metrics.
 private let kMaxHeaderWidth: CGFloat = 720.0
 private let kMaxAnswerWidth: CGFloat = 600.0
-private let kMaxDetailsWidth: CGFloat = 720.0
 private let kMaxDesktopHeroHeight: CGFloat = 400.0
 private let kDesktopHeroHeightRatio: CGFloat = 0.46
 private let kShortcutHintBarHeight: CGFloat = 34.0
@@ -244,8 +243,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // Set while pre-positioning the answer field for a software keyboard that is about to reappear.
   private var pendingKeyboardReappear = false
   private var lastProgressFraction: CGFloat = 0
-  private var savedDetailsTableMargins: (margins: NSDirectionalEdgeInsets,
-                                         followReadableWidth: Bool)?
 
   private let shortcutHintContainer = UIView()
   private let shortcutHintLabel = UILabel()
@@ -726,32 +723,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     return max(reservedBottom, view.bounds.height - targetHeroHeight - promptAndAnswerHeight)
   }
 
-  private func updateSubjectDetailsLayoutMargins() {
-    let width = subjectDetailsView.bounds.width
-    guard width > 0 else { return }
-    if isWideDesktopLayout, width > kMaxDetailsWidth + 40 {
-      if savedDetailsTableMargins == nil {
-        savedDetailsTableMargins = (subjectDetailsView.directionalLayoutMargins,
-                                    subjectDetailsView.cellLayoutMarginsFollowReadableWidth)
-      }
-      let margin = (width - kMaxDetailsWidth) / 2
-      if subjectDetailsView.directionalLayoutMargins.leading != margin ||
-        subjectDetailsView.preservesSuperviewLayoutMargins {
-        subjectDetailsView.cellLayoutMarginsFollowReadableWidth = false
-        subjectDetailsView.preservesSuperviewLayoutMargins = false
-        subjectDetailsView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0,
-                                                                              leading: margin,
-                                                                              bottom: 0,
-                                                                              trailing: margin)
-      }
-    } else if let saved = savedDetailsTableMargins {
-      subjectDetailsView.directionalLayoutMargins = saved.margins
-      subjectDetailsView.cellLayoutMarginsFollowReadableWidth = saved.followReadableWidth
-      subjectDetailsView.preservesSuperviewLayoutMargins = true
-      savedDetailsTableMargins = nil
-    }
-  }
-
   private func updateHeader(completed: Int, total: Int) {
     let current = min(completed + 1, max(total, 1))
     var text = "\(current) of \(total)"
@@ -834,7 +805,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
           answerFieldToBottomConstraint.constant = desktopAnswerBottomInset()
         }
         updateShortcutHintBar()
-        updateSubjectDetailsLayoutMargins()
       }
       if previousTraitCollection.preferredContentSizeCategory != traitCollection
         .preferredContentSizeCategory {
@@ -899,7 +869,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       headerFillWidth.constant = expectedFillWidth
     }
 
-    updateSubjectDetailsLayoutMargins()
     updateShortcutHintBar()
 
     if currentKeyboardInsetHeight == 0 {

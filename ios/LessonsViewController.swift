@@ -33,8 +33,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
   private let bottomBarSeparator = UIView()
   private let previousButton = UIButton(type: .system)
   private let nextButton = UIButton(type: .system)
-  private var savedTableMargins: [ObjectIdentifier: (margins: NSDirectionalEdgeInsets,
-                                                     followReadableWidth: Bool)] = [:]
 
   @IBOutlet private var pageControl: LessonsPageControl!
   @IBOutlet private var backButton: UIButton!
@@ -150,37 +148,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     nextButton.accessibilityLabel = isBeforeQuiz ? "Start quiz" : "Next lesson"
   }
 
-  private func applyReadableWidth(to viewController: UIViewController) {
-    guard let detailsVC = viewController as? SubjectDetailsViewController,
-          detailsVC.isViewLoaded,
-          let tableView = detailsVC.subjectDetailsView else {
-      return
-    }
-    let width = view.bounds.width
-    guard width > 0 else { return }
-    let key = ObjectIdentifier(tableView)
-    if isWideLayout, width > kMaxLessonContentWidth + 40 {
-      if savedTableMargins[key] == nil {
-        savedTableMargins[key] = (tableView.directionalLayoutMargins,
-                                  tableView.cellLayoutMarginsFollowReadableWidth)
-      }
-      let margin = (width - kMaxLessonContentWidth) / 2
-      if tableView.directionalLayoutMargins.leading != margin ||
-        tableView.preservesSuperviewLayoutMargins {
-        tableView.cellLayoutMarginsFollowReadableWidth = false
-        tableView.preservesSuperviewLayoutMargins = false
-        tableView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0,
-                                                                     leading: margin,
-                                                                     bottom: 0,
-                                                                     trailing: margin)
-      }
-    } else if let saved = savedTableMargins.removeValue(forKey: key) {
-      tableView.directionalLayoutMargins = saved.margins
-      tableView.cellLayoutMarginsFollowReadableWidth = saved.followReadableWidth
-      tableView.preservesSuperviewLayoutMargins = true
-    }
-  }
-
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     SiriShortcutHelper.shared.attachShortcutActivity(self, type: .lessons)
@@ -253,10 +220,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
       pageControllerFrame.size.height = pageControlFrame.origin.y
       pageController.view.frame = pageControllerFrame
     }
-
-    for vc in pageController.viewControllers ?? [] {
-      applyReadableWidth(to: vc)
-    }
   }
 
   override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -281,7 +244,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
       pageController.setViewControllers([vc], direction: direction, animated: true, completion: nil)
       currentPageIndex = newPageIndex
       updateNavigationButtons()
-      applyReadableWidth(to: vc)
       if currentPageIndex < items.count {
         becomeFirstResponder()
       }
@@ -290,13 +252,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
 
   // MARK: - UIPageViewControllerDelegate
 
-  func pageViewController(_: UIPageViewController,
-                          willTransitionTo pendingViewControllers: [UIViewController]) {
-    for vc in pendingViewControllers {
-      applyReadableWidth(to: vc)
-    }
-  }
-
   func pageViewController(_: UIPageViewController, didFinishAnimating _: Bool,
                           previousViewControllers _: [UIViewController],
                           transitionCompleted _: Bool) {
@@ -304,9 +259,6 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     pageControl.currentPageIndex = index
     currentPageIndex = index
     updateNavigationButtons()
-    if let currentVC = pageController.viewControllers?.first {
-      applyReadableWidth(to: currentVC)
-    }
     if currentPageIndex < items.count {
       becomeFirstResponder()
     }
