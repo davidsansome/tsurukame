@@ -79,6 +79,20 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = true
+
+    #if targetEnvironment(macCatalyst)
+      // Keep the macOS titlebar dark and hide the window title so dark-on-dark titlebar text
+      // never appears over the night background.
+      view.window?.overrideUserInterfaceStyle = .dark
+      view.window?.windowScene?.titlebar?.titleVisibility = .hidden
+    #endif
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    #if targetEnvironment(macCatalyst)
+      view.window?.setInterfaceStyle(Settings.interfaceStyle)
+    #endif
   }
 
   // MARK: - UITextFieldDelegate

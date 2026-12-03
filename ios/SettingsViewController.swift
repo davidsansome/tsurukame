@@ -20,6 +20,7 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
   private var model: TableModel?
   private var versionIndexPath: IndexPath?
   private var notificationHandler: ((Bool) -> Void)?
+  var onSelectDetail: ((UIViewController) -> Void)?
 
   func setup(services: TKMServices) {
     self.services = services
@@ -46,26 +47,47 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
                                     imageURL: currentUserProfileImageURL()))
     }
 
+    let accessory: UITableViewCell
+      .AccessoryType = onSelectDetail != nil ? .none : .disclosureIndicator
+
     model.add(section: "Settings")
     model.add(BasicModelItem(style: .default,
                              title: "Appearance & Notifications",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        self.perform(segue: StoryboardSegue.Settings.appSettings, sender: self)
+                             accessoryType: accessory) { [unowned self] in
+        if let onSelectDetail = self.onSelectDetail {
+          onSelectDetail(StoryboardScene.AppSettings.initialScene.instantiate())
+        } else {
+          self.perform(segue: StoryboardSegue.Settings.appSettings, sender: self)
+        }
       })
     model.add(BasicModelItem(style: .default,
                              title: "Lessons",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        self.perform(segue: StoryboardSegue.Settings.lessonSettings, sender: self)
+                             accessoryType: accessory) { [unowned self] in
+        if let onSelectDetail = self.onSelectDetail {
+          onSelectDetail(StoryboardScene.LessonSettings.initialScene.instantiate())
+        } else {
+          self.perform(segue: StoryboardSegue.Settings.lessonSettings, sender: self)
+        }
       })
     model.add(BasicModelItem(style: .default,
                              title: "Reviews",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        self.perform(segue: StoryboardSegue.Settings.reviewSettings, sender: self)
+                             accessoryType: accessory) { [unowned self] in
+        if let onSelectDetail = self.onSelectDetail {
+          let vc = StoryboardScene.ReviewSettings.initialScene.instantiate()
+          vc.setup(services: self.services)
+          onSelectDetail(vc)
+        } else {
+          self.perform(segue: StoryboardSegue.Settings.reviewSettings, sender: self)
+        }
       })
     model.add(BasicModelItem(style: .default,
                              title: "Radicals, Kanji & Vocabulary",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        self.perform(segue: StoryboardSegue.Settings.subjectDetailsSettings, sender: self)
+                             accessoryType: accessory) { [unowned self] in
+        if let onSelectDetail = self.onSelectDetail {
+          onSelectDetail(StoryboardScene.SubjectDetailsSettings.initialScene.instantiate())
+        } else {
+          self.perform(segue: StoryboardSegue.Settings.subjectDetailsSettings, sender: self)
+        }
       })
 
     model.add(section: "Diagnostics")
@@ -78,9 +100,13 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     }
     model.add(BasicModelItem(style: .default,
                              title: "Developer options",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        navigationController?.pushViewController(DeveloperOptionsViewController(services: services),
-                                                 animated: true)
+                             accessoryType: accessory) { [unowned self] in
+        let vc = DeveloperOptionsViewController(services: services)
+        if let onSelectDetail = self.onSelectDetail {
+          onSelectDetail(vc)
+        } else {
+          navigationController?.pushViewController(vc, animated: true)
+        }
       })
 
     model.addSection()
@@ -94,8 +120,13 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     model.addSection()
     model.add(BasicModelItem(style: .default,
                              title: "Credits",
-                             accessoryType: .disclosureIndicator) { [unowned self] in
-        navigationController?.pushViewController(CreditsViewController(), animated: true)
+                             accessoryType: accessory) { [unowned self] in
+        let vc = CreditsViewController()
+        if let onSelectDetail = self.onSelectDetail {
+          onSelectDetail(vc)
+        } else {
+          navigationController?.pushViewController(vc, animated: true)
+        }
       })
 
     self.model = model
