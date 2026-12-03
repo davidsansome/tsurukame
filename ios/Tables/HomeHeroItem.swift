@@ -18,10 +18,15 @@ import Foundation
 // up" row when nothing is due), with a Lessons card beneath it that can start lessons or open
 // the lesson picker.
 class HomeHeroItem: TableModelItem {
+  struct ApprenticeLimitReached {
+    let count: Int
+    let limit: Int
+  }
+
   let reviewCount: Int
   let lessonCount: Int
-  // Shown instead of the lesson count's caption when lessons can't be started.
-  let lessonsDisabledMessage: String?
+  // Non-nil when lessons are paused because the user's Apprentice count reached their limit.
+  let apprenticeLimitReached: ApprenticeLimitReached?
   // When the next reviews become available, and how many, if any are due in the forecast.
   let nextReviewDate: Date?
   let nextReviewCount: Int
@@ -29,12 +34,13 @@ class HomeHeroItem: TableModelItem {
   var startReviews: (() -> Void)?
   var startLessons: (() -> Void)?
   var showLessonPicker: (() -> Void)?
+  var showLessonSettings: (() -> Void)?
 
-  init(reviewCount: Int, lessonCount: Int, lessonsDisabledMessage: String?,
+  init(reviewCount: Int, lessonCount: Int, apprenticeLimitReached: ApprenticeLimitReached?,
        upcomingReviews: [Int], date: Date) {
     self.reviewCount = reviewCount
     self.lessonCount = lessonCount
-    self.lessonsDisabledMessage = lessonsDisabledMessage
+    self.apprenticeLimitReached = apprenticeLimitReached
 
     // upcomingReviews[i] is the number of reviews that become available in the hour starting
     // i + 1 hours after the start of the current hour.
@@ -54,7 +60,7 @@ class HomeHeroItem: TableModelItem {
 }
 
 private let kCardSpacing: CGFloat = 12
-private let kReviewsCardHeight: CGFloat = 96
+private let kReviewsCardHeight: CGFloat = 132
 private let kCaughtUpRowHeight: CGFloat = 64
 private let kLessonsCardHeight: CGFloat = 88
 private let kButtonHeight: CGFloat = 44
@@ -89,6 +95,10 @@ class HomeHeroCell: TableModelCell {
                                       for: .touchUpInside)
     lessonsCard.pickButton.addAction(UIAction { [weak self] _ in self?.$item?.showLessonPicker?() },
                                      for: .touchUpInside)
+    lessonsCard.limitSettingsButton.addAction(UIAction { [weak self] _ in
+      self?.item.showLessonSettings?()
+    },
+    for: .touchUpInside)
 
     let stack = UIStackView(arrangedSubviews: [reviewsCard, caughtUpRow, lessonsCard])
     stack.axis = .vertical
@@ -123,8 +133,13 @@ class HomeHeroCell: TableModelCell {
     caughtUpRow.setNextReview(date: item.nextReviewDate, count: item.nextReviewCount)
 
     lessonsCard.count = item.lessonCount
-    lessonsCard.detail = item.lessonsDisabledMessage ?? "ready"
-    lessonsCard.setEnabled(item.lessonCount > 0 && item.lessonsDisabledMessage == nil)
+    if let limitReached = item.apprenticeLimitReached {
+      lessonsCard.setLimitReached(apprenticeCount: limitReached.count,
+                                  limit: limitReached.limit)
+    } else {
+      lessonsCard.detail = "ready"
+      lessonsCard.setEnabled(item.lessonCount > 0)
+    }
   }
 }
 
@@ -138,6 +153,8 @@ private class HomeReviewsCard: UIControl {
     }
   }
 
+  private let waves = WavesView()
+  private let hanko = HankoView()
   private let captionLabel = UILabel()
   private let countLabel = UILabel()
   private let readyLabel = UILabel()
@@ -148,15 +165,24 @@ private class HomeReviewsCard: UIControl {
     backgroundColor = TKMStyle.Color.night
     layer.cornerRadius = 22
     layer.cornerCurve = .continuous
+    clipsToBounds = true
     isAccessibilityElement = true
     accessibilityTraits = .button
+
+    waves.isAccessibilityElement = false
+    hanko.isAccessibilityElement = false
+    hanko.transform = CGAffineTransform(rotationAngle: -5 * .pi / 180)
 
     captionLabel.attributedText = captionText("REVIEWS", color: TKMStyle.Color.onNightSecondary)
     countLabel.font = UIFont.systemFont(ofSize: 44, weight: .heavy)
     countLabel.textColor = TKMStyle.Color.onNight
+    countLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     readyLabel.text = "ready now"
     readyLabel.font = UIFont.systemFont(ofSize: 15)
     readyLabel.textColor = TKMStyle.Color.onNightSecondary
+    readyLabel.adjustsFontSizeToFitWidth = true
+    readyLabel.minimumScaleFactor = 0.75
+    readyLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
     let countRow = UIStackView(arrangedSubviews: [countLabel, readyLabel])
     countRow.alignment = .firstBaseline
@@ -172,6 +198,7 @@ private class HomeReviewsCard: UIControl {
     startLabel.text = "Start"
     startLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
     startLabel.textColor = TKMStyle.Color.night
+    startLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     let arrow = UIImageView(image: arrowImage(pointSize: 14))
     arrow.tintColor = TKMStyle.Color.night
     let pillContent = UIStackView(arrangedSubviews: [startLabel, arrow])
@@ -179,18 +206,30 @@ private class HomeReviewsCard: UIControl {
     pillContent.spacing = 6
     pillContent.translatesAutoresizingMaskIntoConstraints = false
     startPill.addSubview(pillContent)
+    startPill.setContentHuggingPriority(.required, for: .horizontal)
+    startPill.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-    for view in [text, startPill] {
+    for view in [waves, hanko, text, startPill] {
       view.translatesAutoresizingMaskIntoConstraints = false
       view.isUserInteractionEnabled = false
       addSubview(view)
     }
     NSLayoutConstraint.activate([
+      waves.leadingAnchor.constraint(equalTo: leadingAnchor),
+      waves.trailingAnchor.constraint(equalTo: trailingAnchor),
+      waves.bottomAnchor.constraint(equalTo: bottomAnchor),
+      waves.heightAnchor.constraint(equalToConstant: 56),
+
+      hanko.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+      hanko.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+      hanko.widthAnchor.constraint(equalToConstant: 30),
+      hanko.heightAnchor.constraint(equalTo: hanko.widthAnchor, multiplier: HankoView.aspectRatio),
+
       text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
       text.centerYAnchor.constraint(equalTo: centerYAnchor),
       text.trailingAnchor.constraint(lessThanOrEqualTo: startPill.leadingAnchor, constant: -12),
       startPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-      startPill.centerYAnchor.constraint(equalTo: centerYAnchor),
+      startPill.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
       startPill.heightAnchor.constraint(equalToConstant: kButtonHeight),
       pillContent.leadingAnchor.constraint(equalTo: startPill.leadingAnchor, constant: 16),
       pillContent.trailingAnchor.constraint(equalTo: startPill.trailingAnchor, constant: -16),
@@ -302,6 +341,7 @@ private class HomeCaughtUpRow: UIView {
 private class HomeLessonsCard: UIView {
   let pickButton = UIButton(type: .system)
   let startButton = UIButton(type: .system)
+  let limitSettingsButton = UIButton(type: .system)
 
   var count = 0 {
     didSet {
@@ -320,6 +360,11 @@ private class HomeLessonsCard: UIView {
   private let captionLabel = UILabel()
   private let countLabel = UILabel()
   private let detailLabel = UILabel()
+  private let buttonsStack = UIStackView()
+  private let limitRow = UIStackView()
+  private let limitStatusGroup = UIStackView()
+  private let limitSubtitleLabel = UILabel()
+  private var isLimitReached = false
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -331,6 +376,7 @@ private class HomeLessonsCard: UIView {
     captionLabel.attributedText = captionText("LESSONS", color: TKMStyle.Color.grey33)
     countLabel.font = UIFont.systemFont(ofSize: 40, weight: .heavy)
     countLabel.textColor = TKMStyle.Color.label
+    countLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     detailLabel.font = UIFont.systemFont(ofSize: 15)
     detailLabel.textColor = TKMStyle.Color.grey33
     detailLabel.adjustsFontSizeToFitWidth = true
@@ -387,21 +433,78 @@ private class HomeLessonsCard: UIView {
       button.setContentHuggingPriority(.required, for: .horizontal)
     }
 
-    let buttons = UIStackView(arrangedSubviews: [pickButton, startButton])
-    buttons.spacing = 8
+    buttonsStack.addArrangedSubview(pickButton)
+    buttonsStack.addArrangedSubview(startButton)
+    buttonsStack.spacing = 8
 
-    for view in [text, buttons] {
+    // Flat Apprentice limit status + compact settings gear button on the right.
+    let lockIcon = UIImageView(image: UIImage(systemName: "lock.fill",
+                                              withConfiguration: UIImage
+                                                .SymbolConfiguration(pointSize: 13,
+                                                                     weight: .semibold)))
+    lockIcon.tintColor = TKMStyle.Color.grey33
+    lockIcon.setContentHuggingPriority(.required, for: .horizontal)
+    lockIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    let limitTitleLabel = UILabel()
+    limitTitleLabel.text = "Apprentice limit"
+    limitTitleLabel.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+    limitTitleLabel.textColor = TKMStyle.Color.label
+    limitTitleLabel.adjustsFontSizeToFitWidth = true
+    limitTitleLabel.minimumScaleFactor = 0.7
+
+    limitSubtitleLabel.font = UIFont.systemFont(ofSize: 12)
+    limitSubtitleLabel.textColor = TKMStyle.Color.grey33
+    limitSubtitleLabel.adjustsFontSizeToFitWidth = true
+    limitSubtitleLabel.minimumScaleFactor = 0.7
+
+    let limitTextStack = UIStackView(arrangedSubviews: [limitTitleLabel, limitSubtitleLabel])
+    limitTextStack.axis = .vertical
+    limitTextStack.spacing = 1
+
+    limitStatusGroup.addArrangedSubview(lockIcon)
+    limitStatusGroup.addArrangedSubview(limitTextStack)
+    limitStatusGroup.alignment = .center
+    limitStatusGroup.spacing = 8
+
+    var gearConfig = UIButton.Configuration.plain()
+    gearConfig.image = UIImage(systemName: "gearshape",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 15,
+                                                                              weight: .medium))
+    gearConfig.baseForegroundColor = TKMStyle.Color.grey33
+    gearConfig.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10,
+                                                       trailing: 6)
+    limitSettingsButton.configuration = gearConfig
+    limitSettingsButton.accessibilityLabel = "Lesson settings"
+    limitSettingsButton.accessibilityHint = "Adjust the Apprentice lessons limit"
+    limitSettingsButton.accessibilityIdentifier = "homeLessonsLimitSettingsButton"
+    limitSettingsButton.setContentHuggingPriority(.required, for: .horizontal)
+    limitSettingsButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    limitRow.addArrangedSubview(limitStatusGroup)
+    limitRow.addArrangedSubview(limitSettingsButton)
+    limitRow.alignment = .center
+    limitRow.spacing = 6
+    limitRow.isHidden = true
+
+    let trailingContainer = UIStackView(arrangedSubviews: [buttonsStack, limitRow])
+    trailingContainer.alignment = .center
+
+    for view in [text, trailingContainer] {
       view.translatesAutoresizingMaskIntoConstraints = false
       addSubview(view)
     }
     NSLayoutConstraint.activate([
       text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
       text.centerYAnchor.constraint(equalTo: centerYAnchor),
-      text.trailingAnchor.constraint(lessThanOrEqualTo: buttons.leadingAnchor, constant: -8),
-      buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-      buttons.centerYAnchor.constraint(equalTo: centerYAnchor),
+      text.trailingAnchor.constraint(lessThanOrEqualTo: trailingContainer.leadingAnchor,
+                                     constant: -10),
+      trailingContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+      trailingContainer.centerYAnchor.constraint(equalTo: centerYAnchor),
       pickButton.heightAnchor.constraint(equalToConstant: kButtonHeight),
       startButton.heightAnchor.constraint(equalToConstant: kButtonHeight),
+      limitSettingsButton.widthAnchor.constraint(greaterThanOrEqualToConstant: kButtonHeight),
+      limitSettingsButton.heightAnchor.constraint(greaterThanOrEqualToConstant: kButtonHeight),
     ])
     updateColors()
   }
@@ -414,8 +517,29 @@ private class HomeLessonsCard: UIView {
   private weak var textAccessibilityElement: UIView?
 
   func setEnabled(_ enabled: Bool) {
+    isLimitReached = false
+    buttonsStack.isHidden = false
+    limitRow.isHidden = true
+    limitStatusGroup.isAccessibilityElement = false
+    detailLabel.isHidden = false
+    countLabel.textColor = TKMStyle.Color.label
     pickButton.isEnabled = enabled
     startButton.isEnabled = enabled
+    updateAccessibility()
+  }
+
+  func setLimitReached(apprenticeCount: Int, limit: Int) {
+    isLimitReached = true
+    buttonsStack.isHidden = true
+    limitRow.isHidden = false
+    limitStatusGroup.isAccessibilityElement = true
+    limitStatusGroup
+      .accessibilityLabel =
+      "Apprentice limit reached: \(apprenticeCount) of \(limit) Apprentice items"
+    detailLabel.isHidden = true
+    countLabel.textColor = TKMStyle.Color.grey33
+    limitSubtitleLabel.text = "\(apprenticeCount) / \(limit) Apprentice"
+    updateAccessibility()
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -428,6 +552,10 @@ private class HomeLessonsCard: UIView {
   }
 
   private func updateAccessibility() {
-    textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), \(detail)"
+    if isLimitReached {
+      textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), paused by Apprentice limit"
+    } else {
+      textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), \(detail)"
+    }
   }
 }

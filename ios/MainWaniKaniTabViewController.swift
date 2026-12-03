@@ -58,7 +58,11 @@ class MainWaniKaniTabViewController: UITableViewController {
       self.delegate?.didPullToRefresh()
     }
     tableView.refreshControl = refreshControl
+  }
 
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    // Rebuild before appearing so returning from Lesson Settings updates the hero immediately.
     recreateTableModel()
   }
 
@@ -88,18 +92,20 @@ class MainWaniKaniTabViewController: UITableViewController {
       model.addSection()
       let apprenticeCount = services.localCachingClient.apprenticeCount
       let limit = Settings.apprenticeLessonsLimit
-      let lessonsDisabledMessage = apprenticeCount >= limit ? "Apprentice limit reached" : nil
+      let apprenticeLimitReached = apprenticeCount >= limit
+        ? HomeHeroItem.ApprenticeLimitReached(count: apprenticeCount, limit: limit) : nil
       let alreadyPassedButApprenticeCount = apprenticeCount - recentLessonCount
-      hasLessons = lessons > 0 && lessonsDisabledMessage == nil
+      hasLessons = lessons > 0 && apprenticeLimitReached == nil
       hasReviews = reviews > 0
 
       let now = Date()
       let hero = HomeHeroItem(reviewCount: reviews, lessonCount: lessons,
-                              lessonsDisabledMessage: lessonsDisabledMessage,
+                              apprenticeLimitReached: apprenticeLimitReached,
                               upcomingReviews: upcomingReviews, date: now)
       hero.startReviews = { [unowned self] in self.startReviews() }
       hero.startLessons = { [unowned self] in self.startLessons() }
       hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
+      hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
       model.add(hero)
 
       model.add(section: "Upcoming reviews")
@@ -439,6 +445,11 @@ class MainWaniKaniTabViewController: UITableViewController {
 
   @objc func showLessonPicker() {
     perform(segue: StoryboardSegue.Main.showLessonPicker, sender: self)
+  }
+
+  @objc func showLessonSettings() {
+    let vc = StoryboardScene.LessonSettings.initialScene.instantiate()
+    navigationController?.pushViewController(vc, animated: true)
   }
 
   @objc func showTableForecast() {
