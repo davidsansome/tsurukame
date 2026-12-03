@@ -30,7 +30,7 @@ enum SidebarDestination: Hashable {
 // MARK: - MainSplitViewController
 
 class MainSplitViewController: UISplitViewController, UISplitViewControllerDelegate,
-  SearchResultViewControllerDelegate {
+  SearchResultViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
   let services: TKMServices
   let detailNavigationController: NavigationController
   let mainViewController: MainViewController
@@ -119,6 +119,11 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
   }
 
   func splitViewControllerDidCollapse(_: UISplitViewController) {
+    let current = detailNavigationController.viewControllers
+    if current.first !== mainViewController {
+      detailNavigationController.setViewControllers([mainViewController] + current, animated: false)
+      selectedDestination = .dashboard
+    }
     mainViewController.updateSidebarMode()
   }
 
@@ -277,6 +282,34 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     detailNavigationController.pushViewController(vc, animated: true)
   }
 
+  override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool,
+                        completion: (() -> Void)? = nil) {
+    if viewControllerToPresent.presentationController?.delegate == nil {
+      viewControllerToPresent.presentationController?.delegate = self
+    }
+    super.present(viewControllerToPresent, animated: flag) { [weak self] in
+      #if targetEnvironment(macCatalyst)
+        self?.toolbarCoordinator?.updateToolbarState()
+      #endif
+      completion?()
+    }
+  }
+
+  override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+    super.dismiss(animated: flag) { [weak self] in
+      #if targetEnvironment(macCatalyst)
+        self?.toolbarCoordinator?.updateToolbarState()
+      #endif
+      completion?()
+    }
+  }
+
+  func presentationControllerDidDismiss(_: UIPresentationController) {
+    #if targetEnvironment(macCatalyst)
+      toolbarCoordinator?.updateToolbarState()
+    #endif
+  }
+
   // MARK: - SearchResultViewControllerDelegate
 
   func searchResultSelected(subject: TKMSubject) {
@@ -385,6 +418,22 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
 
     setViewController(primaryNav, for: .primary)
     setViewController(detailNavController, for: .secondary)
+    updateCompactDoneButton()
+  }
+
+  private func updateCompactDoneButton() {
+    categoriesVC.navigationItem.rightBarButtonItem = isCollapsed
+      ? UIBarButtonItem(barButtonSystemItem: .done, target: self,
+                        action: #selector(dismissSettings))
+      : nil
+  }
+
+  func splitViewControllerDidCollapse(_: UISplitViewController) {
+    updateCompactDoneButton()
+  }
+
+  func splitViewControllerDidExpand(_: UISplitViewController) {
+    updateCompactDoneButton()
   }
 
   private func showDetailPane(_ vc: UIViewController) {

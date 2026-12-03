@@ -150,6 +150,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     let splitVC = SceneDelegate.activeSplitViewController
     let hasSplitShell = splitVC != nil && services?.localCachingClient != nil
+    let hasModal = splitVC?.presentedViewController != nil
     let inFocusSession = splitVC?.isInFocusSession ??
       (NavigationController.shared?.viewControllers.contains {
         $0 is ReviewContainerViewController || $0 is LessonsViewController
@@ -157,28 +158,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     if action == #selector(handleRefreshAction(_:)) {
       if let splitVC = splitVC {
-        return splitVC.canFullRefresh
+        return splitVC.canFullRefresh && !hasModal
       }
       return NavigationController.shared?.topViewController is MainViewController
     }
     if action == #selector(openSettingsCommand(_:)) ||
-      action == #selector(openSearchCommand(_:)) ||
-      action == #selector(showDashboardCommand(_:)) {
+      action == #selector(openSearchCommand(_:)) {
       return hasSplitShell && !inFocusSession
     }
+    if action == #selector(showDashboardCommand(_:)) {
+      return hasSplitShell && !inFocusSession && !hasModal
+    }
     if action == #selector(showPracticeCommand(_:)) {
-      return hasSplitShell && !inFocusSession && FeatureFlags.showOtherPracticeModes
+      return hasSplitShell && !inFocusSession && !hasModal && FeatureFlags.showOtherPracticeModes
     }
     if action == #selector(startReviewsCommand(_:)) {
-      return hasSplitShell && !inFocusSession &&
+      return hasSplitShell && !inFocusSession && !hasModal &&
         (services.localCachingClient.availableReviewCount > 0)
     }
     if action == #selector(startLessonsCommand(_:)) {
-      return hasSplitShell && !inFocusSession &&
+      return hasSplitShell && !inFocusSession && !hasModal &&
         (services.localCachingClient.availableLessonCount > 0)
     }
     if action == #selector(navigateBackCommand(_:)) {
-      let hasModal = splitVC?.presentedViewController != nil
       return !inFocusSession && !hasModal &&
         (NavigationController.shared?.viewControllers.count ?? 0) > 1
     }

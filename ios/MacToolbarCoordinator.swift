@@ -31,6 +31,8 @@ import UIKit
     private var toolbar: NSToolbar?
     private var backItem: NSToolbarItem?
     private var refreshItem: NSToolbarItem?
+    private var searchItem: NSToolbarItem?
+    private var settingsItem: NSToolbarItem?
 
     init(windowScene: UIWindowScene, splitViewController: MainSplitViewController) {
       self.windowScene = windowScene
@@ -59,6 +61,8 @@ import UIKit
       toolbar = nil
       backItem = nil
       refreshItem = nil
+      searchItem = nil
+      settingsItem = nil
     }
 
     func updateToolbarState() {
@@ -67,7 +71,9 @@ import UIKit
       let canGoBack = !inFocus && !hasModal &&
         (splitViewController?.detailNavigationController.viewControllers.count ?? 0) > 1
       backItem?.isEnabled = canGoBack
-      refreshItem?.isEnabled = splitViewController?.canFullRefresh ?? false
+      refreshItem?.isEnabled = (splitViewController?.canFullRefresh ?? false) && !hasModal
+      searchItem?.isEnabled = !inFocus
+      settingsItem?.isEnabled = !inFocus
     }
 
     // MARK: - NSToolbarDelegate
@@ -124,6 +130,8 @@ import UIKit
         item.isBordered = true
         item.target = self
         item.action = #selector(didTapSearch)
+        item.isEnabled = !(splitViewController?.isInFocusSession ?? false)
+        searchItem = item
         return item
 
       case .settings:
@@ -134,6 +142,8 @@ import UIKit
         item.isBordered = true
         item.target = self
         item.action = #selector(didTapSettings)
+        item.isEnabled = !(splitViewController?.isInFocusSession ?? false)
+        settingsItem = item
         return item
 
       default:
