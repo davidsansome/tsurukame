@@ -34,6 +34,9 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
   private var groups = [Group]()
   private var selectedItems: [Int64: ReviewItem] = [:]
+  private var filterToggleButton: UIButton?
+  private var filterStackView: UIStackView?
+  private var isFilterEnabled = false
 
   private var collectionView: UICollectionView!
   private let bottomBar = LessonPickerBottomBar()
@@ -48,6 +51,12 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     super.viewDidLoad()
     navigationItem.title = "Lesson picker"
     navigationItem.largeTitleDisplayMode = .always
+
+    if Settings.filterVocabularyWithKnownReadings {
+      setupFilterButtonIcon()
+      updateFilterButtonIcon()
+    }
+
     view.backgroundColor = TKMStyle.Color.background
     loadGroups()
 
@@ -86,6 +95,19 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     navigationController?.isNavigationBarHidden = false
   }
 
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+
+    // Show tooltip on first visit
+    if !Settings.seenVocabularyFilterTooltip {
+      Settings.seenVocabularyFilterTooltip = true
+      // Delay slightly so the view is fully loaded
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        self?.showFilterInfo()
+      }
+    }
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     // Keep the last row clear of the bottom bar.
@@ -106,16 +128,97 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     }
   }
 
+  // MARK: - Filter Toggle
+
+  @objc private func toggleFilter() {
+    isFilterEnabled.toggle()
+
+    // Update button icon
+    updateFilterButtonIcon()
+
+    // Reload data
+    groups.removeAll()
+    selectedItems.removeAll()
+    loadGroups()
+    collectionView.reloadData()
+    updateSelection()
+  }
+
+  @objc private func showFilterInfo() {
+    let alert = UIAlertController(title: "Vocabulary Filter",
+                                  message: """
+                                  When enabled, hides vocabulary items with irregular readings.
+
+                                  Only vocabulary where all kanji use their learned primary readings (SRS Guru+) will appear.
+
+                                  Vocabulary with only kana is always shown.
+                                  """,
+                                  preferredStyle: .alert)
+
+    alert.addAction(UIAlertAction(title: "Got it", style: .default))
+
+    present(alert, animated: true)
+  }
+
+  private func setupFilterButtonIcon() {
+    let filterButton = UIButton(type: .system)
+    filterButton.setImage(UIImage(systemName: "line.3.horizontal.decrease.circle"), for: .normal)
+    filterButton.tintColor = .white
+    filterButton.setTitleColor(.white, for: .normal)
+
+    filterButton.addTarget(self, action: #selector(toggleFilter), for: .touchUpInside)
+    filterButton.accessibilityLabel = "Filter vocabulary"
+
+    let infoButton = UIButton(type: .system)
+    infoButton.setImage(UIImage(systemName: "info.circle"), for: .normal)
+    infoButton.addTarget(self, action: #selector(showFilterInfo), for: .touchUpInside)
+    infoButton.accessibilityLabel = "Filter information"
+    infoButton.tintColor = .white
+
+    let stackView = UIStackView(arrangedSubviews: [filterButton, infoButton])
+    stackView.axis = .horizontal
+    stackView.spacing = 32
+    stackView.alignment = .center
+    stackView.isLayoutMarginsRelativeArrangement = true
+    stackView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0,
+                                                                 trailing: 10)
+
+    navigationItem.rightBarButtonItem = UIBarButtonItem(customView: stackView)
+    filterToggleButton = filterButton
+    filterStackView = stackView
+  }
+
+  private func updateFilterButtonIcon() {
+    let activeColor = UIColor(red: 165 / 255, green: 80 / 255, blue: 167 / 255, alpha: 1.0)
+
+    filterToggleButton?.setImage(UIImage(systemName: isFilterEnabled ?
+        "line.3.horizontal.decrease.circle.fill" :
+        "line.3.horizontal.decrease.circle"), for: .normal)
+    filterToggleButton?.setTitle(isFilterEnabled ? " Hidden vocabulary" : "", for: .normal)
+    filterToggleButton?.tintColor = isFilterEnabled ? activeColor : .white
+    filterToggleButton?.setTitleColor(isFilterEnabled ? activeColor : .white, for: .normal)
+
+    filterStackView?.spacing = isFilterEnabled ? 8 : 32
+  }
+
   // MARK: - Data
 
   private func loadGroups() {
     let assignments = services.localCachingClient.getNonExcludedAssignments()
-    let reviewItems = ReviewItem.readyForLessons(assignments: assignments,
+    var reviewItems = ReviewItem.readyForLessons(assignments: assignments,
                                                  localCachingClient: services.localCachingClient)
+    let learnedKanjiSubjects = services.localCachingClient.getLearnedKanjiSubjects()
+
+    if Settings.filterVocabularyWithKnownReadings && isFilterEnabled {
+      reviewItems = filterVocabularyWithKnownReadings(reviewItems: reviewItems,
+                                                      learnedKanjis: learnedKanjiSubjects)
+    }
+
     var byLevelAndType = [Int32: [TKMSubject.TypeEnum: [(TKMSubject, ReviewItem)]]]()
     for reviewItem in reviewItems {
       let assignment = reviewItem.assignment
-      guard let subject = services.localCachingClient.getSubject(id: assignment.subjectID) else {
+      guard let subject = reviewItem.subject ?? services.localCachingClient
+        .getSubject(id: assignment.subjectID) else {
         continue
       }
       byLevelAndType[assignment.level, default: [:]][subject.subjectType, default: []]
@@ -132,6 +235,179 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
         }
       }
     }
+  }
+
+  // MARK: - filterVocabularyWithKnownReadings
+
+  /// Keeps radicals, kanji and kana-only vocabulary untouched. Vocabulary with kanji is kept only
+  /// when all its kanji are learned and one of its primary readings can be built by reading each
+  /// kanji with its learned (primary) reading, allowing okurigana, rendaku and gemination.
+  private func filterVocabularyWithKnownReadings(reviewItems: [ReviewItem],
+                                                 learnedKanjis: [TKMSubject]) -> [ReviewItem] {
+    var vocabulary: [ReviewItem] = []
+    var radicalsAndKanjis: [ReviewItem] = []
+    // Primary reading of each learned kanji, keyed by the kanji character.
+    var kanjiReadings: [String: String] = [:]
+
+    for subject in learnedKanjis {
+      if let reading = subject.readings.first(where: { $0.isPrimary })?.reading {
+        kanjiReadings[subject.slug] = reading
+      }
+    }
+
+    for reviewItem in reviewItems {
+      if reviewItem.assignment.subjectType == .vocabulary {
+        vocabulary.append(reviewItem)
+      } else {
+        radicalsAndKanjis.append(reviewItem)
+      }
+    }
+
+    var filteredVocabulary: [ReviewItem] = []
+    for vocab in vocabulary {
+      let assignment = vocab.assignment
+      guard let vocabularySubject = vocab.subject ?? services.localCachingClient
+        .getSubject(id: assignment.subjectID) else {
+        continue
+      }
+
+      // Kana-only vocabulary has no component kanji, so there is nothing to filter: keep it.
+      if vocabularySubject.componentSubjectIds.isEmpty {
+        filteredVocabulary.append(vocab)
+        continue
+      }
+
+      // Nil when the word has a kanji that is not learned, or a character that cannot be read.
+      guard let segments = readingSegments(of: vocabularySubject.slug,
+                                           kanjiReadings: kanjiReadings) else {
+        continue
+      }
+
+      let vocabularyReadings = vocabularySubject.readings
+        .filter(\TKMReading.isPrimary)
+        .map(\TKMReading.reading)
+
+      if vocabularyReadings.contains(where: { readingMatches(Substring($0), segments: segments) }) {
+        filteredVocabulary.append(vocab)
+      }
+    }
+
+    return radicalsAndKanjis + filteredVocabulary
+  }
+
+  // MARK: - Reading matching
+
+  /// A piece of the expected reading of a word.
+  private struct ReadingSegment {
+    /// Hiragana reading of this piece.
+    let text: String
+    /// Only kanji readings can change their sound (rendaku, gemination).
+    let isKanji: Bool
+  }
+
+  /// First kana of a kanji reading (when it is not the start of the word) -> its voiced forms.
+  private static let voicedForms: [Character: [Character]] = [
+    "か": ["が"], "き": ["ぎ"], "く": ["ぐ"], "け": ["げ"], "こ": ["ご"],
+    "さ": ["ざ"], "し": ["じ"], "す": ["ず"], "せ": ["ぜ"], "そ": ["ぞ"],
+    "た": ["だ"], "ち": ["ぢ"], "つ": ["づ"], "て": ["で"], "と": ["ど"],
+    "は": ["ば", "ぱ"], "ひ": ["び", "ぴ"], "ふ": ["ぶ", "ぷ"], "へ": ["べ", "ぺ"], "ほ": ["ぼ", "ぽ"],
+    "ば": ["ぱ"], "び": ["ぴ"], "ぶ": ["ぷ"], "べ": ["ぺ"], "ぼ": ["ぽ"],
+  ]
+
+  /// Sounds that can follow a geminated (small っ) kanji reading.
+  private static let geminationFollowers =
+    Set("かきくけこさしすせそたちつてとはひふへほばびぶべぼぱぴぷぺぽ")
+
+  /// Builds the expected reading of `word` piece by piece: kanji use their learned reading,
+  /// hiragana (okurigana) are kept as they are and katakana are converted to hiragana.
+  /// Returns nil when the word has a kanji that is not learned or a character that cannot be read.
+  private func readingSegments(of word: String,
+                               kanjiReadings: [String: String]) -> [ReadingSegment]? {
+    var segments: [ReadingSegment] = []
+    var lastKanjiReading: String?
+
+    for character in word {
+      if character == "々" {
+        // Iteration mark: repeats the reading of the previous kanji.
+        guard let reading = lastKanjiReading else { return nil }
+        segments.append(ReadingSegment(text: reading, isKanji: true))
+      } else if let reading = kanjiReadings[String(character)] {
+        segments.append(ReadingSegment(text: reading, isKanji: true))
+        lastKanjiReading = reading
+      } else if let kana = hiragana(from: character) {
+        segments.append(ReadingSegment(text: kana, isKanji: false))
+      } else if character == "〜" || character == "～" {
+        // Wave dash used to mark prefixes and suffixes: it has no reading.
+        continue
+      } else {
+        return nil
+      }
+    }
+
+    return segments
+  }
+
+  private func hiragana(from character: Character) -> String? {
+    guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else {
+      return nil
+    }
+
+    switch scalar.value {
+    case 0x3041 ... 0x3096: // Hiragana
+      return String(character)
+    case 0x30FC: // Prolonged sound mark, readings keep it as is
+      return "ー"
+    case 0x30F5, 0x30F6: // Small ka / ke (e.g. 一ヶ月), read as "か"
+      return "か"
+    case 0x30A1 ... 0x30F4: // Katakana
+      return Unicode.Scalar(scalar.value - 0x60).map { String(Character($0)) }
+    default:
+      return nil
+    }
+  }
+
+  /// Whether `reading` can be produced by reading `segments` in order, allowing:
+  /// - Rendaku: the first kana of a kanji reading can be voiced when it is not at the start of the
+  ///   word (て + かみ -> てがみ).
+  /// - Gemination: a kanji reading ending in く, き, つ, ち (or じゅう) can become っ before a
+  ///   k, s, t, h, b or p sound (がく + こう -> がっこう, しゅつ + はつ -> しゅっぱつ).
+  private func readingMatches(_ reading: Substring, segments: [ReadingSegment],
+                              index: Int = 0) -> Bool {
+    guard index < segments.count else {
+      return reading.isEmpty
+    }
+
+    let segment = segments[index]
+    var forms = [segment.text]
+
+    if segment.isKanji, index > 0, let first = segment.text.first,
+       let voiced = Self.voicedForms[first] {
+      forms += voiced.map { String($0) + segment.text.dropFirst() }
+    }
+
+    if segment.isKanji, index + 1 < segments.count,
+       let nextOnset = segments[index + 1].text.first,
+       Self.geminationFollowers.contains(nextOnset) {
+      forms += forms.compactMap { geminatedForm(of: $0) }
+    }
+
+    for form in forms where reading.hasPrefix(form) {
+      if readingMatches(reading.dropFirst(form.count), segments: segments, index: index + 1) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  private func geminatedForm(of form: String) -> String? {
+    if form.hasSuffix("じゅう") {
+      return String(form.dropLast()) + "っ"
+    }
+    guard let last = form.last, "くきつち".contains(last) else {
+      return nil
+    }
+    return String(form.dropLast()) + "っ"
   }
 
   private func updateSelection() {

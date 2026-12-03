@@ -252,6 +252,10 @@ protocol SettingProtocol {
   @Setting(1.0, #keyPath(leechThreshold)) static var leechThreshold: Float
 
   @Setting(false, #keyPath(seenFullAnswerPrompt)) static var seenFullAnswerPrompt: Bool
+  @Setting(false,
+           #keyPath(filterVocabularyWithKnownReadings)) static var filterVocabularyWithKnownReadings: Bool
+  @Setting(false,
+           #keyPath(seenVocabularyFilterTooltip)) static var seenVocabularyFilterTooltip: Bool
 
   @Setting(false, #keyPath(playAudioAutomatically)) static var playAudioAutomatically: Bool
   @Setting(false, #keyPath(interruptBackgroundAudio)) static var interruptBackgroundAudio: Bool
