@@ -28,6 +28,7 @@ class TableCards {
 
   init(tableView: UITableView) {
     self.tableView = tableView
+    TKMStyle.Metrics.configureReadableWidth(for: tableView)
   }
 
   func prepare(_ model: TableModel) {
@@ -45,6 +46,8 @@ class TableCards {
   }
 
   func layout() {
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
+
     var frames = [(section: Int, frame: CGRect)]()
     for section in 0 ..< tableView.numberOfSections {
       let rows = tableView.numberOfRows(inSection: section)
@@ -53,7 +56,17 @@ class TableCards {
       }
       let first = tableView.rectForRow(at: IndexPath(row: 0, section: section))
       let last = tableView.rectForRow(at: IndexPath(row: rows - 1, section: section))
-      frames.append((section, first.union(last)))
+      var rect = first.union(last)
+
+      if tableView.style != .insetGrouped || rect.width > TKMStyle.Metrics.maxReadableWidth {
+        let readableFrame = tableView.readableContentGuide.layoutFrame
+        if readableFrame.width > 0, readableFrame.width < rect.width {
+          rect.origin.x = readableFrame.origin.x
+          rect.size.width = readableFrame.size.width
+        }
+      }
+
+      frames.append((section, rect))
     }
 
     while cardViews.count < frames.count {

@@ -31,6 +31,7 @@ class SettingsTableViewController: UITableViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     navigationItem.largeTitleDisplayMode = .always
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
   }
 
   override func viewWillAppear(_ animated: Bool) {

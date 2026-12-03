@@ -262,9 +262,11 @@ class TKMStyle: NSObject {
   }
 
   // The size of a subject on the review screen: its base size scaled by the font size setting, and
-  // larger on iPad. Other screens that show a subject large don't go bigger than this.
+  // larger on iPad and Mac. Other screens that show a subject large don't go bigger than this.
   class func reviewSubjectFontSize(baseSize: CGFloat = 60) -> CGFloat {
-    let idiomScale: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 2.5 : 1
+    let idiom = UIDevice.current.userInterfaceIdiom
+    let isLargeIdiom = idiom == .pad || idiom == .mac || Metrics.isMac
+    let idiomScale: CGFloat = isLargeIdiom ? 2.5 : 1
     return baseSize * idiomScale * CGFloat(Settings.fontSize)
   }
 
@@ -283,6 +285,62 @@ class TKMStyle: NSObject {
 
   static let japaneseFontName = "HiraginoSans-W3"
   static let japaneseFontNameBold = "HiraginoSans-W6"
+
+  // MARK: - Adaptive layout metrics
+
+  enum Metrics {
+    static let maxReadableWidth: CGFloat = 720
+    static let readableWidthThreshold: CGFloat = 760
+    static let maxButtonWidth: CGFloat = 380
+
+    static var isMac: Bool {
+      #if targetEnvironment(macCatalyst)
+        return true
+      #else
+        return ProcessInfo.processInfo.isiOSAppOnMac
+      #endif
+    }
+
+    static var deviceModelName: String {
+      isMac ? "Mac" : UIDevice.current.model
+    }
+
+    static func isWideLayout(for traitCollection: UITraitCollection) -> Bool {
+      traitCollection.horizontalSizeClass == .regular
+    }
+
+    static func configureReadableWidth(for tableView: UITableView) {
+      tableView.cellLayoutMarginsFollowReadableWidth = true
+    }
+
+    static func configureAdaptiveTable(_ tableView: UITableView) {
+      configureReadableWidth(for: tableView)
+      tableView.sectionHeaderHeight = UITableView.automaticDimension
+      tableView.estimatedSectionHeaderHeight = 44
+      tableView.sectionFooterHeight = UITableView.automaticDimension
+      tableView.estimatedSectionFooterHeight = 44
+    }
+
+    static func updateReadableMargins(for tableView: UITableView) {
+      let safeWidth = tableView.safeAreaLayoutGuide.layoutFrame.width
+      guard safeWidth > 0 else { return }
+
+      var margins = tableView.directionalLayoutMargins
+      if safeWidth > readableWidthThreshold {
+        let targetInset = floor((safeWidth - maxReadableWidth) / 2)
+        if abs(margins.leading - targetInset) > 0.5 || abs(margins.trailing - targetInset) > 0.5 {
+          margins.leading = targetInset
+          margins.trailing = targetInset
+          tableView.directionalLayoutMargins = margins
+        }
+      } else if margins.leading > 20 || margins.trailing > 20 {
+        let defaultInset: CGFloat = safeWidth >= 414 ? 20 : 16
+        margins.leading = defaultInset
+        margins.trailing = defaultInset
+        tableView.directionalLayoutMargins = margins
+      }
+    }
+  }
 
   // MARK: - Dark mode aware UI colors
 
