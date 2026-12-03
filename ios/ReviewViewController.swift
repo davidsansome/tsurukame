@@ -274,6 +274,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // The header over the subject: close, progress, quick settings.
   private let closeButton = UIButton(type: .system)
   private let settingsButton = UIButton(type: .system)
+  var quickSettingsButton: UIButton { settingsButton }
   private let headerProgressLabel = UILabel()
   private let headerAccuracyLabel = UILabel()
   private let headerTrack = UIView()
@@ -497,12 +498,17 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                       doneLabel, queueIcon, queueLabel, wrapUpIcon, wrapUpLabel] {
       v.alpha = 0
     }
+    menuButton.isHidden = true
+    menuButton.isUserInteractionEnabled = false
+    menuButton.accessibilityElementsHidden = true
 
     makeHeaderButton(closeButton, symbol: "xmark", label: "End session")
+    closeButton.accessibilityIdentifier = "reviewCloseButton"
     closeButton.addAction(UIAction { [unowned self] _ in
       self.delegate.tappedCloseButton?(reviewViewController: self, closeButton: self.closeButton)
     }, for: .touchUpInside)
     makeHeaderButton(settingsButton, symbol: "slider.horizontal.3", label: "Quick settings")
+    settingsButton.accessibilityIdentifier = "reviewQuickSettingsButton"
     settingsButton.addAction(UIAction { [unowned self] _ in
       self.delegate.tappedMenuButton?(reviewViewController: self, menuButton: self.settingsButton)
     }, for: .touchUpInside)
@@ -1628,7 +1634,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // MARK: - Menu button
 
   @IBAction func menuButtonPressed(_: Any) {
-    delegate.tappedMenuButton?(reviewViewController: self, menuButton: menuButton)
+    delegate.tappedMenuButton?(reviewViewController: self, menuButton: settingsButton)
   }
 
   func quickSettingsChanged() {

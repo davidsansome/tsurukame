@@ -105,43 +105,77 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
   }
 
   func tappedMenuButton(reviewViewController _: ReviewViewController, menuButton: UIButton) {
-    if usesPopoverQuickSettings {
-      if presentedViewController != nil {
-        dismiss(animated: true) { [weak self] in
-          self?.reviewVC.quickSettingsMenuDidClose()
-          self?.reviewVC.focusAnswerField()
-        }
-        return
-      }
+    openQuickSettingsPopover(from: menuButton)
+  }
 
-      let menuVC = ReviewQuickSettingsMenu(services: services, delegate: self)
-      let popoverNav = UINavigationController(rootViewController: menuVC)
-      popoverNav.navigationBar.tintColor = .white
-      let appearance = UINavigationBarAppearance()
-      appearance.configureWithOpaqueBackground()
-      appearance.backgroundColor = TKMStyle.Color.night
-      appearance.titleTextAttributes = [.foregroundColor: TKMStyle.Color.onNight]
-      popoverNav.navigationBar.standardAppearance = appearance
-      popoverNav.navigationBar.scrollEdgeAppearance = appearance
-
-      popoverNav.modalPresentationStyle = .popover
-      popoverNav.preferredContentSize = CGSize(width: 340, height: 420)
-      if let popover = popoverNav.popoverPresentationController {
-        popover.sourceView = menuButton
-        popover.sourceRect = menuButton.bounds
-        popover.permittedArrowDirections = [.up, .right]
-        popover.backgroundColor = TKMStyle.Color.night
-        popover.delegate = self
-      }
-
-      reviewVC.quickSettingsMenuWillOpen()
-      reviewVC.view.endEditing(true)
-      present(popoverNav, animated: true)
+  func openQuickSettingsPopover(from anchorButton: UIButton? = nil) {
+    guard usesPopoverQuickSettings else {
+      (rightDrawerViewController as! UINavigationController)
+        .popToRootViewController(animated: false)
+      open(.right, animated: true, completion: nil)
       return
     }
 
-    (rightDrawerViewController as! UINavigationController).popToRootViewController(animated: false)
-    open(.right, animated: true, completion: nil)
+    if presentedViewController != nil {
+      dismiss(animated: true) { [weak self] in
+        self?.reviewVC.quickSettingsMenuDidClose()
+        self?.reviewVC.focusAnswerField()
+      }
+      return
+    }
+
+    let menuVC = ReviewQuickSettingsMenu(services: services, delegate: self)
+    let popoverNav = UINavigationController(rootViewController: menuVC)
+    popoverNav.overrideUserInterfaceStyle = .dark
+    popoverNav.navigationBar.tintColor = .white
+    let appearance = UINavigationBarAppearance()
+    appearance.configureWithOpaqueBackground()
+    appearance.backgroundColor = TKMStyle.Color.night
+    appearance.titleTextAttributes = [.foregroundColor: TKMStyle.Color.onNight]
+    appearance.shadowColor = UIColor.white.withAlphaComponent(0.12)
+    popoverNav.navigationBar.standardAppearance = appearance
+    popoverNav.navigationBar.scrollEdgeAppearance = appearance
+    popoverNav.navigationBar.compactAppearance = appearance
+
+    popoverNav.modalPresentationStyle = .popover
+    popoverNav.preferredContentSize = CGSize(width: 320, height: 360)
+    if let popover = popoverNav.popoverPresentationController {
+      if let resolvedButton = resolvedQuickSettingsAnchor(from: anchorButton) {
+        popover.sourceView = resolvedButton
+        popover.sourceRect = resolvedButton.bounds
+      } else {
+        let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+        popover.sourceView = view
+        popover.sourceRect = CGRect(x: safeFrame.maxX - 38, y: safeFrame.minY + 28,
+                                    width: 1, height: 1)
+      }
+      popover.permittedArrowDirections = .up
+      popover.popoverLayoutMargins = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+      popover.backgroundColor = TKMStyle.Color.night
+      popover.delegate = self
+    }
+
+    reviewVC.quickSettingsMenuWillOpen()
+    reviewVC.view.endEditing(true)
+    present(popoverNav, animated: true)
+  }
+
+  private func resolvedQuickSettingsAnchor(from candidate: UIButton?) -> UIButton? {
+    if let candidate,
+       candidate.window != nil,
+       !candidate.isHidden,
+       candidate.alpha > 0.01,
+       !candidate.bounds.isEmpty {
+      return candidate
+    }
+    reviewVC.loadViewIfNeeded()
+    view.layoutIfNeeded()
+    reviewVC.view.layoutIfNeeded()
+    let fallback = reviewVC.quickSettingsButton
+    if fallback.window != nil, !fallback.isHidden, fallback.alpha > 0.01, !fallback.bounds.isEmpty {
+      return fallback
+    }
+    return nil
   }
 
   // MARK: - UIPopoverPresentationControllerDelegate
