@@ -13,14 +13,46 @@
 // limitations under the License.
 
 import Foundation
+import UIKit
 import WaniKaniAPI
 
-private let nonBreakingSpace = "\u{00a0}"
+private struct UpcomingReviewHourEntry {
+  let dayLabel: String
+  let hourLabel: String
+  let isNow: Bool
+  let delta: Int
+  let cumulativeTotal: Int
+  let composition: ReviewComposition
+  let positionInDay: TimelinePosition
+  let maxDelta: Int
+  let accessibilityId: String
+}
 
-class UpcomingReviewsViewController: UITableViewController, TKMViewController {
+private enum TimelinePosition {
+  case single
+  case first
+  case middle
+  case last
+}
+
+class UpcomingReviewsViewController: UITableViewController, TKMViewController,
+  UIPopoverPresentationControllerDelegate {
   private var services: TKMServices!
-  private var dateFormatter = DateFormatter()
   private var model: TableModel?
+  private lazy var cards = TableCards(tableView: tableView)
+  private weak var highlightedCell: UpcomingReviewTimelineCell?
+
+  private let hourFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.setLocalizedDateFormatFromTemplate("ha")
+    return f
+  }()
+
+  private let dayFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.setLocalizedDateFormatFromTemplate("EEEdMMM")
+    return f
+  }()
 
   func setup(services: TKMServices) {
     self.services = services
@@ -30,84 +62,651 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController {
 
   var canSwipeToGoBack: Bool { true }
 
-  // MARK: - UIView
+  // MARK: - UIViewController
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    navigationItem.title = "Upcoming Reviews"
+    navigationItem.largeTitleDisplayMode = .always
+    tableView.backgroundColor = TKMStyle.Color.background
+    tableView.separatorStyle = .none
+  }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
-    dateFormatter.setLocalizedDateFormatFromTemplate("d MMM ha")
     rerender()
   }
 
-  private func getCumulativeCompositions() -> [ReviewComposition] {
-    let subjects = services.localCachingClient.availableSubjects
-    var cumulativeData: [ReviewComposition] = []
-    for data in subjects.reviewComposition {
-      cumulativeData.append(data + (cumulativeData.last ?? ReviewComposition()))
-    }
-    return cumulativeData
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    cards.layout()
   }
 
+  // MARK: - Rendering
+
   private func rerender() {
+    let subjects = services.localCachingClient.availableSubjects
+    let compositions = subjects.reviewComposition
+    let now = Date()
+    let calendar = Calendar.current
+
+    struct RawHour {
+      let hour: Int
+      let date: Date
+      let dayStart: Date
+      let composition: ReviewComposition
+      let cumulativeTotal: Int
+    }
+
+    var rawHours = [RawHour]()
+    var runningTotal = 0
+    for (hour, comp) in compositions.enumerated() {
+      runningTotal += comp.availableReviews
+      guard comp.availableReviews > 0 else { continue }
+      let date = calendar.date(byAdding: .hour, value: hour, to: now) ??
+        now.addingTimeInterval(TimeInterval(hour * 3600))
+      let dayStart = calendar.startOfDay(for: date)
+      rawHours.append(RawHour(hour: hour,
+                              date: date,
+                              dayStart: dayStart,
+                              composition: comp,
+                              cumulativeTotal: runningTotal))
+    }
+
     let model = MutableTableModel(tableView: tableView)
-    model.add(section: "",
-              footer: "The numbers on the right are: the total number of reviews, new " +
-                "reviews this hour, totals broken down by SRS level " +
-                "(apprentice, guru, master, enlightened) " +
-                "and review type (radical, kanji, vocabulary)")
-    model.addSection()
 
-    func formatValue(hour: Int) -> NSAttributedString {
-      let thisHour = cumulativeCompositions[hour]
-      let lastHourReviews = (hour > 0 ? cumulativeCompositions[hour - 1].availableReviews : 0)
-      let diff = thisHour.availableReviews - lastHourReviews
-
-      var parts = [TKMFormattedText]()
-      parts.append(TKMFormattedText("\(thisHour.availableReviews) (+\(diff)): "))
-
-      let byCategory = thisHour.countByCategory.sorted {
-        $0.key.rawValue < $1.key.rawValue
-      }.map { nonBreakingSpace + String($1) + nonBreakingSpace }
-      if byCategory.count >= 4 {
-        parts.append(TKMFormattedText(byCategory[0], format: [.apprentice]))
-        parts.append(TKMFormattedText(byCategory[1], format: [.guru]))
-        parts.append(TKMFormattedText(byCategory[2], format: [.master]))
-        parts.append(TKMFormattedText(byCategory[3], format: [.enlightened]))
-      }
-
-      parts.append(TKMFormattedText(nonBreakingSpace))
-
-      let byType = thisHour.countByType.sorted {
-        $0.key.rawValue < $1.key.rawValue
-      }.map { nonBreakingSpace + String($1) + nonBreakingSpace }
-      if byType.count >= 3 {
-        parts.append(TKMFormattedText(byType[0], format: [.radical]))
-        parts.append(TKMFormattedText(byType[1], format: [.kanji]))
-        parts.append(TKMFormattedText(byType[2], format: [.vocabulary]))
-      }
-
-      return render(formattedText: parts, standardAttributes: [
-        .font: UIFont.systemFont(ofSize: 14),
-      ])
+    if rawHours.isEmpty {
+      model.addSection()
+      let emptyItem = BasicModelItem(style: .default, title: "No upcoming reviews")
+      emptyItem.textColor = TKMStyle.Color.grey33
+      model.add(emptyItem)
+      cards.prepare(model)
+      self.model = model
+      model.reloadTable()
+      return
     }
 
-    let cumulativeCompositions = getCumulativeCompositions()
-    for hour in 0 ..< cumulativeCompositions.count {
-      // Don't add a row if the number of available reviews was the same as the last hour.
-      if hour > 0,
-         cumulativeCompositions[hour].availableReviews == cumulativeCompositions[hour - 1]
-         .availableReviews { continue }
+    // Scale upcoming bars against future hourly deltas so a large existing "Now" backlog doesn't
+    // compress every upcoming hour down to the minimum bar width.
+    let futureDeltas = rawHours.filter { $0.hour > 0 }.map(\.composition.availableReviews)
+    let maxDelta =
+      max((futureDeltas.max() ?? rawHours.map(\.composition.availableReviews).max()) ?? 1,
+          1)
 
-      let date = Date().addingTimeInterval(TimeInterval(hour * 60 * 60))
-      let item = BasicModelItem(style: .value1,
-                                title: dateFormatter.string(from: date),
-                                accessoryType: .none)
-      item.titleFont = UIFont.systemFont(ofSize: 14)
-      item.attributedSubtitle = formatValue(hour: hour)
-      model.add(item)
+    // Group hours by calendar day while preserving chronological order.
+    var dayOrder = [Date]()
+    var hoursByDay = [Date: [RawHour]]()
+    for raw in rawHours {
+      if hoursByDay[raw.dayStart] == nil {
+        dayOrder.append(raw.dayStart)
+      }
+      hoursByDay[raw.dayStart, default: []].append(raw)
     }
 
+    for (dayIndex, dayStart) in dayOrder.enumerated() {
+      guard let dayHours = hoursByDay[dayStart], !dayHours.isEmpty else { continue }
+      let dayTitle = formatDayTitle(dayStart, calendar: calendar)
+      let dayTotal = dayHours.reduce(0) { $0 + $1.composition.availableReviews }
+
+      model.add(section: dayTitle)
+      model.sections[model.sections.count - 1].headerDetail =
+        dayIndex == 0 ? "New / Total" : "+\(dayTotal) \(dayTotal == 1 ? "review" : "reviews")"
+
+      for (rowIndex, raw) in dayHours.enumerated() {
+        let position: TimelinePosition
+        if dayHours.count == 1 {
+          position = .single
+        } else if rowIndex == 0 {
+          position = .first
+        } else if rowIndex == dayHours.count - 1 {
+          position = .last
+        } else {
+          position = .middle
+        }
+
+        let isNow = raw.hour == 0
+        let hourLabel = isNow ? "Now" : hourFormatter.string(from: raw.date)
+        let entry = UpcomingReviewHourEntry(dayLabel: dayTitle,
+                                            hourLabel: hourLabel,
+                                            isNow: isNow,
+                                            delta: raw.composition.availableReviews,
+                                            cumulativeTotal: raw.cumulativeTotal,
+                                            composition: raw.composition,
+                                            positionInDay: position,
+                                            maxDelta: maxDelta,
+                                            accessibilityId: "upcomingReviewRow_\(dayIndex)_\(rowIndex)")
+        let item = UpcomingReviewTimelineItem(entry: entry) { [weak self] cell in
+          self?.presentBreakdownPopover(for: entry, from: cell)
+        }
+        model.add(item)
+      }
+    }
+
+    cards.prepare(model)
     self.model = model
     model.reloadTable()
+  }
+
+  private func formatDayTitle(_ dayStart: Date, calendar: Calendar) -> String {
+    if calendar.isDateInToday(dayStart) {
+      return "Today"
+    }
+    if calendar.isDateInTomorrow(dayStart) {
+      return "Tomorrow"
+    }
+    return dayFormatter.string(from: dayStart)
+  }
+
+  // MARK: - Breakdown Popover
+
+  private func presentBreakdownPopover(for entry: UpcomingReviewHourEntry,
+                                       from cell: UpcomingReviewTimelineCell) {
+    if let indexPath = tableView.indexPath(for: cell) {
+      tableView.deselectRow(at: indexPath, animated: false)
+    }
+    if presentedViewController != nil {
+      dismiss(animated: false)
+    }
+
+    highlightedCell?.setPopoverHighlighted(false)
+    highlightedCell = cell
+    cell.setPopoverHighlighted(true)
+
+    let popoverVC = UpcomingReviewBreakdownPopoverController(entry: entry)
+    popoverVC.modalPresentationStyle = .popover
+    if let popover = popoverVC.popoverPresentationController {
+      popover.delegate = self
+      popover.sourceView = cell
+      popover.sourceRect = cell.bounds.insetBy(dx: 0, dy: 4)
+      popover.permittedArrowDirections = [.up, .down]
+      popover.backgroundColor = TKMStyle.Color.cellBackground
+    }
+    present(popoverVC, animated: true)
+  }
+
+  // MARK: - UIPopoverPresentationControllerDelegate
+
+  func adaptivePresentationStyle(for _: UIPresentationController,
+                                 traitCollection _: UITraitCollection) -> UIModalPresentationStyle {
+    // Always show as a floating popover above/below the tapped row, even on compact iPhones.
+    .none
+  }
+
+  func presentationControllerDidDismiss(_: UIPresentationController) {
+    highlightedCell?.setPopoverHighlighted(false)
+    highlightedCell = nil
+  }
+}
+
+// MARK: - Timeline Table Item & Cell
+
+private class UpcomingReviewTimelineItem: TableModelItem {
+  let entry: UpcomingReviewHourEntry
+  let tapHandler: (UpcomingReviewTimelineCell) -> Void
+
+  init(entry: UpcomingReviewHourEntry, tapHandler: @escaping (UpcomingReviewTimelineCell) -> Void) {
+    self.entry = entry
+    self.tapHandler = tapHandler
+  }
+
+  var cellFactory: TableModelCellFactory {
+    .fromDefaultConstructor(cellClass: UpcomingReviewTimelineCell.self)
+  }
+
+  var rowHeight: CGFloat? { 52 }
+}
+
+private class UpcomingReviewTimelineCell: TableModelCell {
+  @TypedModelItem var item: UpcomingReviewTimelineItem
+
+  private let highlightView = UIView()
+  private let timeLabel = UILabel()
+  private let spineTopLine = UIView()
+  private let spineBottomLine = UIView()
+  private let spineDot = UIView()
+  private let barContainer = UIView()
+  private let stackedBar = SRSStackedBarView()
+  private let deltaLabel = UILabel()
+  private let totalLabel = UILabel()
+
+  private var barWidthConstraint: NSLayoutConstraint?
+  private var isNow = false
+
+  private static let dotColor = UIColor { tc in
+    tc.userInterfaceStyle == .dark
+      ? UIColor(red: 0.788, green: 0.757, blue: 0.694, alpha: 1)
+      : TKMStyle.Color.night
+  }
+
+  override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+    super.init(style: style, reuseIdentifier: reuseIdentifier)
+    selectionStyle = .none
+
+    highlightView.isHidden = true
+    highlightView.backgroundColor = TKMStyle.Color.accent.withAlphaComponent(0.12)
+    highlightView.layer.cornerCurve = .continuous
+    highlightView.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(highlightView)
+
+    timeLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
+    timeLabel.adjustsFontSizeToFitWidth = true
+    timeLabel.minimumScaleFactor = 0.75
+
+    spineTopLine.backgroundColor = TKMStyle.Color.grey80
+    spineBottomLine.backgroundColor = TKMStyle.Color.grey80
+    spineDot.layer.cornerRadius = 5
+
+    deltaLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 14, weight: .bold)
+    deltaLabel.textAlignment = .right
+    deltaLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    totalLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+    totalLabel.textColor = TKMStyle.Color.grey66
+    totalLabel.textAlignment = .right
+    totalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    let countsStack = UIStackView(arrangedSubviews: [deltaLabel, totalLabel])
+    countsStack.axis = .vertical
+    countsStack.alignment = .trailing
+    countsStack.spacing = 1
+
+    let spineContainer = UIView()
+    for view in [spineTopLine, spineBottomLine, spineDot] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      spineContainer.addSubview(view)
+    }
+
+    stackedBar.translatesAutoresizingMaskIntoConstraints = false
+    barContainer.addSubview(stackedBar)
+
+    for view in [timeLabel, spineContainer, barContainer, countsStack] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      contentView.addSubview(view)
+    }
+
+    let barWidth = stackedBar.widthAnchor.constraint(equalTo: barContainer.widthAnchor,
+                                                     multiplier: 1.0)
+    barWidthConstraint = barWidth
+
+    NSLayoutConstraint.activate([
+      highlightView.topAnchor.constraint(equalTo: contentView.topAnchor),
+      highlightView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+      highlightView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+      highlightView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+
+      timeLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+      timeLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+      timeLabel.widthAnchor.constraint(equalToConstant: 54),
+
+      spineContainer.leadingAnchor.constraint(equalTo: timeLabel.trailingAnchor, constant: 6),
+      spineContainer.topAnchor.constraint(equalTo: contentView.topAnchor),
+      spineContainer.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+      spineContainer.widthAnchor.constraint(equalToConstant: 14),
+
+      spineDot.centerXAnchor.constraint(equalTo: spineContainer.centerXAnchor),
+      spineDot.centerYAnchor.constraint(equalTo: spineContainer.centerYAnchor),
+      spineDot.widthAnchor.constraint(equalToConstant: 10),
+      spineDot.heightAnchor.constraint(equalToConstant: 10),
+
+      spineTopLine.centerXAnchor.constraint(equalTo: spineContainer.centerXAnchor),
+      spineTopLine.topAnchor.constraint(equalTo: spineContainer.topAnchor),
+      spineTopLine.bottomAnchor.constraint(equalTo: spineDot.centerYAnchor),
+      spineTopLine.widthAnchor.constraint(equalToConstant: 2),
+
+      spineBottomLine.centerXAnchor.constraint(equalTo: spineContainer.centerXAnchor),
+      spineBottomLine.topAnchor.constraint(equalTo: spineDot.centerYAnchor),
+      spineBottomLine.bottomAnchor.constraint(equalTo: spineContainer.bottomAnchor),
+      spineBottomLine.widthAnchor.constraint(equalToConstant: 2),
+
+      barContainer.leadingAnchor.constraint(equalTo: spineContainer.trailingAnchor, constant: 12),
+      barContainer.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+      barContainer.heightAnchor.constraint(equalToConstant: 9),
+
+      stackedBar.leadingAnchor.constraint(equalTo: barContainer.leadingAnchor),
+      stackedBar.topAnchor.constraint(equalTo: barContainer.topAnchor),
+      stackedBar.bottomAnchor.constraint(equalTo: barContainer.bottomAnchor),
+      barWidth,
+
+      countsStack.leadingAnchor.constraint(equalTo: barContainer.trailingAnchor, constant: 12),
+      countsStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+      countsStack.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+      countsStack.widthAnchor.constraint(equalToConstant: 56),
+    ])
+
+    isAccessibilityElement = true
+    accessibilityTraits = .button
+  }
+
+  @available(*, unavailable)
+  required init!(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func prepareForReuse() {
+    super.prepareForReuse()
+    // Do not access `item` here: baseItem is weak and may already be nil when the table model is
+    // replaced during rerender().
+    isNow = false
+    highlightView.isHidden = true
+    timeLabel.textColor = TKMStyle.Color.label
+    spineDot.backgroundColor = Self.dotColor
+    deltaLabel.textColor = TKMStyle.Color.label
+  }
+
+  override func update() {
+    let entry = item.entry
+    isNow = entry.isNow
+    timeLabel.text = entry.hourLabel
+    deltaLabel.text = "+\(entry.delta)"
+    totalLabel.text = "\(entry.cumulativeTotal)"
+
+    switch entry.positionInDay {
+    case .single:
+      spineTopLine.isHidden = true
+      spineBottomLine.isHidden = true
+      highlightView.layer.cornerRadius = 20
+      highlightView.layer.maskedCorners = [
+        .layerMinXMinYCorner, .layerMaxXMinYCorner,
+        .layerMinXMaxYCorner, .layerMaxXMaxYCorner,
+      ]
+    case .first:
+      spineTopLine.isHidden = true
+      spineBottomLine.isHidden = false
+      highlightView.layer.cornerRadius = 20
+      highlightView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+    case .middle:
+      spineTopLine.isHidden = false
+      spineBottomLine.isHidden = false
+      highlightView.layer.cornerRadius = 0
+      highlightView.layer.maskedCorners = []
+    case .last:
+      spineTopLine.isHidden = false
+      spineBottomLine.isHidden = true
+      highlightView.layer.cornerRadius = 20
+      highlightView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+    }
+
+    let fraction = min(1.0, max(0.12, CGFloat(entry.delta) / CGFloat(max(entry.maxDelta, 1))))
+    barWidthConstraint?.isActive = false
+    let newConstraint = stackedBar.widthAnchor.constraint(equalTo: barContainer.widthAnchor,
+                                                          multiplier: fraction)
+    newConstraint.isActive = true
+    barWidthConstraint = newConstraint
+
+    stackedBar.counts = [
+      entry.composition.countByCategory[.apprentice] ?? 0,
+      entry.composition.countByCategory[.guru] ?? 0,
+      entry.composition.countByCategory[.master] ?? 0,
+      entry.composition.countByCategory[.enlightened] ?? 0,
+    ]
+
+    setPopoverHighlighted(false)
+
+    accessibilityIdentifier = entry.accessibilityId
+    accessibilityLabel = "\(entry.dayLabel) \(entry.hourLabel), " +
+      "\(entry.delta) new \(entry.delta == 1 ? "review" : "reviews"), " +
+      "\(entry.cumulativeTotal) total"
+    accessibilityHint = "Shows breakdown by SRS level and subject type"
+  }
+
+  func setPopoverHighlighted(_ highlighted: Bool) {
+    highlightView.isHidden = !highlighted
+    applyAccentState(highlighted: highlighted)
+  }
+
+  private func applyAccentState(highlighted: Bool) {
+    let accentActive = highlighted || isNow
+    timeLabel.textColor = accentActive ? TKMStyle.Color.accent : TKMStyle.Color.label
+    spineDot.backgroundColor = accentActive ? TKMStyle.Color.accent : Self.dotColor
+    deltaLabel.textColor = highlighted ? TKMStyle.Color.accent : TKMStyle.Color.label
+  }
+
+  override func didSelect() {
+    item.tapHandler(self)
+  }
+}
+
+// MARK: - Proportional Stacked SRS Bar
+
+private class SRSStackedBarView: UIView {
+  private static let categories: [SRSStageCategory] = [.apprentice, .guru, .master, .enlightened]
+
+  var counts: [Int] = [] {
+    didSet { setNeedsDisplay() }
+  }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    isOpaque = false
+    backgroundColor = .clear
+    contentMode = .redraw
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func draw(_: CGRect) {
+    guard let context = UIGraphicsGetCurrentContext(), bounds.width > 0, bounds.height > 0 else {
+      return
+    }
+
+    let clipPath = UIBezierPath(roundedRect: bounds, cornerRadius: bounds.height / 2)
+    context.addPath(clipPath.cgPath)
+    context.clip()
+
+    let nonZero = zip(Self.categories, counts).filter { $0.1 > 0 }
+    let total = nonZero.reduce(0) { $0 + $1.1 }
+    guard total > 0 else {
+      context.setFillColor(TKMStyle.Color.grey80.resolvedColor(with: traitCollection).cgColor)
+      context.fill(bounds)
+      return
+    }
+
+    let gap: CGFloat = 1
+    let totalGap = gap * CGFloat(max(nonZero.count - 1, 0))
+    let usableWidth = max(bounds.width - totalGap, 0)
+    var x: CGFloat = 0
+
+    for (index, (category, count)) in nonZero.enumerated() {
+      let isLast = index == nonZero.count - 1
+      let width = isLast
+        ? max(bounds.width - x, 0)
+        : usableWidth * CGFloat(count) / CGFloat(total)
+      let color = TKMStyle.fillColor(forSRSStageCategory: category)
+        .resolvedColor(with: traitCollection)
+      context.setFillColor(color.cgColor)
+      context.fill(CGRect(x: x, y: 0, width: width, height: bounds.height))
+      x += width + gap
+    }
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    setNeedsDisplay()
+  }
+}
+
+// MARK: - Breakdown Popover Controller
+
+private class UpcomingReviewBreakdownPopoverController: UIViewController {
+  private let entry: UpcomingReviewHourEntry
+
+  init(entry: UpcomingReviewHourEntry) {
+    self.entry = entry
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = TKMStyle.Color.cellBackground
+
+    let headerTitle = UILabel()
+    headerTitle
+      .attributedText = NSAttributedString(string: "\(entry.dayLabel) · \(entry.hourLabel)"
+        .uppercased(),
+        attributes: [
+          .font: UIFont.systemFont(ofSize: 11,
+                                   weight: .bold),
+          .foregroundColor: TKMStyle.Color.grey33,
+          .kern: 1.0,
+        ])
+
+    let countSummary = NSMutableAttributedString(string: "+\(entry.delta)",
+                                                 attributes: [
+                                                   .font: UIFont
+                                                     .monospacedDigitSystemFont(ofSize: 17,
+                                                                                weight: .bold),
+                                                   .foregroundColor: TKMStyle.Color.label,
+                                                 ])
+    countSummary.append(NSAttributedString(string: " new  ·  \(entry.cumulativeTotal) total",
+                                           attributes: [
+                                             .font: UIFont.monospacedDigitSystemFont(ofSize: 13,
+                                                                                     weight: .medium),
+                                             .foregroundColor: TKMStyle.Color.grey33,
+                                           ]))
+    let summaryLabel = UILabel()
+    summaryLabel.attributedText = countSummary
+
+    let headerStack = UIStackView(arrangedSubviews: [headerTitle, summaryLabel])
+    headerStack.axis = .vertical
+    headerStack.spacing = 2
+
+    let divider = UIView()
+    divider.backgroundColor = TKMStyle.Color.separator
+    divider.translatesAutoresizingMaskIntoConstraints = false
+    divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
+
+    // Left column: By SRS Level
+    let srsColumn = UIStackView()
+    srsColumn.axis = .vertical
+    srsColumn.spacing = 6
+    srsColumn.addArrangedSubview(makeColumnHeading("By SRS Level"))
+    let srsCategories: [(SRSStageCategory, String)] = [
+      (.apprentice, "Apprentice"),
+      (.guru, "Guru"),
+      (.master, "Master"),
+      (.enlightened, "Enlightened"),
+    ]
+    for (category, name) in srsCategories {
+      let count = entry.composition.countByCategory[category] ?? 0
+      srsColumn.addArrangedSubview(makeBreakdownRow(title: name,
+                                                    count: count,
+                                                    color: TKMStyle
+                                                      .fillColor(forSRSStageCategory: category),
+                                                    isCircle: true))
+    }
+
+    // Vertical separator
+    let vDivider = UIView()
+    vDivider.backgroundColor = TKMStyle.Color.separator
+    vDivider.translatesAutoresizingMaskIntoConstraints = false
+    vDivider.widthAnchor.constraint(equalToConstant: 1).isActive = true
+
+    // Right column: By Type
+    let typeColumn = UIStackView()
+    typeColumn.axis = .vertical
+    typeColumn.spacing = 6
+    typeColumn.addArrangedSubview(makeColumnHeading("By Type"))
+    let subjectTypes: [(TKMSubject.TypeEnum, String)] = [
+      (.radical, "Radical"),
+      (.kanji, "Kanji"),
+      (.vocabulary, "Vocab"),
+    ]
+    for (subjectType, name) in subjectTypes {
+      let count = entry.composition.countByType[subjectType] ?? 0
+      typeColumn.addArrangedSubview(makeBreakdownRow(title: name,
+                                                     count: count,
+                                                     color: TKMStyle
+                                                       .color2(forSubjectType: subjectType),
+                                                     isCircle: false))
+    }
+    // Spacer to top-align with the 4-row SRS column.
+    let spacer = UIView()
+    spacer.setContentHuggingPriority(.defaultLow, for: .vertical)
+    typeColumn.addArrangedSubview(spacer)
+
+    let columnsStack = UIStackView(arrangedSubviews: [srsColumn, vDivider, typeColumn])
+    columnsStack.axis = .horizontal
+    columnsStack.alignment = .fill
+    columnsStack.spacing = 12
+    srsColumn.widthAnchor.constraint(equalTo: typeColumn.widthAnchor, multiplier: 1.15)
+      .isActive = true
+
+    let rootStack = UIStackView(arrangedSubviews: [headerStack, divider, columnsStack])
+    rootStack.axis = .vertical
+    rootStack.spacing = 10
+    rootStack.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(rootStack)
+
+    let guide = view.safeAreaLayoutGuide
+    NSLayoutConstraint.activate([
+      rootStack.topAnchor.constraint(equalTo: guide.topAnchor, constant: 14),
+      rootStack.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -14),
+      rootStack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
+      rootStack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
+    ])
+
+    let targetWidth: CGFloat = 304
+    let fittingSize = view.systemLayoutSizeFitting(CGSize(width: targetWidth,
+                                                          height: UIView.layoutFittingCompressedSize
+                                                            .height),
+                                                   withHorizontalFittingPriority: .required,
+                                                   verticalFittingPriority: .fittingSizeLevel)
+    preferredContentSize = CGSize(width: targetWidth, height: ceil(fittingSize.height))
+  }
+
+  private func makeColumnHeading(_ text: String) -> UILabel {
+    let label = UILabel()
+    label.attributedText = NSAttributedString(string: text.uppercased(),
+                                              attributes: [
+                                                .font: UIFont.systemFont(ofSize: 10, weight: .bold),
+                                                .foregroundColor: TKMStyle.Color.grey66,
+                                                .kern: 0.8,
+                                              ])
+    return label
+  }
+
+  private func makeBreakdownRow(title: String, count: Int, color: UIColor,
+                                isCircle: Bool) -> UIView {
+    let swatch = UIView()
+    swatch.backgroundColor = color
+    swatch.translatesAutoresizingMaskIntoConstraints = false
+    let size: CGFloat = isCircle ? 7 : 9
+    swatch.layer.cornerRadius = isCircle ? size / 2 : 2.5
+    NSLayoutConstraint.activate([
+      swatch.widthAnchor.constraint(equalToConstant: size),
+      swatch.heightAnchor.constraint(equalToConstant: size),
+    ])
+
+    let nameLabel = UILabel()
+    nameLabel.text = title
+    nameLabel.font = UIFont.systemFont(ofSize: 12, weight: .regular)
+    nameLabel.textColor = TKMStyle.Color.grey33
+
+    let countLabel = UILabel()
+    countLabel.text = "\(count)"
+    countLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+    countLabel.textColor = count > 0 ? TKMStyle.Color.label : TKMStyle.Color.grey66
+    countLabel.textAlignment = .right
+    countLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    let leftStack = UIStackView(arrangedSubviews: [swatch, nameLabel])
+    leftStack.axis = .horizontal
+    leftStack.alignment = .center
+    leftStack.spacing = 6
+
+    let rowStack = UIStackView(arrangedSubviews: [leftStack, countLabel])
+    rowStack.axis = .horizontal
+    rowStack.alignment = .center
+    rowStack.spacing = 8
+    return rowStack
   }
 }
