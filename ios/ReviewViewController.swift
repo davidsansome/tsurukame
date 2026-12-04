@@ -1784,10 +1784,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     if !answerField.isEnabled || isShowingWrongAnswer, subjectDetailsView.isHidden {
       // Continue when a wrong answer has been entered but the subject details view is hidden.
-      keyCommands.append(UIKeyCommand(input: "\u{8}",
-                                      modifierFlags: [],
-                                      action: #selector(backspaceKeyPressed),
-                                      discoverabilityTitle: "Clear wrong answer"))
+      let clearWrongAnswer = UIKeyCommand(input: "\u{8}",
+                                          modifierFlags: [],
+                                          action: #selector(backspaceKeyPressed),
+                                          discoverabilityTitle: "Clear wrong answer")
+      // The answer field keeps focus here, and a focused text field gets keys before key commands.
+      clearWrongAnswer.wantsPriorityOverSystemBehavior = true
+      keyCommands.append(clearWrongAnswer)
       if !answerField.isFirstResponder {
         keyCommands.append(contentsOf: [keyboardEnter, numericKeyPadEnter])
       }
@@ -1827,10 +1830,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                                       numericKeyPadEnter])
     } else {
       if !revealAnswerButton.isHidden {
-        keyCommands.append(UIKeyCommand(input: "f",
+        let revealAnswer = UIKeyCommand(input: "f",
                                         modifierFlags: [],
                                         action: #selector(revealAnswerButtonPressed),
-                                        discoverabilityTitle: "Reveal answer"))
+                                        discoverabilityTitle: "Reveal answer")
+        // Needs priority for the same reason as backspace above.
+        revealAnswer.wantsPriorityOverSystemBehavior = true
+        keyCommands.append(revealAnswer)
       }
     }
 
