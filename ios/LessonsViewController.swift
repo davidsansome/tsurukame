@@ -173,7 +173,7 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
   // MARK: - ReviewViewControllerDelegate
 
   func allowsCheats(forReviewItem _: ReviewItem) -> Bool {
-    false
+    Settings.enableCheats
   }
 
   func finishedAllReviewItems(_ reviewViewController: ReviewViewController) {
