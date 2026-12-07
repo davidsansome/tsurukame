@@ -99,7 +99,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     super.viewDidAppear(animated)
 
     // Show tooltip on first visit
-    if !Settings.seenVocabularyFilterTooltip {
+    if Settings.filterVocabularyWithKnownReadings && !Settings.seenVocabularyFilterTooltip {
       Settings.seenVocabularyFilterTooltip = true
       // Delay slightly so the view is fully loaded
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
