@@ -160,6 +160,9 @@ class SubjectModelView: TableModelCell {
     readingLabel.textColor = secondaryText
     meaningLabel.textColor = item.showsTile ? TKMStyle.Color.label : .white
 
+    // The square-tile constraint can stretch the label wider than a single character; keep the
+    // glyph centered in the tile.
+    subjectLabel.textAlignment = item.showsTile ? .center : .natural
     subjectLabel.font = UIFont(name: TKMStyle.japaneseFontName, size: subjectLabel.font.pointSize)
     subjectLabel.attributedText = japaneseText(item.subject, imageSize: kJapaneseTextImageSize)
 
