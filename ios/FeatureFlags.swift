@@ -16,7 +16,7 @@
 enum FeatureFlags {
   // Whether to show a tab bar at the bottom of the main screen to select between WaniKani and other
   // practice modes.
-  static let showOtherPracticeModes = (config != .AppStoreRelease)
+  static let showOtherPracticeModes = false
 
   // Whether to print the Subject textproto when loading a SubjectDetailsView.
   static let dumpSubjectTextproto = (config == .DeveloperDebug)
