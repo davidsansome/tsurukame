@@ -159,8 +159,8 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
     }
     NSLayoutConstraint.activate([
       hero.topAnchor.constraint(equalTo: view.topAnchor),
-      hero.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      hero.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      hero.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      hero.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       hero.bottomAnchor.constraint(equalTo: info.bottomAnchor,
                                    constant: isFullScreen ? 16 : 28),
       waves.leadingAnchor.constraint(equalTo: hero.leadingAnchor),
@@ -168,8 +168,9 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
       waves.bottomAnchor.constraint(equalTo: hero.bottomAnchor),
       waves.heightAnchor.constraint(equalToConstant: 110),
       info.topAnchor.constraint(equalTo: subjectTitle.bottomAnchor, constant: 4),
-      info.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-      info.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+      info.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+      info.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
+                                     constant: -24),
       subjectDetailsView.topAnchor.constraint(equalTo: hero.bottomAnchor, constant: 4),
     ])
   }

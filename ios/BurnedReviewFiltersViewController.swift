@@ -106,8 +106,8 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
 
     NSLayoutConstraint.activate([
       scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       scrollView.bottomAnchor.constraint(equalTo: footerView.topAnchor),
 
       scrollView.contentLayoutGuide.widthAnchor
@@ -125,8 +125,8 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
       contentStackView.trailingAnchor
         .constraint(lessThanOrEqualTo: scrollView.contentLayoutGuide.trailingAnchor),
 
-      footerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      footerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      footerView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      footerView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       footerView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
 

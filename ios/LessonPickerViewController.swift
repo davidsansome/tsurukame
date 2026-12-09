@@ -84,14 +84,14 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
     NSLayoutConstraint.activate([
       collectionView.topAnchor.constraint(equalTo: view.topAnchor),
-      collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      collectionView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      collectionView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       filterBanner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      filterBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      filterBanner.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      filterBanner.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      filterBanner.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
     updateSelection()
