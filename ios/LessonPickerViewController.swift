@@ -34,8 +34,11 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
   private var groups = [Group]()
   private var selectedItems: [Int64: ReviewItem] = [:]
+  private var isFilterEnabled = false
+  private var hiddenVocabCount = 0
 
   private var collectionView: UICollectionView!
+  private let filterBanner = LessonPickerFilterBanner()
   private let bottomBar = LessonPickerBottomBar()
 
   func setup(services: TKMServices) {
@@ -48,6 +51,8 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     super.viewDidLoad()
     navigationItem.title = "Lesson picker"
     navigationItem.largeTitleDisplayMode = .always
+    setupOverflowMenu()
+
     view.backgroundColor = TKMStyle.Color.background
     loadGroups()
 
@@ -63,6 +68,13 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     collectionView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(collectionView)
 
+    filterBanner.isHidden = true
+    filterBanner.onShowAll = { [weak self] in
+      self?.setFilterEnabled(false)
+    }
+    filterBanner.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(filterBanner)
+
     bottomBar.startButton.addAction(UIAction { [unowned self] _ in
       self.perform(segue: StoryboardSegue.LessonPicker.startCustomLessons, sender: self)
     }, for: .touchUpInside)
@@ -74,6 +86,9 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
       collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      filterBanner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      filterBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      filterBanner.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -88,11 +103,22 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
+    let oldTopInset = collectionView.contentInset.top
+    let topInset: CGFloat = isFilterEnabled ? filterBanner.frame.height : 0
+    if oldTopInset != topInset {
+      let wasAtTop = collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 1
+      collectionView.contentInset.top = topInset
+      collectionView.verticalScrollIndicatorInsets.top = topInset
+      if wasAtTop {
+        collectionView.contentOffset.y -= (topInset - oldTopInset)
+      }
+    }
+
     // Keep the last row clear of the bottom bar.
-    let inset = bottomBar.frame.height - view.safeAreaInsets.bottom
-    if collectionView.contentInset.bottom != inset {
-      collectionView.contentInset.bottom = inset
-      collectionView.verticalScrollIndicatorInsets.bottom = inset
+    let bottomInset = bottomBar.frame.height - view.safeAreaInsets.bottom
+    if collectionView.contentInset.bottom != bottomInset {
+      collectionView.contentInset.bottom = bottomInset
+      collectionView.verticalScrollIndicatorInsets.bottom = bottomInset
     }
   }
 
@@ -106,16 +132,79 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     }
   }
 
+  // MARK: - Filter Menu
+
+  private func setupOverflowMenu() {
+    let menuButton = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"),
+                                     menu: makeFilterMenu())
+    menuButton.accessibilityLabel = "Lesson picker options"
+    menuButton.accessibilityIdentifier = "lessonPickerOptionsButton"
+    navigationItem.rightBarButtonItem = menuButton
+  }
+
+  private func makeFilterMenu() -> UIMenu {
+    let toggleAction = UIAction(title: "Hide alternate readings",
+                                subtitle: "Only show vocab using each kanji's primary reading",
+                                image: UIImage(systemName: "line.3.horizontal.decrease"),
+                                state: isFilterEnabled ? .on : .off) { [weak self] _ in
+      guard let self = self else { return }
+      self.setFilterEnabled(!self.isFilterEnabled)
+    }
+    return UIMenu(children: [toggleAction])
+  }
+
+  private func setFilterEnabled(_ enabled: Bool) {
+    guard isFilterEnabled != enabled else { return }
+    isFilterEnabled = enabled
+
+    navigationItem.rightBarButtonItem?.menu = makeFilterMenu()
+    navigationItem.rightBarButtonItem?.image =
+      UIImage(systemName: enabled ? "ellipsis.circle.fill" : "ellipsis.circle")
+
+    groups.removeAll()
+    loadGroups()
+
+    let visibleIds = Set(groups.flatMap { $0.items.map(\.reviewItem.assignment.subjectID) })
+    selectedItems = selectedItems.filter { visibleIds.contains($0.key) }
+
+    collectionView.reloadData()
+    for (section, group) in groups.enumerated() {
+      for (row, item) in group.items.enumerated()
+        where selectedItems[item.reviewItem.assignment.subjectID] != nil {
+        collectionView.selectItem(at: IndexPath(item: row, section: section),
+                                  animated: false,
+                                  scrollPosition: [])
+      }
+    }
+
+    filterBanner.hiddenCount = hiddenVocabCount
+    filterBanner.isHidden = !enabled
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    updateSelection()
+  }
+
   // MARK: - Data
 
   private func loadGroups() {
     let assignments = services.localCachingClient.getNonExcludedAssignments()
-    let reviewItems = ReviewItem.readyForLessons(assignments: assignments,
+    var reviewItems = ReviewItem.readyForLessons(assignments: assignments,
                                                  localCachingClient: services.localCachingClient)
+    hiddenVocabCount = 0
+
+    if isFilterEnabled {
+      let learnedKanjiSubjects = services.localCachingClient.getLearnedKanjiSubjects()
+      let filtered = filterVocabularyWithKnownReadings(reviewItems: reviewItems,
+                                                       learnedKanjis: learnedKanjiSubjects)
+      reviewItems = filtered.items
+      hiddenVocabCount = filtered.hiddenCount
+    }
+
     var byLevelAndType = [Int32: [TKMSubject.TypeEnum: [(TKMSubject, ReviewItem)]]]()
     for reviewItem in reviewItems {
       let assignment = reviewItem.assignment
-      guard let subject = services.localCachingClient.getSubject(id: assignment.subjectID) else {
+      guard let subject = reviewItem.subject ?? services.localCachingClient
+        .getSubject(id: assignment.subjectID) else {
         continue
       }
       byLevelAndType[assignment.level, default: [:]][subject.subjectType, default: []]
@@ -132,6 +221,65 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
         }
       }
     }
+  }
+
+  private typealias FilterResult = (items: [ReviewItem], hiddenCount: Int)
+
+  /// Keeps radicals, kanji and kana-only vocabulary untouched. Vocabulary with kanji is kept only
+  /// when all its kanji are learned (SRS Guru+) and one of its primary readings can be built by
+  /// reading each kanji with one of its learned primary readings, allowing okurigana, rendaku, and
+  /// gemination.
+  private func filterVocabularyWithKnownReadings(reviewItems: [ReviewItem],
+                                                 learnedKanjis: [TKMSubject]) -> FilterResult {
+    var vocabulary: [ReviewItem] = []
+    var radicalsAndKanjis: [ReviewItem] = []
+    // Primary readings of each learned kanji, keyed by the kanji character.
+    var kanjiReadings: [String: [String]] = [:]
+
+    for subject in learnedKanjis {
+      let primaryReadings = subject.readings.filter(\TKMReading.isPrimary).map(\TKMReading.reading)
+      if !primaryReadings.isEmpty {
+        kanjiReadings[subject.slug] = primaryReadings
+      }
+    }
+
+    for reviewItem in reviewItems {
+      if reviewItem.assignment.subjectType == .vocabulary {
+        vocabulary.append(reviewItem)
+      } else {
+        radicalsAndKanjis.append(reviewItem)
+      }
+    }
+
+    var filteredVocabulary: [ReviewItem] = []
+    var hiddenCount = 0
+    for vocab in vocabulary {
+      let assignment = vocab.assignment
+      guard let vocabularySubject = vocab.subject ?? services.localCachingClient
+        .getSubject(id: assignment.subjectID) else {
+        continue
+      }
+
+      // Kana-only vocabulary has no component kanji, so there is nothing to filter: keep it.
+      if vocabularySubject.componentSubjectIds.isEmpty {
+        filteredVocabulary.append(vocab)
+        continue
+      }
+
+      let vocabularyReadings = vocabularySubject.readings
+        .filter(\TKMReading.isPrimary)
+        .map(\TKMReading.reading)
+
+      if VocabularyReadingFilter.matches(word: vocabularySubject.slug,
+                                         readings: vocabularyReadings,
+                                         kanjiReadings: kanjiReadings) {
+        filteredVocabulary.append(vocab)
+      } else {
+        hiddenCount += 1
+      }
+    }
+
+    return (radicalsAndKanjis + filteredVocabulary, hiddenCount)
   }
 
   private func updateSelection() {
@@ -416,5 +564,112 @@ private class LessonPickerBottomBar: UIView {
     }
     countLabel.attributedText = text
     countLabel.accessibilityLabel = count == 0 ? "No lessons selected" : "\(count) selected"
+  }
+}
+
+// Banner shown at the top of the lesson picker while the alternate-readings filter is active.
+private class LessonPickerFilterBanner: UIView {
+  var onShowAll: (() -> Void)?
+
+  var hiddenCount = 0 {
+    didSet { update() }
+  }
+
+  private let card = UIView()
+  private let iconView = UIImageView()
+  private let titleLabel = UILabel()
+  private let subtitleLabel = UILabel()
+  private let showAllButton = UIButton(type: .system)
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    accessibilityIdentifier = "lessonPickerFilterBanner"
+    backgroundColor = TKMStyle.Color.background.withAlphaComponent(0.96)
+
+    card.backgroundColor = TKMStyle.Color.cellBackground
+    card.layer.cornerRadius = 14
+    card.layer.borderWidth = 1
+    TKMStyle.addShadowToView(card, offset: 2, opacity: 0.08, radius: 6)
+    card.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(card)
+
+    iconView.image = UIImage(systemName: "line.3.horizontal.decrease.circle.fill",
+                             withConfiguration: UIImage.SymbolConfiguration(pointSize: 20,
+                                                                            weight: .medium))
+    iconView.tintColor = TKMStyle.vocabularyColor1
+    iconView.contentMode = .scaleAspectFit
+    iconView.setContentHuggingPriority(.required, for: .horizontal)
+    iconView.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    titleLabel.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+    titleLabel.textColor = TKMStyle.Color.label
+    titleLabel.numberOfLines = 0
+
+    subtitleLabel.font = UIFont.systemFont(ofSize: 12)
+    subtitleLabel.textColor = TKMStyle.Color.grey33
+    subtitleLabel.text = "Hiding alternate & irregular kanji readings"
+    subtitleLabel.numberOfLines = 0
+
+    let textStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+    textStack.axis = .vertical
+    textStack.spacing = 2
+
+    var buttonConfig = UIButton.Configuration.plain()
+    buttonConfig.baseForegroundColor = TKMStyle.Color.accent
+    buttonConfig.contentInsets = .init(top: 6, leading: 10, bottom: 6, trailing: 6)
+    buttonConfig.attributedTitle = AttributedString("Show all", attributes: AttributeContainer([
+      .font: UIFont.systemFont(ofSize: 14, weight: .semibold),
+    ]))
+    showAllButton.configuration = buttonConfig
+    showAllButton.accessibilityIdentifier = "lessonPickerShowAllButton"
+    showAllButton.setContentHuggingPriority(.required, for: .horizontal)
+    showAllButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+    showAllButton.addAction(UIAction { [weak self] _ in
+      self?.onShowAll?()
+    }, for: .touchUpInside)
+
+    let row = UIStackView(arrangedSubviews: [iconView, textStack, showAllButton])
+    row.axis = .horizontal
+    row.alignment = .center
+    row.spacing = 10
+    row.translatesAutoresizingMaskIntoConstraints = false
+    card.addSubview(row)
+
+    NSLayoutConstraint.activate([
+      card.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+      card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+      card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+      card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+      row.topAnchor.constraint(equalTo: card.topAnchor, constant: 10),
+      row.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+      row.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
+      row.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -10),
+    ])
+
+    updateColors()
+    update()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    card.layer.shadowPath = UIBezierPath(roundedRect: card.bounds, cornerRadius: 14).cgPath
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    updateColors()
+  }
+
+  private func updateColors() {
+    card.layer.borderColor = TKMStyle.Color.cardBorder.resolvedColor(with: traitCollection).cgColor
+  }
+
+  private func update() {
+    titleLabel.text = hiddenCount == 0 ? "No vocab hidden" : "\(hiddenCount) vocab hidden"
   }
 }
