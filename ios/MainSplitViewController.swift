@@ -75,6 +75,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     minimumPrimaryColumnWidth = 220
     maximumPrimaryColumnWidth = 280
     #if targetEnvironment(macCatalyst)
+      displayModeButtonVisibility = .never
       showsSecondaryOnlyButton = false
     #else
       displayModeButtonVisibility = .automatic
@@ -403,6 +404,10 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
     preferredPrimaryColumnWidth = 300
     minimumPrimaryColumnWidth = 260
     maximumPrimaryColumnWidth = 340
+    #if targetEnvironment(macCatalyst)
+      displayModeButtonVisibility = .never
+      showsSecondaryOnlyButton = false
+    #endif
     view.backgroundColor = TKMStyle.Color.background
 
     categoriesVC.onSelectDetail = { [weak self] detailVC in

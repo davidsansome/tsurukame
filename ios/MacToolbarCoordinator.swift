@@ -79,6 +79,20 @@ import UIKit
       let inFocus = splitViewController?.isInFocusSession ?? false
       let hasModal = splitViewController?.presentedViewController != nil
       let viewControllers = splitViewController?.detailNavigationController.viewControllers ?? []
+
+      // Hide the entire macOS toolbar (sidebar, back, refresh, search, settings) during Review and
+      // Lesson focus sessions so inactive chrome doesn't clutter the top of the window.
+      if let titlebar = windowScene?.titlebar {
+        if inFocus {
+          if titlebar.toolbar != nil {
+            titlebar.toolbar = nil
+          }
+        } else if let toolbar = toolbar, titlebar.toolbar !== toolbar {
+          titlebar.toolbar = toolbar
+          titlebar.titleVisibility = .hidden
+        }
+      }
+
       let canGoBack = !inFocus && !hasModal && viewControllers.count > 1
       backItem?.isEnabled = canGoBack
       refreshItem?.isEnabled = (splitViewController?.canFullRefresh ?? false) && !hasModal

@@ -188,11 +188,20 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
   }
 
   override func layoutSubviews() {
-    updateReadableMargins()
-    super.layoutSubviews()
+    if updateReadableMargins() {
+      UIView.performWithoutAnimation {
+        super.layoutSubviews()
+        for subview in subviews {
+          subview.layoutIfNeeded()
+        }
+      }
+    } else {
+      super.layoutSubviews()
+    }
   }
 
-  private func updateReadableMargins() {
+  private func updateReadableMargins() -> Bool {
+    guard window != nil else { return false }
     if defaultHorizontalMargins == nil {
       defaultHorizontalMargins = (directionalLayoutMargins.leading,
                                   directionalLayoutMargins.trailing)
@@ -214,7 +223,9 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       margins.leading = leadingMargin
       margins.trailing = trailingMargin
       directionalLayoutMargins = margins
+      return true
     }
+    return false
   }
 
   public func saveStudyMaterials() {
