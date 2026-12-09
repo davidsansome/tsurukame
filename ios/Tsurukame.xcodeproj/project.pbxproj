@@ -43,6 +43,8 @@
 		631CAD72234B4A96008CEA73 /* ReviewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631CAD71234B4A96008CEA73 /* ReviewViewController.swift */; };
 		631F34D72C36B7FE0071E983 /* BiggerTapAreaButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631F34D62C36B7FE0071E983 /* BiggerTapAreaButton.swift */; };
 		6324AE3E2F9DC8040089066C /* RadicalCharacterImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6324AE3D2F9DC7FF0089066C /* RadicalCharacterImages.swift */; };
+		A1B2C3D42F9E000100000003 /* JapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F9E000100000005 /* JapaneseText.swift */; };
+		A1B2C3D42F9E000100000004 /* JapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F9E000100000005 /* JapaneseText.swift */; };
 		6324AE412F9DCEAD0089066C /* SVGKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6324AE402F9DCEAD0089066C /* SVGKit */; };
 		633252882727E8A700ABBA04 /* SubjectCatalogueViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 633252872727E8A700ABBA04 /* SubjectCatalogueViewController.swift */; };
 		6332528C2727F29D00ABBA04 /* PillModelItem.xib in Resources */ = {isa = PBXBuildFile; fileRef = 6332528B2727F29D00ABBA04 /* PillModelItem.xib */; };
@@ -192,6 +194,7 @@
 		791B8B5E2D657E2A000C8142 /* ApiBaseUrlAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B8B5D2D657E2A000C8142 /* ApiBaseUrlAlert.swift */; };
 		791B8B5E2D6584C9000C8142 /* RecentMistakeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B8B5D2D6584C9000C8142 /* RecentMistakeHandler.swift */; };
 		791B8B612D659106000C8142 /* RecentMistakesTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B8B602D659106000C8142 /* RecentMistakesTest.swift */; };
+		A1B2C3D42F9E000100000001 /* RadicalCharacterImagesTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F9E000100000002 /* RadicalCharacterImagesTest.swift */; };
 		791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B8B5D2D6584C9000C8142 /* RecentMistakeHandler.swift */; };
 		79661CC22BAC117D003F8764 /* LessonPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79661CC12BAC117D003F8764 /* LessonPickerViewController.swift */; };
 		796706282B3BE71000CAF09B /* SubjectsByCategoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796706272B3BE71000CAF09B /* SubjectsByCategoryViewController.swift */; };
@@ -345,6 +348,7 @@
 		631CAD71234B4A96008CEA73 /* ReviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewViewController.swift; sourceTree = "<group>"; };
 		631F34D62C36B7FE0071E983 /* BiggerTapAreaButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiggerTapAreaButton.swift; sourceTree = "<group>"; };
 		6324AE3D2F9DC7FF0089066C /* RadicalCharacterImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadicalCharacterImages.swift; sourceTree = "<group>"; };
+		A1B2C3D42F9E000100000005 /* JapaneseText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JapaneseText.swift; sourceTree = "<group>"; };
 		633252872727E8A700ABBA04 /* SubjectCatalogueViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectCatalogueViewController.swift; sourceTree = "<group>"; };
 		6332528B2727F29D00ABBA04 /* PillModelItem.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PillModelItem.xib; sourceTree = "<group>"; };
 		6332528D2727F32800ABBA04 /* PillModelItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillModelItem.swift; sourceTree = "<group>"; };
@@ -491,6 +495,7 @@
 		791B8B5D2D657E2A000C8142 /* ApiBaseUrlAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApiBaseUrlAlert.swift; sourceTree = "<group>"; };
 		791B8B5D2D6584C9000C8142 /* RecentMistakeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentMistakeHandler.swift; sourceTree = "<group>"; };
 		791B8B602D659106000C8142 /* RecentMistakesTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentMistakesTest.swift; sourceTree = "<group>"; };
+		A1B2C3D42F9E000100000002 /* RadicalCharacterImagesTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadicalCharacterImagesTest.swift; sourceTree = "<group>"; };
 		79661CC12BAC117D003F8764 /* LessonPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPickerViewController.swift; sourceTree = "<group>"; };
 		796706272B3BE71000CAF09B /* SubjectsByCategoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectsByCategoryViewController.swift; sourceTree = "<group>"; };
 		79D887442B41949F003D8F99 /* String+SHA256.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+SHA256.swift"; sourceTree = "<group>"; };
@@ -678,6 +683,7 @@
 				5877B5A5BC574FEFBAF4C954 /* ReviewLiveActivity/Info.plist */,
 				F0302F37B5D54842A9DFE2EC /* ReviewLiveActivity.appex */,
 				6324AE3D2F9DC7FF0089066C /* RadicalCharacterImages.swift */,
+				A1B2C3D42F9E000100000005 /* JapaneseText.swift */,
 				96A335062EEF5F800017BC70 /* BottomSheetAction.swift */,
 				999BBB1111CCAA22BB333344 /* BurnedReviewFiltersViewController.swift */,
 				9721708B2DBAF3A6001DFFED /* SubjectsExcluded.storyboard */,
@@ -908,6 +914,7 @@
 				631CAD66234AF962008CEA73 /* AnswerCheckerTest.swift */,
 				A1B2C3D42F00000100000002 /* TableModelCellTest.swift */,
 				791B8B602D659106000C8142 /* RecentMistakesTest.swift */,
+				A1B2C3D42F9E000100000002 /* RadicalCharacterImagesTest.swift */,
 				63E9A8E621199C8500418CE1 /* Info.plist */,
 				63DB065A25A055D70071DC1C /* TestingAppDelegate.swift */,
 				BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */,
@@ -1532,6 +1539,7 @@
 				C904455D2395DBAE001BC48B /* AnswerTextField.swift in Sources */,
 				63ECACD32C3430F900A0FBDD /* MainPracticeTabViewController.swift in Sources */,
 				6324AE3E2F9DC8040089066C /* RadicalCharacterImages.swift in Sources */,
+				A1B2C3D42F9E000100000003 /* JapaneseText.swift in Sources */,
 				636A63E7238A607A00902269 /* VacationModeView.swift in Sources */,
 				63C4EA562C257F57003D3C0B /* IB-Segues+Generated.swift in Sources */,
 				63391B5D2779BECB005CDA72 /* SubjectDetailsSettingsViewController.swift in Sources */,
@@ -1653,6 +1661,8 @@
 				791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */,
 				63DB065B25A055D70071DC1C /* TestingAppDelegate.swift in Sources */,
 				791B8B612D659106000C8142 /* RecentMistakesTest.swift in Sources */,
+				A1B2C3D42F9E000100000001 /* RadicalCharacterImagesTest.swift in Sources */,
+				A1B2C3D42F9E000100000004 /* JapaneseText.swift in Sources */,
 				BB0F6B0C216698F800CB1306 /* TKMKanaInputTest.m in Sources */,
 				79D887472B419609003D8F99 /* String+SHA256Test.swift in Sources */,
 				631CAD67234AF962008CEA73 /* AnswerCheckerTest.swift in Sources */,

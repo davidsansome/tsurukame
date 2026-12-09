@@ -16,23 +16,6 @@ import SVGKit
 import WaniKaniAPI
 
 class RadicalCharacterImages {
-  private static var cacheDirectoryPath: String {
-    "\(NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0])/radical-images"
-  }
-
-  // Size before pixel scaling.
-  private static let imageSizePx = 60
-
-  static func pathForSubjectId(_ subjectId: Int64) -> String {
-    let path = RadicalCharacterImages.cacheDirectoryPath
-    let scale = Int(UIScreen.main.scale)
-    return "\(path)/radical-\(subjectId)-\(imageSizePx)px@\(scale)x.png"
-  }
-
-  static func hasCachedImageForSubjectId(_ subjectId: Int64) -> Bool {
-    FileManager.default.fileExists(atPath: pathForSubjectId(subjectId))
-  }
-
   private let services: TKMServices
 
   // Whether downloadAll() has anything new to look at: true at launch and after a sync brings in
@@ -50,7 +33,7 @@ class RadicalCharacterImages {
 
     do {
       try FileManager.default
-        .createDirectory(at: URL(fileURLWithPath: RadicalCharacterImages.cacheDirectoryPath,
+        .createDirectory(at: URL(fileURLWithPath: RadicalCharacterImageCache.cacheDirectoryPath,
                                  isDirectory: true),
                          withIntermediateDirectories: true)
     } catch {
@@ -76,16 +59,18 @@ class RadicalCharacterImages {
     }
 
     Task.detached(priority: .background) { [unowned self] in
+      self.removeStaleCachedImages()
+
       self.services.localCachingClient.getRadicalsWithCharacterImages().forEach { subject in
         let id = subject.id
 
         // Don't do anything if we've got this image already.
-        if RadicalCharacterImages.hasCachedImageForSubjectId(id) {
+        if RadicalCharacterImageCache.hasCachedImageForSubjectId(id) {
           return
         }
 
         let url = URL(string: subject.radical.characterImage)!
-        let destinationPath = RadicalCharacterImages.pathForSubjectId(id)
+        let destinationPath = RadicalCharacterImageCache.pathForSubjectId(id)
 
         // Fetch the image.
         do {
@@ -96,9 +81,9 @@ class RadicalCharacterImages {
               return
             }
 
-            // Scale down the image before rasterising it.
-            svgImage.size = CGSize(width: RadicalCharacterImages.imageSizePx,
-                                   height: RadicalCharacterImages.imageSizePx)
+            // Scale the image before rasterising it.
+            svgImage.size = CGSize(width: RadicalCharacterImageCache.imageSizePt,
+                                   height: RadicalCharacterImageCache.imageSizePt)
 
             guard let image = svgImage.uiImage, let pngData = image.pngData() else {
               NSLog("Failed to convert SVG to PNG \(url)")
@@ -108,6 +93,7 @@ class RadicalCharacterImages {
             // Write it to the destination.
             do {
               try pngData.write(to: URL(fileURLWithPath: destinationPath))
+              RadicalCharacterImageCache.evictCachedImage(forSubjectId: id)
               NSLog("Wrote image to \(destinationPath)")
             } catch {}
           }.resume()
@@ -115,24 +101,15 @@ class RadicalCharacterImages {
       }
     }
   }
-}
 
-func japaneseText(_ subject: TKMSubject, imageSize: CGFloat = 0.0) -> NSAttributedString {
-  if !subject.hasRadical || !subject.radical.hasCharacterImageFile_p ||
-    !RadicalCharacterImages.hasCachedImageForSubjectId(subject.id) {
-    return NSAttributedString(string: subject.japanese)
+  private func removeStaleCachedImages() {
+    let dir = RadicalCharacterImageCache.cacheDirectoryPath
+    let expectedSuffix = RadicalCharacterImageCache.currentFileSuffix
+    guard let entries = try? FileManager.default.contentsOfDirectory(atPath: dir) else {
+      return
+    }
+    for entry in entries where !entry.hasSuffix(expectedSuffix) {
+      try? FileManager.default.removeItem(atPath: "\(dir)/\(entry)")
+    }
   }
-
-  let image = UIImage(contentsOfFile: RadicalCharacterImages.pathForSubjectId(subject.id))
-  let templateImage = image?.withRenderingMode(.alwaysTemplate)
-
-  let imageAttachment = NSTextAttachment()
-  imageAttachment.image = templateImage
-
-  var size = imageSize
-  if size == 0 {
-    size = imageAttachment.image?.size.width ?? 0
-  }
-  imageAttachment.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-  return NSAttributedString(attachment: imageAttachment)
 }

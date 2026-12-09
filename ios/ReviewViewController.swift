@@ -974,14 +974,15 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
       let setupContextFunc = {
         (ctx: AnimationContext) in
-        if !(self.questionLabel.attributedText?
-          .isEqual(to: japaneseText(self.session.activeSubject)) ?? false) ||
+        let fontSize = self.questionLabelFontSize()
+        let text = japaneseText(self.session.activeSubject, imageSize: fontSize)
+        if !(self.questionLabel.attributedText?.isEqual(to: text) ?? false) ||
           self.questionLabel.font.fontName != self.currentFontName ||
-          self.questionLabel.font.pointSize != self.questionLabelFontSize() {
+          self.questionLabel.font.pointSize != fontSize {
           ctx.addFadingLabel(original: self.questionLabel!)
           self.questionLabel
-            .font = UIFont(name: self.currentFontName, size: self.questionLabelFontSize())
-          self.questionLabel.attributedText = japaneseText(self.session.activeSubject)
+            .font = UIFont(name: self.currentFontName, size: fontSize)
+          self.questionLabel.attributedText = text
         }
         // The old stats labels are hidden behind the header, so they're updated without the fade
         // (which would make them visible again).
