@@ -114,13 +114,11 @@ private func getDots(stage: SRSStage) -> NSAttributedString? {
 }
 
 private class AnimationContext {
-  let cheats: Bool
   let subjectDetailsViewShown: Bool
 
   private var fadingLabels = [(UILabel, UILabel)]()
 
-  init(cheats: Bool, subjectDetailsViewShown: Bool) {
-    self.cheats = cheats
+  init(subjectDetailsViewShown: Bool) {
     self.subjectDetailsViewShown = subjectDetailsViewShown
   }
 
@@ -1117,14 +1115,15 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     let allowsCheats = delegate.allowsCheats(forReviewItem: session.activeTask)
     let allowsAddingSynonyms = delegate
       .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
-    let cheats = allowsCheats || allowsAddingSynonyms
+    let canAddSynonym = allowsAddingSynonyms && session.activeTaskType == .meaning &&
+      !(answerField.text ?? "").isEmpty
+    let showAddSynonymButton = shown && !isAnkiModeActiveForCurrentTask &&
+      (allowsCheats || canAddSynonym)
 
     if shown {
       subjectDetailsView.isHidden = false
-      if !isAnkiModeActiveForCurrentTask {
-        if allowsCheats || (allowsAddingSynonyms && session.activeTaskType == .meaning) {
-          addSynonymButton.isHidden = false
-        }
+      if showAddSynonymButton {
+        addSynonymButton.isHidden = false
       }
       if isAnkiModeActiveForCurrentTask, Settings.allowSkippingReviews {
         submitButton.isHidden = true
@@ -1151,7 +1150,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     // We have to do the UIView animation this way (rather than using the block syntax) so we can
     // set
     // UIViewAnimationCurve.  Create a context to pass to the stop selector.
-    let context = AnimationContext(cheats: cheats, subjectDetailsViewShown: shown)
+    let context = AnimationContext(subjectDetailsViewShown: shown)
     if let setupContextFunc = setupContextFunc {
       setupContextFunc(context)
     }
@@ -1207,8 +1206,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Fade the controls.
     subjectDetailsView.alpha = shown ? 1.0 : 0.0
-    if cheats {
-      addSynonymButton.alpha = shown ? 1.0 : 0.0
+    if showAddSynonymButton {
+      addSynonymButton.alpha = 1.0
+    } else if !shown {
+      addSynonymButton.alpha = 0.0
     }
     revealAnswerButton.alpha = 0.0
     previousSubjectLabel?.alpha = shown ? 0.0 : 1.0
@@ -1237,9 +1238,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       previousSubjectButton.isHidden = true
     } else {
       subjectDetailsView.isHidden = true
-      if ctx.cheats {
-        addSynonymButton.isHidden = true
-      }
+      addSynonymButton.isHidden = true
     }
 
     // This makes sure taps are still processed and not ignored, even when the closing animation
