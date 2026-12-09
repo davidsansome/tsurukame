@@ -84,6 +84,7 @@ class MainWaniKaniTabViewController: UITableViewController {
     let recentLessonCount = services.localCachingClient.recentLessonCount
     let leechCount = services.localCachingClient.leechCount
     let upcomingReviews = services.localCachingClient.upcomingReviews
+    let reviewComposition = services.localCachingClient.availableSubjects.reviewComposition
     let currentLevelAssignments = services.localCachingClient.getAssignmentsAtUsersCurrentLevel()
 
     let model = MutableTableModel(tableView: tableView)
@@ -109,8 +110,7 @@ class MainWaniKaniTabViewController: UITableViewController {
       model.add(hero)
 
       model.add(section: "Upcoming reviews")
-      model.add(UpcomingReviewsChartItem(upcomingReviews: upcomingReviews,
-                                         currentReviewCount: reviews,
+      model.add(UpcomingReviewsChartItem(reviewComposition: reviewComposition,
                                          date: now) { [unowned self] in self.showTableForecast()
         })
       model
