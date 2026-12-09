@@ -55,6 +55,33 @@ private func subjectMatchesQueryExactly(subject: TKMSubject, query: String,
 
 private let kMaxResults = 50
 
+// On iOS 26, assigning a UISearchBar directly to navigationItem.titleView causes UINavigationBar
+// to host it in an augmented title view at 64pt height, stretching the bar while leaving the
+// rightBarButtonItem platter positioned for a 54pt bar (5pt higher than the search field).
+// Wrapping UISearchBar in a plain container view keeps the navigation bar at its standard height
+// and vertically centers the search bar with the close/cancel button.
+private final class SearchBarTitleView: UIView {
+  init(searchBar: UISearchBar) {
+    super.init(frame: .zero)
+    searchBar.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(searchBar)
+    NSLayoutConstraint.activate([
+      searchBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+      searchBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+      searchBar.centerYAnchor.constraint(equalTo: centerYAnchor),
+    ])
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var intrinsicContentSize: CGSize {
+    CGSize(width: UIView.layoutFittingExpandedSize.width, height: 44)
+  }
+}
+
 class SearchResultViewController: UITableViewController, UISearchBarDelegate,
   SubjectDelegate {
   private var services: TKMServices!
@@ -82,8 +109,9 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
     // it doesn't run a presentation animation that would slide it out of the navigation bar, and so
     // we get a working cancel button on iPad.
     searchBar.delegate = self
-    searchBar.barTintColor = TKMStyle.Color.background
+    searchBar.searchBarStyle = .minimal
     searchBar.autocapitalizationType = .none
+    searchBar.accessibilityIdentifier = "search.searchBar"
 
     let originalSearchBarTintColor = searchBar.tintColor
     searchBar.tintColor = TKMStyle.Color.accent
@@ -101,9 +129,11 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
       }
     }
 
-    navigationItem.titleView = searchBar
-    navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self,
-                                                        action: #selector(cancelTapped))
+    navigationItem.titleView = SearchBarTitleView(searchBar: searchBar)
+    let cancelButton = UIBarButtonItem(barButtonSystemItem: .cancel, target: self,
+                                       action: #selector(cancelTapped))
+    cancelButton.accessibilityIdentifier = "search.cancelButton"
+    navigationItem.rightBarButtonItem = cancelButton
 
     // Add a little extra space at the top so the first result doesn't overlap the search bar that's
     // hosted in the navigation bar. The content still scrolls underneath the bar.
