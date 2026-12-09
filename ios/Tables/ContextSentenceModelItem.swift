@@ -83,11 +83,13 @@ private class ContextSentenceModelCell: AttributedModelCell {
   override func layoutSubviews() {
     super.layoutSubviews()
 
+    guard let contextSentenceItem = $contextSentenceItem, let window = window else { return }
+
     let rect = contentView.bounds
     let size = rect.size
 
     // Render just the english text into an image.
-    let englishCtx = CGContext.screenBitmap(size: size, screen: window!.screen)
+    let englishCtx = CGContext.screenBitmap(size: size, screen: window.screen)
     englishCtx.with {
       // Fill the image with a solid color so you can't see the underlying textView through it.
       TKMStyle.Color.cellBackground.setFill()
@@ -108,7 +110,7 @@ private class ContextSentenceModelCell: AttributedModelCell {
       kernelSize += 1
     }
 
-    let blurredCtx = CGContext.screenBitmap(size: size, screen: window!.screen)
+    let blurredCtx = CGContext.screenBitmap(size: size, screen: window.screen)
     englishCtx.blur(to: blurredCtx, kernelSize: kernelSize)
 
     // Render the Japanese text on top of the result.

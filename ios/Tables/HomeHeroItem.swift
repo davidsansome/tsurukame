@@ -83,11 +83,11 @@ class HomeHeroCell: TableModelCell {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
     selectionStyle = .none
 
-    reviewsCard.addAction(UIAction { [weak self] _ in self?.item.startReviews?() },
+    reviewsCard.addAction(UIAction { [weak self] _ in self?.$item?.startReviews?() },
                           for: .touchUpInside)
-    lessonsCard.startButton.addAction(UIAction { [weak self] _ in self?.item.startLessons?() },
+    lessonsCard.startButton.addAction(UIAction { [weak self] _ in self?.$item?.startLessons?() },
                                       for: .touchUpInside)
-    lessonsCard.pickButton.addAction(UIAction { [weak self] _ in self?.item.showLessonPicker?() },
+    lessonsCard.pickButton.addAction(UIAction { [weak self] _ in self?.$item?.showLessonPicker?() },
                                      for: .touchUpInside)
 
     let stack = UIStackView(arrangedSubviews: [reviewsCard, caughtUpRow, lessonsCard])

@@ -50,7 +50,7 @@ class ArtworkModelCell: TableModelCell {
     super.layoutSubviews()
 
     let currentSize = contentView.bounds.size
-    if currentSize != lastSize && currentSize.width > 0 {
+    if currentSize != lastSize && currentSize.width > 0, let item = $item {
       lastSize = currentSize
       updateHostingController(with: item.subjectID)
     }

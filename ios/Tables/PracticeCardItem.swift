@@ -83,7 +83,7 @@ class PracticeCardCell: TableModelCell {
       .font: UIFont.systemFont(ofSize: 16, weight: .bold),
     ]))
     startButton.configuration = config
-    startButton.addAction(UIAction { [weak self] _ in self?.item.start() }, for: .touchUpInside)
+    startButton.addAction(UIAction { [weak self] _ in self?.$item?.start() }, for: .touchUpInside)
 
     for view in [waves, glyphLabel, captionLabel, titleLabel, samplesStack, startButton] {
       view.translatesAutoresizingMaskIntoConstraints = false

@@ -140,7 +140,7 @@ class AttributedModelCell: TableModelCell {
   }
 
   func removeRightButton() {
-    item.rightButtonImage = nil
+    $item?.rightButtonImage = nil
 
     rightButton?.removeFromSuperview()
     rightButton = nil
@@ -148,6 +148,6 @@ class AttributedModelCell: TableModelCell {
   }
 
   @objc func didTapRightButton() {
-    item.rightButtonCallback?(self)
+    $item?.rightButtonCallback?(self)
   }
 }

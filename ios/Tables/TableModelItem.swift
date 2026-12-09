@@ -55,9 +55,29 @@ struct TypedModelItem<ItemType> {
     }
   }
 
+  static subscript<CellType: TableModelCell>(_enclosingInstance instance: CellType,
+                                             projected _: ReferenceWritableKeyPath<CellType,
+                                               ItemType?>,
+                                             storage _: ReferenceWritableKeyPath<CellType, Self>)
+    -> ItemType? {
+    get {
+      instance.baseItem as? ItemType
+    }
+    set {
+      fatalError()
+    }
+  }
+
   @available(*, unavailable,
              message: "This property wrapper can only be applied to classes")
   var wrappedValue: ItemType {
+    get { fatalError() }
+    set { fatalError() }
+  }
+
+  @available(*, unavailable,
+             message: "This property wrapper can only be applied to classes")
+  var projectedValue: ItemType? {
     get { fatalError() }
     set { fatalError() }
   }

@@ -96,7 +96,7 @@ class EditableTextModelCell: AttributedModelCell, UITextViewDelegate {
   }
 
   override func didTapRightButton() {
-    let item = self.item as! EditableTextModelItem
+    guard let item = $editableItem else { return }
 
     if let rightButtonCallback = item.rightButtonCallback {
       rightButtonCallback(self)
@@ -127,7 +127,7 @@ class EditableTextModelCell: AttributedModelCell, UITextViewDelegate {
       self?.tableView?.endUpdates()
     }
 
-    let item = self.item as! EditableTextModelItem
+    guard let item = $editableItem else { return }
     item.text = textView.attributedText
     item.textChangedCallback?(textView.text)
   }
