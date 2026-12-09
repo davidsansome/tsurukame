@@ -13,20 +13,19 @@
 // limitations under the License.
 
 import Foundation
+import WaniKaniAPI
 
 // Number of hourly bars shown, including the "now" bar.
 private let kHours = 24
 
 class UpcomingReviewsChartItem: TableModelItem {
-  let upcomingReviews: [Int]
-  let currentReviewCount: Int
+  let reviewComposition: [ReviewComposition]
   let date: Date
   let tapHandler: () -> Void
 
-  init(upcomingReviews: [Int], currentReviewCount: Int, date: Date,
+  init(reviewComposition: [ReviewComposition], date: Date,
        tapHandler: @escaping () -> Void) {
-    self.upcomingReviews = upcomingReviews
-    self.currentReviewCount = currentReviewCount
+    self.reviewComposition = reviewComposition
     self.date = date
     self.tapHandler = tapHandler
   }
@@ -37,13 +36,22 @@ class UpcomingReviewsChartItem: TableModelItem {
 
   var rowHeight: CGFloat? { 150 }
 
-  // Reviews in each hour: the ones available now, then the next 23 hours.
-  var hourlyCounts: [Int] {
-    [currentReviewCount] + upcomingReviews.prefix(kHours - 1)
+  // Reviews in each hour: the ones available now, then the next 23 hours, padded with empty
+  // hours to kHours if reviewComposition is shorter.
+  var hourlyCompositions: [ReviewComposition] {
+    let slice = Array(reviewComposition.prefix(kHours))
+    if slice.count < kHours {
+      return slice + Array(repeating: ReviewComposition(), count: kHours - slice.count)
+    }
+    return slice
+  }
+
+  var currentReviewCount: Int {
+    reviewComposition.first?.availableReviews ?? 0
   }
 
   var upcomingTotal: Int {
-    upcomingReviews.prefix(kHours - 1).reduce(0, +)
+    reviewComposition.dropFirst().prefix(kHours - 1).reduce(0) { $0 + $1.availableReviews }
   }
 }
 
@@ -88,7 +96,7 @@ class UpcomingReviewsChartCell: TableModelCell {
     let total = item.upcomingTotal
     summaryLabel.text = total == 0 ? "Nothing more in the next 24 hours" :
       "+\(total) in the next 24 hours"
-    bars.counts = item.hourlyCounts
+    bars.compositions = item.hourlyCompositions
     bars.startDate = item.date
     accessibilityLabel = "Upcoming reviews: \(item.currentReviewCount) now, " +
       "\(total) more in the next 24 hours, \(item.currentReviewCount + total) in total"
@@ -100,9 +108,13 @@ class UpcomingReviewsChartCell: TableModelCell {
   }
 }
 
-// Hourly bars with the current hour in the accent colour and time labels every six hours.
+// Hourly stacked SRS bars with time labels every six hours and a cumulative total line.
 private class UpcomingReviewsBarsView: UIView {
-  var counts = [Int]() {
+  private static let categories: [SRSStageCategory] = [
+    .apprentice, .guru, .master, .enlightened,
+  ]
+
+  var compositions = [ReviewComposition]() {
     didSet { setNeedsDisplay() }
   }
 
@@ -134,8 +146,9 @@ private class UpcomingReviewsBarsView: UIView {
   }
 
   override func draw(_: CGRect) {
-    guard let context = UIGraphicsGetCurrentContext(), !counts.isEmpty else { return }
+    guard let context = UIGraphicsGetCurrentContext(), !compositions.isEmpty else { return }
 
+    let counts = compositions.map(\.availableReviews)
     let labelHeight: CGFloat = 16
     let chartHeight = bounds.height - labelHeight - 6
     let gap: CGFloat = 4
@@ -146,18 +159,15 @@ private class UpcomingReviewsBarsView: UIView {
     context.setFillColor(TKMStyle.Color.grey80.resolvedColor(with: traitCollection).cgColor)
     context.fill(CGRect(x: 0, y: chartHeight, width: bounds.width, height: 1))
 
-    for (i, count) in counts.enumerated() {
+    for (i, composition) in compositions.enumerated() {
+      let count = composition.availableReviews
       let height = count == 0 ? 2 : max(4, chartHeight * CGFloat(count) / CGFloat(maxCount))
       let rect = CGRect(x: CGFloat(i) * (barWidth + gap), y: chartHeight - height,
                         width: barWidth, height: height)
-      let color: UIColor = i == 0 ? TKMStyle.Color.accent :
-        (count == 0 ? TKMStyle.Color.grey80 : barColor)
-      context.setFillColor(color.resolvedColor(with: traitCollection).cgColor)
-      UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
-                   cornerRadii: CGSize(width: 3, height: 3)).fill()
+      drawBar(in: rect, composition: composition, context: context)
     }
 
-    drawTotalLine(chartHeight: chartHeight, barWidth: barWidth, gap: gap)
+    drawTotalLine(counts: counts, chartHeight: chartHeight, barWidth: barWidth, gap: gap)
 
     // Labels: "Now N" under the first bar, then the hour every six hours.
     let labelY = chartHeight + 6
@@ -178,10 +188,55 @@ private class UpcomingReviewsBarsView: UIView {
     }
   }
 
+  private func drawBar(in rect: CGRect, composition: ReviewComposition, context: CGContext) {
+    let clipPath = UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
+                                cornerRadii: CGSize(width: 3, height: 3))
+    guard composition.availableReviews > 0 else {
+      context.setFillColor(TKMStyle.Color.grey80.resolvedColor(with: traitCollection).cgColor)
+      clipPath.fill()
+      return
+    }
+
+    let nonZero = Self.categories.compactMap { category -> (SRSStageCategory, Int)? in
+      let count = composition.countByCategory[category] ?? 0
+      return count > 0 ? (category, count) : nil
+    }
+    let total = nonZero.reduce(0) { $0 + $1.1 }
+    guard total > 0 else {
+      context.setFillColor(barColor.resolvedColor(with: traitCollection).cgColor)
+      clipPath.fill()
+      return
+    }
+
+    context.saveGState()
+    context.addPath(clipPath.cgPath)
+    context.clip()
+
+    let segmentGap: CGFloat = rect.height >= CGFloat(nonZero.count) * 4 ? 1 : 0
+    let totalGap = segmentGap * CGFloat(max(nonZero.count - 1, 0))
+    let usableHeight = max(rect.height - totalGap, 0)
+    var bottomY = rect.maxY
+
+    for (index, (category, count)) in nonZero.enumerated() {
+      let isLast = index == nonZero.count - 1
+      let segmentHeight = isLast
+        ? max(bottomY - rect.minY, 0)
+        : usableHeight * CGFloat(count) / CGFloat(total)
+      let y = bottomY - segmentHeight
+      let color = TKMStyle.fillColor(forSRSStageCategory: category)
+        .resolvedColor(with: traitCollection)
+      context.setFillColor(color.cgColor)
+      context.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: segmentHeight))
+      bottomY = y - segmentGap
+    }
+
+    context.restoreGState()
+  }
+
   // A line showing how many reviews will be waiting at each hour if none are done, with the
   // total written above each point where it goes up. It has its own scale, separate from the
   // bars, with room at the top for the labels.
-  private func drawTotalLine(chartHeight: CGFloat, barWidth: CGFloat, gap: CGFloat) {
+  private func drawTotalLine(counts: [Int], chartHeight: CGFloat, barWidth: CGFloat, gap: CGFloat) {
     var totals = [Int]()
     for count in counts {
       totals.append((totals.last ?? 0) + count)
@@ -196,6 +251,7 @@ private class UpcomingReviewsBarsView: UIView {
               y: chartHeight - (chartHeight - labelRoom) * CGFloat(total) / CGFloat(maxTotal))
     }
     let color = TKMStyle.Color.accent.resolvedColor(with: traitCollection)
+    let backgroundColor = TKMStyle.Color.cellBackground.resolvedColor(with: traitCollection)
 
     // Label each point where the total goes up, skipping any that would overlap the previous
     // label. The first point is already labelled "Now N" under the axis.
@@ -217,7 +273,7 @@ private class UpcomingReviewsBarsView: UIView {
     // without cutting gaps in the line.
     let haloAttributes: [NSAttributedString.Key: Any] = [
       .font: labelFont,
-      .strokeColor: TKMStyle.Color.cellBackground.resolvedColor(with: traitCollection),
+      .strokeColor: backgroundColor,
       // A percentage of the font size, so about 5pt wide.
       .strokeWidth: 50,
     ]
@@ -225,16 +281,28 @@ private class UpcomingReviewsBarsView: UIView {
       label.text.draw(at: label.origin, withAttributes: haloAttributes)
     }
 
-    color.setStroke()
-    color.setFill()
     let line = UIBezierPath()
-    line.lineWidth = 2
     line.lineJoinStyle = .round
     line.lineCapStyle = .round
     line.move(to: points[0])
     for point in points.dropFirst() {
       line.addLine(to: point)
     }
+
+    // Outline the line and dots in the card's colour so the line stays distinct over the
+    // SRS-coloured bars.
+    backgroundColor.setStroke()
+    backgroundColor.setFill()
+    line.lineWidth = 4
+    line.stroke()
+    for point in points {
+      UIBezierPath(arcCenter: point, radius: dotRadius + 1, startAngle: 0, endAngle: .pi * 2,
+                   clockwise: true).fill()
+    }
+
+    color.setStroke()
+    color.setFill()
+    line.lineWidth = 2
     line.stroke()
     for point in points {
       UIBezierPath(arcCenter: point, radius: dotRadius, startAngle: 0, endAngle: .pi * 2,
