@@ -169,6 +169,7 @@ private class AnimationContext {
 @objc
 protocol ReviewViewControllerDelegate: AnyObject {
   func allowsCheats(forReviewItem item: ReviewItem) -> Bool
+  @objc optional func allowsAddingSynonyms(forReviewItem item: ReviewItem) -> Bool
   func allowsCustomFonts() -> Bool
   func showsSuccessRate() -> Bool
   func finishedAllReviewItems(_ reviewViewController: ReviewViewController)
@@ -1113,13 +1114,15 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private func animateSubjectDetailsView(shown: Bool,
                                          setupContextFunc: ((AnimationContext) -> Void)?,
                                          updateFirstResponder: Bool) {
-    let cheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsCheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsAddingSynonyms = delegate
+      .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
+    let cheats = allowsCheats || allowsAddingSynonyms
 
     if shown {
       subjectDetailsView.isHidden = false
-      if cheats, !isAnkiModeActiveForCurrentTask {
-        // Display the “Add Synonym” button if it is a review or if it is a lesson on meaning
-        if !(delegate is LessonsViewController) || session.activeTaskType == .meaning {
+      if !isAnkiModeActiveForCurrentTask {
+        if allowsCheats || (allowsAddingSynonyms && session.activeTaskType == .meaning) {
           addSynonymButton.isHidden = false
         }
       }
@@ -1645,10 +1648,12 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // MARK: - Ignoring incorrect answers
 
   @IBAction func addSynonymButtonPressed(_: Any) {
+    let allowsCheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsAddingSynonyms = delegate
+      .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
     var actions: [BottomSheetAction] = []
 
-    // These options are available in reviews only, just as they have been up to now
-    if !(delegate is LessonsViewController) {
+    if allowsCheats {
       actions.append(BottomSheetAction(title: "My answer was correct") { [weak self] in
         self?.markCorrect()
       })
@@ -1670,8 +1675,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       }
     }
 
-    // Add synonym option is available in both reviews and lessons
-    if session.activeTaskType == .meaning {
+    if allowsAddingSynonyms, session.activeTaskType == .meaning {
       actions.append(BottomSheetAction(title: "Add synonym") { [weak self] in
         self?.addSynonym()
       })

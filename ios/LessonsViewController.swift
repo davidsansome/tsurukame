@@ -173,6 +173,10 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
   // MARK: - ReviewViewControllerDelegate
 
   func allowsCheats(forReviewItem _: ReviewItem) -> Bool {
+    false
+  }
+
+  func allowsAddingSynonyms(forReviewItem _: ReviewItem) -> Bool {
     Settings.enableCheats
   }
 
