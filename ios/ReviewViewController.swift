@@ -1682,9 +1682,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       })
     }
 
-    let dialogTitle = isAnkiModeActiveForCurrentTask ? nil : "Ignore incorrect answer?"
-    let dialogMessage = isAnkiModeActiveForCurrentTask ? nil :
-      "Don't cheat!  Only use this if you promise you knew the correct answer."
+    let showCheatWarning = allowsCheats && !isAnkiModeActiveForCurrentTask
+    let dialogTitle = showCheatWarning ? "Ignore incorrect answer?" : nil
+    let dialogMessage = showCheatWarning ?
+      "Don't cheat!  Only use this if you promise you knew the correct answer." : nil
 
     // Use custom bottom sheet on iPhone, standard action sheet on iPad
     if traitCollection.userInterfaceIdiom == .pad {
