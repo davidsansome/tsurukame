@@ -18,11 +18,19 @@ import Foundation
 private let kHideShowAnimation: UITableView.RowAnimation = .fade
 
 class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
+  struct HeaderInfoButton {
+    var accessibilityLabel: String = "More info"
+    var accessibilityIdentifier: String?
+    var action: () -> Void
+  }
+
   struct Section {
     var hidden: Bool = false
     var headerTitle: String?
     // Shown on the right of the header, like a count.
     var headerDetail: String?
+    // Optional info button on the right of the header.
+    var headerInfoButton: HeaderInfoButton?
     var footerTitle: String?
     var items = [any TableModelItem]()
     var hiddenItems = NSMutableIndexSet()
@@ -217,7 +225,14 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
   }
 
   func tableView(_: UITableView, titleForHeaderInSection section: Int) -> String? {
-    sections[viewSectionToModelSection(section)].headerTitle
+    let modelSection = sections[viewSectionToModelSection(section)]
+    // InfoSectionHeaderView renders its own UIListContentView instead of using
+    // header.contentConfiguration; returning a title here would cause UIKit to also populate the
+    // legacy textLabel behind it.
+    if modelSection.headerInfoButton != nil {
+      return nil
+    }
+    return modelSection.headerTitle
   }
 
   func tableView(_: UITableView, titleForFooterInSection section: Int) -> String? {
@@ -269,9 +284,6 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
     guard let title = modelSection.headerTitle, !title.isEmpty else {
       return nil
     }
-    let reuseId = "TKMSectionHeader"
-    let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: reuseId) ??
-      UITableViewHeaderFooterView(reuseIdentifier: reuseId)
     var attributes: [NSAttributedString.Key: Any] = [
       .font: UIFont.systemFont(ofSize: 12, weight: .bold),
       .foregroundColor: TKMStyle.Color.grey33,
@@ -286,6 +298,18 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
                                                           attributes: attributes)
       config.prefersSideBySideTextAndSecondaryText = true
     }
+
+    if let infoButton = modelSection.headerInfoButton {
+      let reuseId = "TKMSectionHeaderWithInfo"
+      let header = (tableView.dequeueReusableHeaderFooterView(withIdentifier: reuseId)
+        as? InfoSectionHeaderView) ?? InfoSectionHeaderView(reuseIdentifier: reuseId)
+      header.configure(contentConfiguration: config, infoButton: infoButton)
+      return header
+    }
+
+    let reuseId = "TKMSectionHeader"
+    let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: reuseId) ??
+      UITableViewHeaderFooterView(reuseIdentifier: reuseId)
     header.contentConfiguration = config
     return header
   }
@@ -393,5 +417,65 @@ class MutableTableModel: TableModel {
 
   func reloadTable() {
     tableView.reloadData()
+  }
+}
+
+private class InfoSectionHeaderView: UITableViewHeaderFooterView {
+  private let listContentView: UIListContentView
+  private let infoButton = BiggerTapAreaButton(type: .system)
+  private var centerYConstraint: NSLayoutConstraint?
+  private var action: (() -> Void)?
+
+  override init(reuseIdentifier: String?) {
+    var initialConfig = UIListContentConfiguration.groupedHeader()
+    initialConfig.text = " "
+    listContentView = UIListContentView(configuration: initialConfig)
+    super.init(reuseIdentifier: reuseIdentifier)
+
+    listContentView.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(listContentView)
+
+    let symbolConfig = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+    infoButton.setImage(UIImage(systemName: "info.circle", withConfiguration: symbolConfig),
+                        for: .normal)
+    infoButton.tintColor = TKMStyle.Color.grey33
+    infoButton.translatesAutoresizingMaskIntoConstraints = false
+    infoButton.setContentHuggingPriority(.required, for: .horizontal)
+    infoButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+    infoButton.addAction(UIAction { [weak self] _ in
+      self?.action?()
+    }, for: .touchUpInside)
+    contentView.addSubview(infoButton)
+
+    NSLayoutConstraint.activate([
+      listContentView.topAnchor.constraint(equalTo: contentView.topAnchor),
+      listContentView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+      listContentView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+      infoButton.leadingAnchor.constraint(equalTo: listContentView.trailingAnchor, constant: 8),
+      infoButton.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+    ])
+    updateCenterYConstraint()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func configure(contentConfiguration: UIListContentConfiguration,
+                 infoButton info: TableModel.HeaderInfoButton) {
+    listContentView.configuration = contentConfiguration
+    infoButton.accessibilityLabel = info.accessibilityLabel
+    infoButton.accessibilityIdentifier = info.accessibilityIdentifier
+    action = info.action
+    updateCenterYConstraint()
+  }
+
+  private func updateCenterYConstraint() {
+    centerYConstraint?.isActive = false
+    let targetAnchor = listContentView.textLayoutGuide?.centerYAnchor ?? contentView.centerYAnchor
+    let constraint = infoButton.centerYAnchor.constraint(equalTo: targetAnchor)
+    constraint.isActive = true
+    centerYConstraint = constraint
   }
 }
