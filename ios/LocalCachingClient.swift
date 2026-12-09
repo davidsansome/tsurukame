@@ -756,9 +756,9 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     var ret = [TKMSubject]()
     for cursor in db.query("SELECT s.pb " +
       "FROM subject_progress AS p " +
-      "LEFT JOIN subjects AS s " +
+      "JOIN subjects AS s " +
       "ON p.id = s.id " +
-      "WHERE srs_stage >= 5 AND subject_type = \(TKMSubject.TypeEnum.kanji.rawValue)") {
+      "WHERE p.srs_stage >= 5 AND p.subject_type = \(TKMSubject.TypeEnum.kanji.rawValue)") {
       if let pb: TKMSubject = cursor.proto(forColumnIndex: 0) {
         ret.append(pb)
       }

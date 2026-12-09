@@ -76,13 +76,6 @@ class LessonSettingsViewController: SettingsTableViewController, TKMViewControll
         [unowned self] in
         self.allowExcludeVocabChanged($0)
       })
-    model.add(SwitchModelItem(style: .subtitle,
-                              title: "Allow filtering vocabulary items with irregular readings",
-                              subtitle: "Allow excluding vocabulary items from Lesson picker. When filter is enabled only vocabulary where all kanji use their learned primary readings (SRS Guru+) will appear. Vocabulary with only kana is always shown.",
-                              on: Settings.filterVocabularyWithKnownReadings) {
-        [unowned self] in
-        self.filterVocabularyWithKnownReadings($0)
-      })
 
     self.model = model
     styleRows(model)
@@ -120,10 +113,6 @@ class LessonSettingsViewController: SettingsTableViewController, TKMViewControll
 
   private func allowExcludeVocabChanged(_ switchView: UISwitch) {
     Settings.allowExcludeItems = switchView.isOn
-  }
-
-  private func filterVocabularyWithKnownReadings(_ switchView: UISwitch) {
-    Settings.filterVocabularyWithKnownReadings = switchView.isOn
   }
 
   // MARK: - Tap handlers
