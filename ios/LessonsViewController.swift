@@ -176,6 +176,10 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     false
   }
 
+  func allowsAddingSynonyms(forReviewItem _: ReviewItem) -> Bool {
+    Settings.enableCheats
+  }
+
   func finishedAllReviewItems(_ reviewViewController: ReviewViewController) {
     reviewViewController.navigationController?.popToRootViewController(animated: true)
   }

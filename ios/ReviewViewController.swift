@@ -114,13 +114,11 @@ private func getDots(stage: SRSStage) -> NSAttributedString? {
 }
 
 private class AnimationContext {
-  let cheats: Bool
   let subjectDetailsViewShown: Bool
 
   private var fadingLabels = [(UILabel, UILabel)]()
 
-  init(cheats: Bool, subjectDetailsViewShown: Bool) {
-    self.cheats = cheats
+  init(subjectDetailsViewShown: Bool) {
     self.subjectDetailsViewShown = subjectDetailsViewShown
   }
 
@@ -169,6 +167,7 @@ private class AnimationContext {
 @objc
 protocol ReviewViewControllerDelegate: AnyObject {
   func allowsCheats(forReviewItem item: ReviewItem) -> Bool
+  @objc optional func allowsAddingSynonyms(forReviewItem item: ReviewItem) -> Bool
   func allowsCustomFonts() -> Bool
   func showsSuccessRate() -> Bool
   func finishedAllReviewItems(_ reviewViewController: ReviewViewController)
@@ -1113,11 +1112,17 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private func animateSubjectDetailsView(shown: Bool,
                                          setupContextFunc: ((AnimationContext) -> Void)?,
                                          updateFirstResponder: Bool) {
-    let cheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsCheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsAddingSynonyms = delegate
+      .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
+    let canAddSynonym = allowsAddingSynonyms && session.activeTaskType == .meaning &&
+      !(answerField.text ?? "").isEmpty
+    let showAddSynonymButton = shown && !isAnkiModeActiveForCurrentTask &&
+      (allowsCheats || canAddSynonym)
 
     if shown {
       subjectDetailsView.isHidden = false
-      if cheats, !isAnkiModeActiveForCurrentTask {
+      if showAddSynonymButton {
         addSynonymButton.isHidden = false
       }
       if isAnkiModeActiveForCurrentTask, Settings.allowSkippingReviews {
@@ -1145,7 +1150,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     // We have to do the UIView animation this way (rather than using the block syntax) so we can
     // set
     // UIViewAnimationCurve.  Create a context to pass to the stop selector.
-    let context = AnimationContext(cheats: cheats, subjectDetailsViewShown: shown)
+    let context = AnimationContext(subjectDetailsViewShown: shown)
     if let setupContextFunc = setupContextFunc {
       setupContextFunc(context)
     }
@@ -1201,8 +1206,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Fade the controls.
     subjectDetailsView.alpha = shown ? 1.0 : 0.0
-    if cheats {
-      addSynonymButton.alpha = shown ? 1.0 : 0.0
+    if showAddSynonymButton {
+      addSynonymButton.alpha = 1.0
+    } else if !shown {
+      addSynonymButton.alpha = 0.0
     }
     revealAnswerButton.alpha = 0.0
     previousSubjectLabel?.alpha = shown ? 0.0 : 1.0
@@ -1231,9 +1238,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       previousSubjectButton.isHidden = true
     } else {
       subjectDetailsView.isHidden = true
-      if ctx.cheats {
-        addSynonymButton.isHidden = true
-      }
+      addSynonymButton.isHidden = true
     }
 
     // This makes sure taps are still processed and not ignored, even when the closing animation
@@ -1642,37 +1647,44 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // MARK: - Ignoring incorrect answers
 
   @IBAction func addSynonymButtonPressed(_: Any) {
+    let allowsCheats = delegate.allowsCheats(forReviewItem: session.activeTask)
+    let allowsAddingSynonyms = delegate
+      .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
     var actions: [BottomSheetAction] = []
 
-    actions.append(BottomSheetAction(title: "My answer was correct") { [weak self] in
-      self?.markCorrect()
-    })
-
-    if isAnkiModeActiveForCurrentTask {
-      actions.append(BottomSheetAction(title: "My answer was incorrect") { [weak self] in
-        self?.markIncorrect()
+    if allowsCheats || isAnkiModeActiveForCurrentTask {
+      actions.append(BottomSheetAction(title: "My answer was correct") { [weak self] in
+        self?.markCorrect()
       })
+
+      if isAnkiModeActiveForCurrentTask {
+        actions.append(BottomSheetAction(title: "My answer was incorrect") { [weak self] in
+          self?.markIncorrect()
+        })
+      }
+
+      actions.append(BottomSheetAction(title: "Ask again later") { [weak self] in
+        self?.askAgain()
+      })
+
+      if session.activeSubject.subjectType == .vocabulary && Settings.allowExcludeItems {
+        actions.append(BottomSheetAction(title: "Exclude this item") { [weak self] in
+          self?.exclude()
+        })
+      }
     }
 
-    actions.append(BottomSheetAction(title: "Ask again later") { [weak self] in
-      self?.askAgain()
-    })
-
-    if session.activeSubject.subjectType == .vocabulary && Settings.allowExcludeItems {
-      actions.append(BottomSheetAction(title: "Exclude this item") { [weak self] in
-        self?.exclude()
-      })
-    }
-
-    if session.activeTaskType == .meaning {
+    if allowsAddingSynonyms, session.activeTaskType == .meaning,
+       !isAnkiModeActiveForCurrentTask, !(answerField.text ?? "").isEmpty {
       actions.append(BottomSheetAction(title: "Add synonym") { [weak self] in
         self?.addSynonym()
       })
     }
 
-    let dialogTitle = isAnkiModeActiveForCurrentTask ? nil : "Ignore incorrect answer?"
-    let dialogMessage = isAnkiModeActiveForCurrentTask ? nil :
-      "Don't cheat!  Only use this if you promise you knew the correct answer."
+    let showCheatWarning = allowsCheats && !isAnkiModeActiveForCurrentTask
+    let dialogTitle = showCheatWarning ? "Ignore incorrect answer?" : nil
+    let dialogMessage = showCheatWarning ?
+      "Don't cheat!  Only use this if you promise you knew the correct answer." : nil
 
     // Use custom bottom sheet on iPhone, standard action sheet on iPad
     if traitCollection.userInterfaceIdiom == .pad {
