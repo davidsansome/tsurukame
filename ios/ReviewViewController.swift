@@ -1653,7 +1653,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       .allowsAddingSynonyms?(forReviewItem: session.activeTask) ?? allowsCheats
     var actions: [BottomSheetAction] = []
 
-    if allowsCheats {
+    if allowsCheats || isAnkiModeActiveForCurrentTask {
       actions.append(BottomSheetAction(title: "My answer was correct") { [weak self] in
         self?.markCorrect()
       })
@@ -1675,7 +1675,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       }
     }
 
-    if allowsAddingSynonyms, session.activeTaskType == .meaning {
+    if allowsAddingSynonyms, session.activeTaskType == .meaning,
+       !isAnkiModeActiveForCurrentTask, !(answerField.text ?? "").isEmpty {
       actions.append(BottomSheetAction(title: "Add synonym") { [weak self] in
         self?.addSynonym()
       })
