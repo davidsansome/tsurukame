@@ -85,6 +85,28 @@ typealias SettingEnum = CaseIterable & Codable & CustomStringConvertible & RawRe
   }
 }
 
+@objc enum SRSColorPalette: UInt, SettingEnum {
+  case waniKani = 1
+  case progression = 2
+  case colorblindSafe = 3
+  case ocean = 4
+  case monochrome = 5
+
+  var description: String {
+    switch self {
+    case .waniKani: return "WaniKani"
+    case .progression: return "Progression"
+    case .colorblindSafe: return "Colorblind-Safe"
+    case .ocean: return "Ocean"
+    case .monochrome: return "Monochrome"
+    }
+  }
+}
+
+extension Notification.Name {
+  static let srsColorPaletteChanged = Notification.Name("srsColorPaletteChanged")
+}
+
 private func setArchiveData<T: Codable>(_ object: T, key: String) {
   var data: Data!
   if #available(iOS 11.0, *) {
@@ -194,6 +216,8 @@ protocol SettingProtocol {
 
   @EnumSetting(InterfaceStyle.system,
                #keyPath(interfaceStyle)) static var interfaceStyle: InterfaceStyle
+  @EnumSetting(SRSColorPalette.waniKani,
+               #keyPath(srsColorPalette)) static var srsColorPalette: SRSColorPalette
 
   @Setting(false, #keyPath(notificationsAllReviews)) static var notificationsAllReviews: Bool
   @Setting(true, #keyPath(notificationsBadging)) static var notificationsBadging: Bool

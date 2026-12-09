@@ -82,12 +82,13 @@ class SRSBreakdownCell: TableModelCell {
     let total = item.counts.values.reduce(0, +)
     guard total > 0 else { return }
 
+    let palette = Settings.srsColorPalette
     var segments = [UIView]()
     for category in SRSStageCategory.apprentice ... SRSStageCategory.burned {
       let count = item.counts[category] ?? 0
       if count == 0 { continue }
       let segment = UIView()
-      segment.backgroundColor = TKMStyle.color(forSRSStageCategory: category)
+      segment.backgroundColor = TKMStyle.color(forSRSStageCategory: category, palette: palette)
       segment.translatesAutoresizingMaskIntoConstraints = false
       stack.addArrangedSubview(segment)
       segment.widthAnchor.constraint(greaterThanOrEqualToConstant: 6).isActive = true

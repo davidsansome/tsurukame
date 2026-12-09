@@ -63,50 +63,51 @@ private func copyLabel(_ original: UILabel) -> UILabel {
   return copy
 }
 
-private let kDotColorApprentice = TKMStyle.color(forSRSStageCategory: .apprentice)
-private let kDotColorGuru = TKMStyle.color(forSRSStageCategory: .guru)
-private let kDotColorMaster = TKMStyle.color(forSRSStageCategory: .master)
-private let kDotColorEnlightened = TKMStyle.color(forSRSStageCategory: .enlightened)
-private let kDotColorBurned = TKMStyle.color(forSRSStageCategory: .burned)
-
 private func getDots(stage: SRSStage) -> NSAttributedString? {
+  let palette = Settings.srsColorPalette
+  let apprenticeColor = TKMStyle.color(forSRSStageCategory: .apprentice, palette: palette)
+  let guruColor = TKMStyle.color(forSRSStageCategory: .guru, palette: palette)
+  let masterColor = TKMStyle.color(forSRSStageCategory: .master, palette: palette)
+  let enlightenedColor = TKMStyle.color(forSRSStageCategory: .enlightened, palette: palette)
+  let burnedColor = TKMStyle.color(forSRSStageCategory: .burned, palette: palette)
+
   var string: NSMutableAttributedString?
   switch stage {
   case .apprentice1:
     string = NSMutableAttributedString(string: "•◦◦◦",
-                                       attributes: [.foregroundColor: kDotColorApprentice])
+                                       attributes: [.foregroundColor: apprenticeColor])
   case .apprentice2:
     string = NSMutableAttributedString(string: "••◦◦",
-                                       attributes: [.foregroundColor: kDotColorApprentice])
+                                       attributes: [.foregroundColor: apprenticeColor])
   case .apprentice3:
     string = NSMutableAttributedString(string: "•••◦",
-                                       attributes: [.foregroundColor: kDotColorApprentice])
+                                       attributes: [.foregroundColor: apprenticeColor])
   case .apprentice4:
     string = NSMutableAttributedString(string: "••••◦",
-                                       attributes: [.foregroundColor: kDotColorApprentice])
+                                       attributes: [.foregroundColor: apprenticeColor])
     string?
-      .addAttribute(.foregroundColor, value: kDotColorGuru, range: NSRange(location: 4, length: 1))
+      .addAttribute(.foregroundColor, value: guruColor, range: NSRange(location: 4, length: 1))
   case .guru1:
-    string = NSMutableAttributedString(string: "•◦", attributes: [.foregroundColor: kDotColorGuru])
+    string = NSMutableAttributedString(string: "•◦", attributes: [.foregroundColor: guruColor])
   case .guru2:
-    string = NSMutableAttributedString(string: "••◦", attributes: [.foregroundColor: kDotColorGuru])
+    string = NSMutableAttributedString(string: "••◦", attributes: [.foregroundColor: guruColor])
     string?
-      .addAttribute(.foregroundColor, value: kDotColorMaster,
+      .addAttribute(.foregroundColor, value: masterColor,
                     range: NSRange(location: 2, length: 1))
   case .master:
     string = NSMutableAttributedString(string: "•◦",
-                                       attributes: [.foregroundColor: kDotColorMaster])
+                                       attributes: [.foregroundColor: masterColor])
     string?
-      .addAttribute(.foregroundColor, value: kDotColorEnlightened,
+      .addAttribute(.foregroundColor, value: enlightenedColor,
                     range: NSRange(location: 1, length: 1))
   case .enlightened:
     string = NSMutableAttributedString(string: "•◦",
-                                       attributes: [.foregroundColor: kDotColorEnlightened])
+                                       attributes: [.foregroundColor: enlightenedColor])
     string?
-      .addAttribute(.foregroundColor, value: kDotColorBurned,
+      .addAttribute(.foregroundColor, value: burnedColor,
                     range: NSRange(location: 1, length: 1))
   case .burned:
-    string = NSMutableAttributedString(string: "•", attributes: [.foregroundColor: kDotColorBurned])
+    string = NSMutableAttributedString(string: "•", attributes: [.foregroundColor: burnedColor])
   default:
     string = nil
   }

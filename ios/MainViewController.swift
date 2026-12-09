@@ -88,6 +88,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     nd.add(name: .lccRecentMistakesCountChanged) { [weak self] _ in self?.availableItemsChanged() }
     nd.add(name: .lccUserInfoChanged) { [weak self] _ in self?.userInfoChanged() }
     nd.add(name: .lccSRSCategoryCountsChanged) { [weak self] _ in self?.srsLevelCountsChanged() }
+    nd.add(name: .srsColorPaletteChanged) { [weak self] _ in self?.recreateTableModel() }
     nd.add(name: .lccUnauthorized) { [weak self] _ in self?.clientIsUnauthorized() }
     nd.add(name: .lccHibernating) { [weak self] _ in self?.clientIsHibernating() }
     nd

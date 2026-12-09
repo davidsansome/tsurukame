@@ -91,35 +91,147 @@ class TKMStyle: NSObject {
   static var readingGradient: [CGColor] { [readingColor1.cgColor, readingColor2.cgColor] }
   static var meaningGradient: [CGColor] { [meaningColor1.cgColor, meaningColor2.cgColor] }
 
-  class func color(forSRSStageCategory srsStageCategory: SRSStageCategory) -> UIColor {
-    switch srsStageCategory {
-    case .apprentice:
-      return AdaptiveColorHex(light: 0xB8346B, dark: 0xE0678F)
-    case .guru:
-      return AdaptiveColorHex(light: 0x74409F, dark: 0xB083D6)
-    case .master:
-      return AdaptiveColorHex(light: 0x2F55B5, dark: 0x7D98E0)
-    case .enlightened:
-      return AdaptiveColorHex(light: 0x2F7FB5, dark: 0x6FB3E0)
-    case .burned:
-      return AdaptiveColorHex(light: 0x3A3631, dark: 0xF2ECDF)
+  class func color(forSRSStageCategory srsStageCategory: SRSStageCategory,
+                   palette: SRSColorPalette = Settings.srsColorPalette) -> UIColor {
+    switch palette {
+    case .waniKani:
+      switch srsStageCategory {
+      case .apprentice:
+        return AdaptiveColorHex(light: 0xB8346B, dark: 0xE0678F)
+      case .guru:
+        return AdaptiveColorHex(light: 0x74409F, dark: 0xB083D6)
+      case .master:
+        return AdaptiveColorHex(light: 0x2F55B5, dark: 0x7D98E0)
+      case .enlightened:
+        return AdaptiveColorHex(light: 0x2F7FB5, dark: 0x6FB3E0)
+      case .burned:
+        return AdaptiveColorHex(light: 0x3A3631, dark: 0xF2ECDF)
+      }
+    case .progression:
+      switch srsStageCategory {
+      case .apprentice:
+        return AdaptiveColorHex(light: 0xC83E32, dark: 0xEC6F63)
+      case .guru:
+        return AdaptiveColorHex(light: 0xC75B12, dark: 0xF08C42)
+      case .master:
+        return AdaptiveColorHex(light: 0x9A7209, dark: 0xE5B83B)
+      case .enlightened:
+        return AdaptiveColorHex(light: 0x2A7D46, dark: 0x5CC47E)
+      case .burned:
+        return AdaptiveColorHex(light: 0x3A3631, dark: 0xF2ECDF)
+      }
+    case .colorblindSafe:
+      switch srsStageCategory {
+      case .apprentice:
+        return AdaptiveColorHex(light: 0xC44B1A, dark: 0xF07D4F)
+      case .guru:
+        return AdaptiveColorHex(light: 0xB07B00, dark: 0xEBB83D)
+      case .master:
+        return AdaptiveColorHex(light: 0x007C67, dark: 0x42C2A8)
+      case .enlightened:
+        return AdaptiveColorHex(light: 0x1B5E9C, dark: 0x66A8E8)
+      case .burned:
+        return AdaptiveColorHex(light: 0x3A3631, dark: 0xF2ECDF)
+      }
+    case .ocean:
+      switch srsStageCategory {
+      case .apprentice:
+        return AdaptiveColorHex(light: 0x1F8A70, dark: 0x4CC9A9)
+      case .guru:
+        return AdaptiveColorHex(light: 0x167B8C, dark: 0x4BBAD0)
+      case .master:
+        return AdaptiveColorHex(light: 0x2563A8, dark: 0x68A4EB)
+      case .enlightened:
+        return AdaptiveColorHex(light: 0x35459C, dark: 0x8494EB)
+      case .burned:
+        return AdaptiveColorHex(light: 0x3A3631, dark: 0xF2ECDF)
+      }
+    case .monochrome:
+      switch srsStageCategory {
+      case .apprentice:
+        return AdaptiveColorHex(light: 0x8E8475, dark: 0x8A8173)
+      case .guru:
+        return AdaptiveColorHex(light: 0x736A5D, dark: 0xA3998A)
+      case .master:
+        return AdaptiveColorHex(light: 0x575046, dark: 0xBFB6A6)
+      case .enlightened:
+        return AdaptiveColorHex(light: 0x3E3932, dark: 0xDAD2C3)
+      case .burned:
+        return AdaptiveColorHex(light: 0x1F1D1A, dark: 0xF2ECDF)
+      }
     }
   }
 
   // For filled shapes with white text on top. Unlike color(forSRSStageCategory:), which lightens
   // in dark mode so it reads as text on a dark background, these stay deep in both modes.
-  class func fillColor(forSRSStageCategory srsStageCategory: SRSStageCategory) -> UIColor {
-    switch srsStageCategory {
-    case .apprentice:
-      return UIColorFromHex(0xB8346B)
-    case .guru:
-      return UIColorFromHex(0x74409F)
-    case .master:
-      return UIColorFromHex(0x2F55B5)
-    case .enlightened:
-      return UIColorFromHex(0x2F7FB5)
-    case .burned:
-      return UIColorFromHex(0x3A3631)
+  class func fillColor(forSRSStageCategory srsStageCategory: SRSStageCategory,
+                       palette: SRSColorPalette = Settings.srsColorPalette) -> UIColor {
+    switch palette {
+    case .waniKani:
+      switch srsStageCategory {
+      case .apprentice:
+        return UIColorFromHex(0xB8346B)
+      case .guru:
+        return UIColorFromHex(0x74409F)
+      case .master:
+        return UIColorFromHex(0x2F55B5)
+      case .enlightened:
+        return UIColorFromHex(0x2F7FB5)
+      case .burned:
+        return UIColorFromHex(0x3A3631)
+      }
+    case .progression:
+      switch srsStageCategory {
+      case .apprentice:
+        return UIColorFromHex(0xC83E32)
+      case .guru:
+        return UIColorFromHex(0xC75B12)
+      case .master:
+        return UIColorFromHex(0x9A7209)
+      case .enlightened:
+        return UIColorFromHex(0x2A7D46)
+      case .burned:
+        return UIColorFromHex(0x3A3631)
+      }
+    case .colorblindSafe:
+      switch srsStageCategory {
+      case .apprentice:
+        return UIColorFromHex(0xC44B1A)
+      case .guru:
+        return UIColorFromHex(0xB07B00)
+      case .master:
+        return UIColorFromHex(0x007C67)
+      case .enlightened:
+        return UIColorFromHex(0x1B5E9C)
+      case .burned:
+        return UIColorFromHex(0x3A3631)
+      }
+    case .ocean:
+      switch srsStageCategory {
+      case .apprentice:
+        return UIColorFromHex(0x1F8A70)
+      case .guru:
+        return UIColorFromHex(0x167B8C)
+      case .master:
+        return UIColorFromHex(0x2563A8)
+      case .enlightened:
+        return UIColorFromHex(0x35459C)
+      case .burned:
+        return UIColorFromHex(0x3A3631)
+      }
+    case .monochrome:
+      switch srsStageCategory {
+      case .apprentice:
+        return UIColorFromHex(0x7A7163)
+      case .guru:
+        return UIColorFromHex(0x635B50)
+      case .master:
+        return UIColorFromHex(0x4E473E)
+      case .enlightened:
+        return UIColorFromHex(0x3A352E)
+      case .burned:
+        return UIColorFromHex(0x1F1D1A)
+      }
     }
   }
 

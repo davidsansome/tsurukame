@@ -282,6 +282,7 @@ class SubjectListCell: TableModelCell {
               border: TKMStyle.Color.grey80)
     } else {
       let category = assignment.srsStage.category
+      let palette = Settings.srsColorPalette
       tile.backgroundColor = TKMStyle.color2(forSubjectType: item.subject.subjectType)
       chip.isHidden = true
       stageBadgeBackground.isHidden = false
@@ -290,7 +291,8 @@ class SubjectListCell: TableModelCell {
       if let number = stepWithinStage(assignment.srsStage) {
         stageNumber.isHidden = false
         stageNumber.text = "\(number)"
-        stageNumber.backgroundColor = TKMStyle.fillColor(forSRSStageCategory: category)
+        stageNumber.backgroundColor = TKMStyle.fillColor(forSRSStageCategory: category,
+                                                         palette: palette)
         stageNumber.layer.borderColor = TKMStyle.Color.cellBackground
           .resolvedColor(with: traitCollection).cgColor
       } else {
@@ -301,7 +303,7 @@ class SubjectListCell: TableModelCell {
         stageBadge.tintColor = TKMStyle.Color.background
       } else {
         // A tint of the stage's colour, like the stage list on the home screen.
-        let color = TKMStyle.color(forSRSStageCategory: category)
+        let color = TKMStyle.color(forSRSStageCategory: category, palette: palette)
         stageBadgeBackground.backgroundColor = color.withAlphaComponent(0.14)
         stageBadge.tintColor = color
       }
