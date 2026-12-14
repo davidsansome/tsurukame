@@ -332,6 +332,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     let itemIndexPath = model.add(item)
 
     item.rightButtonImage = Asset.baselineEditBlack24pt.image
+    item.rightButtonAccessibilityLabel = "Edit synonyms"
     item.rightButtonCallback = { [unowned self, unowned model, unowned item] cell in
       self.performBatchUpdates { [unowned self, unowned model, unowned item] in
         self.editMeaningSynonyms(item: item, itemIndexPath: itemIndexPath, cell: cell,
@@ -363,6 +364,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
                                                 rightButtonImage: Asset.baselineCancelBlack24pt
                                                   .image,
                                                 font: UIFont.systemFont(ofSize: kFontSize))
+        synonymItem.rightButtonAccessibilityLabel = "Remove synonym"
         let indexPath = model.add(synonymItem, toSection: itemIndexPath.section)
         synonymItem.rightButtonCallback = { [unowned self] _ in
           self.tableModel?.setIndexPath(indexPath, hidden: true)
@@ -627,6 +629,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
                                            placeholderText: "Add a note",
                                            rightButtonImage: Asset.baselineEditBlack24pt.image,
                                            font: UIFont.systemFont(ofSize: kFontSize))
+      noteItem.rightButtonAccessibilityLabel = "Edit note"
 
       // When editing starts, show the original HTML
       noteItem.rightButtonCallback = { [weak noteItem] cell in
@@ -656,6 +659,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       let noteIndex = model.add(noteItem, hidden: true)
 
       explanationItem?.rightButtonImage = Asset.baselineNoteAddBlack24pt.image
+      explanationItem?.rightButtonAccessibilityLabel = "Add note"
       explanationItem?.rightButtonCallback = { [unowned self] (cell: AttributedModelCell) in
         cell.removeRightButton()
         // Show the note item.

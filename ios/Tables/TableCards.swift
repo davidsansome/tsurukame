@@ -25,6 +25,7 @@ class TableCards {
   private var cardViews = [CardView]()
   private var sectionCards = [Int: CardView]()
   private var highlightedRow: (indexPath: IndexPath, color: UIColor)?
+  var shouldDrawCardForSection: ((Int) -> Bool)?
 
   init(tableView: UITableView) {
     self.tableView = tableView
@@ -50,6 +51,9 @@ class TableCards {
 
     var frames = [(section: Int, frame: CGRect)]()
     for section in 0 ..< tableView.numberOfSections {
+      if let filter = shouldDrawCardForSection, !filter(section) {
+        continue
+      }
       let rows = tableView.numberOfRows(inSection: section)
       if rows == 0 {
         continue

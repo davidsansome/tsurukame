@@ -665,6 +665,7 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
     }
   }
 
+  private let waves = WavesView()
   private let captionLabel = UILabel()
   private let countLabel = UILabel()
   private let readyLabel = UILabel()
@@ -675,8 +676,11 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
     backgroundColor = TKMStyle.Color.night
     layer.cornerRadius = 22
     layer.cornerCurve = .continuous
+    clipsToBounds = true
     isAccessibilityElement = true
     accessibilityTraits = .button
+
+    waves.isAccessibilityElement = false
 
     captionLabel.attributedText = wideHeroCaptionText("REVIEWS",
                                                       color: TKMStyle.Color.onNightSecondary)
@@ -713,12 +717,16 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
     startPill.setContentCompressionResistancePriority(.required, for: .horizontal)
     startPill.setContentHuggingPriority(.required, for: .horizontal)
 
-    for view in [text, startPill] {
+    for view in [waves, text, startPill] {
       view.translatesAutoresizingMaskIntoConstraints = false
       view.isUserInteractionEnabled = false
       addSubview(view)
     }
     NSLayoutConstraint.activate([
+      waves.leadingAnchor.constraint(equalTo: leadingAnchor),
+      waves.trailingAnchor.constraint(equalTo: trailingAnchor),
+      waves.bottomAnchor.constraint(equalTo: bottomAnchor),
+      waves.heightAnchor.constraint(equalToConstant: 52),
       text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
       text.centerYAnchor.constraint(equalTo: centerYAnchor),
       text.trailingAnchor.constraint(lessThanOrEqualTo: startPill.leadingAnchor, constant: -12),

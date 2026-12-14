@@ -372,7 +372,8 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
 // MARK: - SettingsSplitViewController
 
-class SettingsSplitViewController: UISplitViewController, UISplitViewControllerDelegate {
+class SettingsSplitViewController: UISplitViewController, UISplitViewControllerDelegate,
+  UINavigationControllerDelegate {
   private let services: TKMServices
   private let categoriesVC: SettingsViewController
   private let detailNavController: UINavigationController
@@ -417,8 +418,8 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
     let primaryNav = UINavigationController(rootViewController: categoriesVC)
     primaryNav.navigationBar.prefersLargeTitles = false
 
-    let doneButton = UIBarButtonItem(barButtonSystemItem: .done, target: self,
-                                     action: #selector(dismissSettings))
+    let doneButton = makeDoneButton()
+    detailNavController.delegate = self
     detailNavController.topViewController?.navigationItem.rightBarButtonItem = doneButton
     detailNavController.navigationBar.prefersLargeTitles = true
 
@@ -436,17 +437,29 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
 
   func splitViewControllerDidCollapse(_: UISplitViewController) {
     updateCompactDoneButton()
+    categoriesVC.refreshSidebarSelection()
   }
 
   func splitViewControllerDidExpand(_: UISplitViewController) {
     updateCompactDoneButton()
+    categoriesVC.refreshSidebarSelection()
+  }
+
+  private func makeDoneButton() -> UIBarButtonItem {
+    UIBarButtonItem(barButtonSystemItem: .done, target: self,
+                    action: #selector(dismissSettings))
+  }
+
+  func navigationController(_: UINavigationController, willShow viewController: UIViewController,
+                            animated _: Bool) {
+    if viewController.navigationItem.rightBarButtonItem == nil {
+      viewController.navigationItem.rightBarButtonItem = makeDoneButton()
+    }
   }
 
   private func showDetailPane(_ vc: UIViewController) {
-    let doneButton = UIBarButtonItem(barButtonSystemItem: .done, target: self,
-                                     action: #selector(dismissSettings))
     if vc.navigationItem.rightBarButtonItem == nil {
-      vc.navigationItem.rightBarButtonItem = doneButton
+      vc.navigationItem.rightBarButtonItem = makeDoneButton()
     }
     detailNavController.setViewControllers([vc], animated: false)
     if isCollapsed {
