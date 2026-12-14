@@ -167,13 +167,15 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
     #endif
 
     model.add(section: "Answers & marking")
-    model.add(SwitchModelItem(style: .subtitle,
-                              title: "Switch to Japanese keyboard",
-                              subtitle: "Automatically switch to a Japanese keyboard to type reading answers",
-                              on: Settings
-                                .autoSwitchKeyboard) { [unowned self] in
-        autoSwitchKeyboardSwitchChanged($0)
-      })
+    if !TKMStyle.Metrics.isMac {
+      model.add(SwitchModelItem(style: .subtitle,
+                                title: "Switch to Japanese keyboard",
+                                subtitle: "Automatically switch to a Japanese keyboard to type reading answers",
+                                on: Settings
+                                  .autoSwitchKeyboard) { [unowned self] in
+          autoSwitchKeyboardSwitchChanged($0)
+        })
+    }
     model.add(SwitchModelItem(style: .subtitle,
                               title: "Reveal answer automatically",
                               subtitle: nil,
@@ -410,7 +412,7 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
   private func autoSwitchKeyboardSwitchChanged(_ switchView: UISwitch) {
     if switchView.isOn, AnswerTextField.japaneseTextInputMode == nil {
       // The user wants a Japanese keyboard but they don't have one installed.
-      let device = UIDevice.current.model
+      let device = TKMStyle.Metrics.deviceModelName
       let message = "You must add a Japanese keyboard to your \(device).\nOpen Settings then " +
         "General ⮕ Keyboard ⮕ Keyboards ⮕ Add New Keyboard."
       let ac = UIAlertController(title: "No Japanese keyboard", message: message,

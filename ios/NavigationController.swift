@@ -21,6 +21,7 @@ protocol TKMViewController {
 class NavigationController: UINavigationController, UINavigationControllerDelegate,
   UIGestureRecognizerDelegate {
   private var isPushingViewController = false
+  var onNavigationStackChanged: (() -> Void)?
 
   // A pan gesture recogniser that makes it possible to swipe back from anywhere on the view.
   private var panGestureRecognizer: UIPanGestureRecognizer!
@@ -92,15 +93,16 @@ class NavigationController: UINavigationController, UINavigationControllerDelega
   }
 
   func applyZoom() {
-    guard let window = view.window else { return }
+    guard let window = view.window,
+          let targetView = window.rootViewController?.view ?? view else { return }
 
     let winSize = window.bounds.size
     if abs(zoomScale - 1.0) < 0.001 {
-      if view.transform != .identity {
-        view.transform = .identity
+      if targetView.transform != .identity {
+        targetView.transform = .identity
       }
-      if view.frame != window.bounds {
-        view.frame = window.bounds
+      if targetView.frame != window.bounds {
+        targetView.frame = window.bounds
       }
       return
     }
@@ -110,14 +112,14 @@ class NavigationController: UINavigationController, UINavigationControllerDelega
     let targetTransform = CGAffineTransform(scaleX: zoomScale, y: zoomScale)
     let targetCenter = CGPoint(x: winSize.width / 2.0, y: winSize.height / 2.0)
 
-    if view.bounds != targetBounds {
-      view.bounds = targetBounds
+    if targetView.bounds != targetBounds {
+      targetView.bounds = targetBounds
     }
-    if view.transform != targetTransform {
-      view.transform = targetTransform
+    if targetView.transform != targetTransform {
+      targetView.transform = targetTransform
     }
-    if view.center != targetCenter {
-      view.center = targetCenter
+    if targetView.center != targetCenter {
+      targetView.center = targetCenter
     }
   }
 
@@ -170,10 +172,12 @@ class NavigationController: UINavigationController, UINavigationControllerDelega
     if viewController.navigationItem.largeTitleDisplayMode == .automatic {
       viewController.navigationItem.largeTitleDisplayMode = .never
     }
+    onNavigationStackChanged?()
   }
 
   func navigationController(_: UINavigationController, didShow _: UIViewController,
                             animated _: Bool) {
     isPushingViewController = false
+    onNavigationStackChanged?()
   }
 }

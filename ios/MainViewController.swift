@@ -58,6 +58,10 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
   var isUpdating = false
 
   private let nd = NotificationDispatcher()
+  private var compactRightBarButtonItems: [UIBarButtonItem]?
+  private var titleViewBottomConstraints = [NSLayoutConstraint]()
+  private var sidebarTopConstraints = [NSLayoutConstraint]()
+  private var isInSidebarMode = false
 
   func setup(services: TKMServices) {
     self.services = services
@@ -79,9 +83,28 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
       for item in items {
         item.tintColor = TKMStyle.Color.label
       }
+      compactRightBarButtonItems = items
     }
 
+    // Capture storyboard constraints pinning progressView & vacationView below titleView so we can
+    // cleanly collapse titleView in regular-width sidebar mode without constraint conflicts.
+    titleViewBottomConstraints = view.constraints.filter { constraint in
+      let firstIsTitle = constraint.firstItem as? UIView === titleView &&
+        constraint.firstAttribute == .bottom
+      let secondIsTitle = constraint.secondItem as? UIView === titleView &&
+        constraint.secondAttribute == .bottom
+      let otherView = firstIsTitle ? (constraint.secondItem as? UIView)
+        : (constraint.firstItem as? UIView)
+      return (firstIsTitle || secondIsTitle) &&
+        (otherView === progressView || otherView === vacationView)
+    }
+    sidebarTopConstraints = [
+      progressView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      vacationView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+    ]
+
     updateGradientColors()
+    updateSidebarMode()
     updateHourlyTimer()
     recreateTableModel()
 
@@ -135,8 +158,13 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     services.localCachingClient.currentHourChanged()
 
     updateHourlyTimer()
+    updateSidebarMode()
 
-    navigationController?.isNavigationBarHidden = false
+    #if targetEnvironment(macCatalyst)
+      navigationController?.setNavigationBarHidden(isInSidebarMode, animated: false)
+    #else
+      navigationController?.isNavigationBarHidden = false
+    #endif
 
     if #available(iOS 15.0, *) {} else {
       if let bar = navigationController?.navigationBar {
@@ -155,6 +183,12 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
   }
 
   override func viewWillDisappear(_ animated: Bool) {
+    #if targetEnvironment(macCatalyst)
+      if isInSidebarMode {
+        navigationController?.setNavigationBarHidden(false, animated: false)
+      }
+    #endif
+
     if #available(iOS 15.0, *) {} else {
       if let bar = navigationController?.navigationBar {
         bar.setBackgroundImage(nil, for: .default)
@@ -178,8 +212,61 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     .default
   }
 
-  override func traitCollectionDidChange(_: UITraitCollection?) {
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
     updateGradientColors()
+    updateSidebarMode()
+  }
+
+  func selectTab(_ index: Int) {
+    loadViewIfNeeded()
+    tabBarViewController?.selectedIndex = index
+    updateSidebarNavigationTitle()
+  }
+
+  func updateSidebarMode(pendingDisplayMode: UISplitViewController.DisplayMode? = nil) {
+    guard isViewLoaded else { return }
+    let sidebarActive = (splitViewController is MainSplitViewController) &&
+      !(splitViewController?.isCollapsed ?? true)
+    isInSidebarMode = sidebarActive
+
+    titleView.isHidden = sidebarActive
+    headerGradient.isHidden = sidebarActive
+
+    if sidebarActive {
+      NSLayoutConstraint.deactivate(titleViewBottomConstraints)
+      NSLayoutConstraint.activate(sidebarTopConstraints)
+      #if targetEnvironment(macCatalyst)
+        navigationItem.rightBarButtonItems = nil
+      #else
+        let effectiveDisplayMode = pendingDisplayMode ?? splitViewController?.displayMode
+        navigationItem.rightBarButtonItems = effectiveDisplayMode == .secondaryOnly
+          ? compactRightBarButtonItems : nil
+      #endif
+    } else {
+      NSLayoutConstraint.deactivate(sidebarTopConstraints)
+      NSLayoutConstraint.activate(titleViewBottomConstraints)
+      navigationItem.rightBarButtonItems = compactRightBarButtonItems
+      navigationItem.title = nil
+    }
+
+    tabBarViewController?.setSidebarMode(sidebarActive)
+    updateSidebarNavigationTitle()
+
+    #if targetEnvironment(macCatalyst)
+      if navigationController?.topViewController === self {
+        navigationController?.setNavigationBarHidden(sidebarActive, animated: false)
+      }
+    #endif
+  }
+
+  private func updateSidebarNavigationTitle() {
+    guard isInSidebarMode else { return }
+    #if targetEnvironment(macCatalyst)
+      navigationItem.title = nil
+    #else
+      navigationItem.title = tabBarViewController?.selectedIndex == 1 ? "Practice" : "Dashboard"
+    #endif
   }
 
   override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
@@ -187,6 +274,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     case .embedTabBar:
       let vc = segue.destination as! MainTabBarViewController
       vc.setup(services: services, waniKaniTabDelegate: self)
+      vc.setSidebarMode(isInSidebarMode)
 
       tabBarViewController = vc
 
@@ -202,6 +290,10 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
   // MARK: - Navigation bar buttons
 
   @IBAction func searchButtonTapped() {
+    if let splitVC = splitViewController as? MainSplitViewController {
+      splitVC.presentSearch()
+      return
+    }
     // Present the search bar and results together in a modal dialog. The results view controller
     // owns the search bar and Cancel button in its navigation bar (see SearchResultViewController);
     // we just wrap it in a navigation controller and present it.
@@ -211,6 +303,10 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
   }
 
   @IBAction func settingsButtonTapped() {
+    if let splitVC = splitViewController as? MainSplitViewController {
+      splitVC.presentSettings()
+      return
+    }
     perform(segue: StoryboardSegue.Main.settings, sender: self)
   }
 
@@ -266,7 +362,8 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
       scheduleTableModelUpdate()
     } else {
       if !progress.isFinished,
-         let overlay = FullRefreshOverlayView(window: view.window!) {
+         let window = view.window,
+         let overlay = FullRefreshOverlayView(window: window) {
         syncFuture.finally {
           overlay.hide()
         }

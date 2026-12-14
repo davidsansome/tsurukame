@@ -26,10 +26,20 @@ class OfflineAudioViewController: UITableViewController {
     self.services = services
   }
 
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
+  }
+
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     progress = services.offlineAudio.lastProgress
     rerender()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
   }
 
   private func rerender() {
@@ -37,17 +47,19 @@ class OfflineAudioViewController: UITableViewController {
     let enabled = Settings.offlineAudio
 
     model.add(section: "", footer: """
-    Download audio to your \(UIDevice.current.model) so it plays without \
+    Download audio to your \(TKMStyle.Metrics.deviceModelName) so it plays without \
     delay online and it's available when you're not connected to the Internet.
     """)
     model.add(SwitchModelItem(style: .default, title: "Enable offline audio", subtitle: nil,
                               on: enabled, switchHandler: toggleOfflineAudio))
 
-    let cellularItem = SwitchModelItem(style: .default, title: "Download over cellular",
-                                       subtitle: nil, on: Settings.offlineAudioCellular,
-                                       switchHandler: toggleCellular)
-    cellularItem.isEnabled = enabled
-    model.add(cellularItem)
+    if !TKMStyle.Metrics.isMac {
+      let cellularItem = SwitchModelItem(style: .default, title: "Download over cellular",
+                                         subtitle: nil, on: Settings.offlineAudioCellular,
+                                         switchHandler: toggleCellular)
+      cellularItem.isEnabled = enabled
+      model.add(cellularItem)
+    }
 
     // Create the list of voice actors.
     model.add(section: "Voice actors")
@@ -104,7 +116,7 @@ class OfflineAudioViewController: UITableViewController {
 
     if !switchView.isOn {
       // Ask the user if they want to delete audio that's downloaded already.
-      let device = UIDevice.current.model
+      let device = TKMStyle.Metrics.deviceModelName
       let ac = UIAlertController(title: "Delete offline audio?",
                                  message: "Free up space on your \(device)? You can download it again later",
                                  preferredStyle: .alert)

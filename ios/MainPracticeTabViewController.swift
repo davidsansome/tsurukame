@@ -24,7 +24,14 @@ class MainPracticeTabViewController: UITableViewController {
   }
 
   override func viewDidLoad() {
+    super.viewDidLoad()
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
     recreateTableModel()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
   }
 
   func update() {

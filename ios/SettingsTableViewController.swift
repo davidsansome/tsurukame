@@ -28,9 +28,14 @@ func largeTitleFont(size: CGFloat = kLargeTitleSize) -> UIFont {
 class SettingsTableViewController: UITableViewController {
   private lazy var cards = TableCards(tableView: tableView)
 
+  func setCardSectionFilter(_ filter: ((Int) -> Bool)?) {
+    cards.shouldDrawCardForSection = filter
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
     navigationItem.largeTitleDisplayMode = .always
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
   }
 
   override func viewWillAppear(_ animated: Bool) {

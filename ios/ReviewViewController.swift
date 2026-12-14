@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import Foundation
+import GameController
 import WaniKaniAPI
 
 private let kDefaultAnimationDuration: TimeInterval = 0.25
@@ -36,6 +37,14 @@ private let kDefaultButtonTintColor = UIButton().tintColor
 // is.
 private let kSmallKeyboardHeightChange: CGFloat = 50.0
 private let kChipsBottomMargin: CGFloat = 24.0
+
+// Desktop / wide-screen layout metrics.
+private let kMaxHeaderWidth: CGFloat = 720.0
+private let kMaxAnswerWidth: CGFloat = 600.0
+private let kMaxDesktopHeroHeight: CGFloat = 400.0
+private let kDesktopHeroHeightRatio: CGFloat = 0.46
+private let kShortcutHintBarHeight: CGFloat = 34.0
+private let kShortcutHintBarBottomMargin: CGFloat = 12.0
 
 enum AnswerResult {
   case Correct
@@ -229,6 +238,32 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // this isn't cleared when the keyboard hides, so we can put the answer field back in the right
   // place before the keyboard reappears.
   private var lastShownKeyboardInsetHeight: CGFloat?
+  // Non-zero while an on-screen software keyboard is currently displayed.
+  private var currentKeyboardInsetHeight: CGFloat = 0
+  // Set while pre-positioning the answer field for a software keyboard that is about to reappear.
+  private var pendingKeyboardReappear = false
+  private var lastProgressFraction: CGFloat = 0
+
+  private let shortcutHintContainer = UIView()
+  private let shortcutHintLabel = UILabel()
+
+  private var isMacPlatform: Bool {
+    #if targetEnvironment(macCatalyst)
+      return true
+    #else
+      return ProcessInfo.processInfo.isiOSAppOnMac
+    #endif
+  }
+
+  private var isWideDesktopLayout: Bool {
+    isMacPlatform ||
+      (traitCollection.userInterfaceIdiom != .phone &&
+        traitCollection.horizontalSizeClass == .regular)
+  }
+
+  private var hasHardwareKeyboard: Bool {
+    isMacPlatform || GCKeyboard.coalesced != nil
+  }
 
   private var currentFontName: String!
   private var availableFonts: [String]?
@@ -352,6 +387,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     setUpHeader()
     setUpChips()
+    setUpWideLayoutConstraints()
+    setUpShortcutHintBar()
     NSLayoutConstraint.activate([
       waves.leadingAnchor.constraint(equalTo: questionBackground.leadingAnchor),
       waves.trailingAnchor.constraint(equalTo: questionBackground.trailingAnchor),
@@ -385,6 +422,14 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
     nd.add(name: UIResponder.keyboardWillHideNotification) { [weak self] _ in
       self?.keyboardWillHide()
+    }
+    nd.add(name: .GCKeyboardDidConnect) { [weak self] _ in
+      self?.updateShortcutHintBar()
+      self?.view.setNeedsLayout()
+    }
+    nd.add(name: .GCKeyboardDidDisconnect) { [weak self] _ in
+      self?.updateShortcutHintBar()
+      self?.view.setNeedsLayout()
     }
 
     subjectDetailsView.setup(services: services, delegate: self)
@@ -452,12 +497,17 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                       doneLabel, queueIcon, queueLabel, wrapUpIcon, wrapUpLabel] {
       v.alpha = 0
     }
+    menuButton.isHidden = true
+    menuButton.isUserInteractionEnabled = false
+    menuButton.accessibilityElementsHidden = true
 
     makeHeaderButton(closeButton, symbol: "xmark", label: "End session")
+    closeButton.accessibilityIdentifier = "reviewCloseButton"
     closeButton.addAction(UIAction { [unowned self] _ in
       self.delegate.tappedCloseButton?(reviewViewController: self, closeButton: self.closeButton)
     }, for: .touchUpInside)
     makeHeaderButton(settingsButton, symbol: "slider.horizontal.3", label: "Quick settings")
+    settingsButton.accessibilityIdentifier = "reviewQuickSettingsButton"
     settingsButton.addAction(UIAction { [unowned self] _ in
       self.delegate.tappedMenuButton?(reviewViewController: self, menuButton: self.settingsButton)
     }, for: .touchUpInside)
@@ -512,6 +562,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       .constraint(equalTo: view.safeAreaLayoutGuide.topAnchor,
                   constant: 4)
     headerTopToSafeArea.priority = .defaultHigh
+    let headerWidth = header.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor,
+                                                    constant: -32)
+    headerWidth.priority = .defaultHigh
     NSLayoutConstraint.activate([
       questionLabel.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 4),
       header.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor,
@@ -522,10 +575,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       headerTopToSafeArea,
       // Fixed so the subject below can't stretch it.
       header.heightAnchor.constraint(equalToConstant: 48),
-      header.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor,
+      header.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+      header.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor,
                                       constant: 16),
-      header.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
+      header.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor,
                                        constant: -16),
+      headerWidth,
+      header.widthAnchor.constraint(lessThanOrEqualToConstant: kMaxHeaderWidth),
       closeButton.widthAnchor.constraint(equalToConstant: 44),
       closeButton.heightAnchor.constraint(equalToConstant: 44),
       settingsButton.widthAnchor.constraint(equalToConstant: 44),
@@ -536,6 +592,140 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       headerFill.bottomAnchor.constraint(equalTo: headerTrack.bottomAnchor),
       headerFillWidth,
     ])
+  }
+
+  private func setUpWideLayoutConstraints() {
+    // Re-constrain the answer field so it stays centered with a comfortable max width on wide
+    // screens while remaining full-width on compact iPhone screens. Re-anchor the submit and
+    // cheats/reveal buttons to the answer field so they stay inside the input box.
+    for constraint in view.constraints {
+      let first = constraint.firstItem as? UIView
+      let second = constraint.secondItem as? UIView
+      if (first == answerField || second == answerField) &&
+        (constraint.firstAttribute == .leading || constraint.firstAttribute == .trailing ||
+          constraint.secondAttribute == .leading || constraint.secondAttribute == .trailing) {
+        constraint.isActive = false
+      } else if (first == submitButton || second == submitButton) &&
+        (constraint.firstAttribute == .trailing || constraint.secondAttribute == .trailing) {
+        constraint.isActive = false
+      } else if (first == addSynonymButton || second == addSynonymButton) &&
+        (constraint.firstAttribute == .leading || constraint.secondAttribute == .leading) &&
+        (first == view || second == view) {
+        constraint.isActive = false
+      }
+    }
+
+    let answerWidth = answerField.widthAnchor.constraint(equalTo: view.widthAnchor)
+    answerWidth.priority = .defaultHigh
+
+    NSLayoutConstraint.activate([
+      answerField.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      answerField.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor),
+      answerField.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor),
+      answerWidth,
+      answerField.widthAnchor.constraint(lessThanOrEqualToConstant: kMaxAnswerWidth),
+      submitButton.trailingAnchor.constraint(equalTo: answerField.trailingAnchor, constant: -24),
+      addSynonymButton.leadingAnchor.constraint(equalTo: answerField.leadingAnchor, constant: 24),
+    ])
+  }
+
+  private func setUpShortcutHintBar() {
+    shortcutHintContainer.isUserInteractionEnabled = false
+    shortcutHintContainer.layer.cornerRadius = kShortcutHintBarHeight / 2
+    shortcutHintContainer.layer.cornerCurve = .continuous
+    shortcutHintContainer.translatesAutoresizingMaskIntoConstraints = false
+
+    shortcutHintLabel.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+    shortcutHintLabel.textAlignment = .center
+    shortcutHintLabel.adjustsFontSizeToFitWidth = true
+    shortcutHintLabel.minimumScaleFactor = 0.8
+    shortcutHintLabel.translatesAutoresizingMaskIntoConstraints = false
+
+    shortcutHintContainer.addSubview(shortcutHintLabel)
+    view.addSubview(shortcutHintContainer)
+
+    NSLayoutConstraint.activate([
+      shortcutHintContainer.centerXAnchor
+        .constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+      shortcutHintContainer.bottomAnchor
+        .constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor,
+                    constant: -kShortcutHintBarBottomMargin),
+      shortcutHintContainer.heightAnchor.constraint(equalToConstant: kShortcutHintBarHeight),
+      shortcutHintContainer.leadingAnchor
+        .constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+      shortcutHintContainer.trailingAnchor
+        .constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      shortcutHintLabel.leadingAnchor.constraint(equalTo: shortcutHintContainer.leadingAnchor,
+                                                 constant: 14),
+      shortcutHintLabel.trailingAnchor.constraint(equalTo: shortcutHintContainer.trailingAnchor,
+                                                  constant: -14),
+      shortcutHintLabel.centerYAnchor.constraint(equalTo: shortcutHintContainer.centerYAnchor),
+    ])
+    updateShortcutHintBar()
+  }
+
+  private func shouldShowShortcutHintBar() -> Bool {
+    isWideDesktopLayout && hasHardwareKeyboard && currentKeyboardInsetHeight == 0
+  }
+
+  private func updateShortcutHintBar() {
+    let visible = shouldShowShortcutHintBar()
+    shortcutHintContainer.isHidden = !visible
+    guard visible else { return }
+
+    var hints: [String] = []
+    if !subjectDetailsView.isHidden {
+      hints.append("Return Next")
+      hints.append("Space All Info")
+      hints.append("J Audio")
+      if let activeTask = session?.activeTask, delegate.allowsCheats(forReviewItem: activeTask) {
+        hints.append("⌘C Correct")
+        hints.append("⌘A Ask Later")
+      }
+    } else if isShowingWrongAnswer {
+      hints.append("Return Continue")
+      if !revealAnswerButton.isHidden {
+        hints.append("F Info")
+      }
+      hints.append("⌫ Retry")
+    } else {
+      if isAnkiModeActiveForCurrentTask {
+        hints.append("Return Reveal")
+      } else {
+        hints.append("Return Submit")
+      }
+      if Settings.selectedFonts.count > 0 {
+        hints.append("Tab Font")
+      }
+      if !previousSubjectButton.isHidden {
+        hints.append("⌘P Previous")
+      }
+    }
+    let newText = hints.joined(separator: "  ·  ")
+    if shortcutHintLabel.text != newText {
+      shortcutHintLabel.text = newText
+    }
+
+    let isReadingBackground = subjectDetailsView.isHidden && session?.activeTaskType == .reading
+    if isReadingBackground {
+      shortcutHintLabel.textColor = TKMStyle.readingTextColor.withAlphaComponent(0.75)
+      shortcutHintContainer.backgroundColor = TKMStyle.readingTextColor.withAlphaComponent(0.1)
+    } else {
+      shortcutHintLabel.textColor = TKMStyle.Color.grey33
+      shortcutHintContainer.backgroundColor = TKMStyle.Color.cellBackground.withAlphaComponent(0.92)
+    }
+  }
+
+  private func desktopAnswerBottomInset() -> CGFloat {
+    guard isWideDesktopLayout, currentKeyboardInsetHeight == 0, view.bounds.height > 0 else {
+      return 0
+    }
+    let reservedBottom = view.safeAreaInsets.bottom + kShortcutHintBarHeight +
+      kShortcutHintBarBottomMargin * 2
+    let targetHeroHeight = min(view.bounds.height * kDesktopHeroHeightRatio, kMaxDesktopHeroHeight)
+    let promptAndAnswerHeight = promptLabelHeightConstraint.constant +
+      answerFieldHeightConstraint.constant
+    return max(reservedBottom, view.bounds.height - targetHeroHeight - promptAndAnswerHeight)
   }
 
   private func updateHeader(completed: Int, total: Int) {
@@ -551,6 +741,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     view.layoutIfNeeded()
     let fraction = total == 0 ? 0 : CGFloat(completed) / CGFloat(total)
+    lastProgressFraction = fraction
     headerFillWidth.constant = headerTrack.bounds.width * fraction
     UIView.animate(withDuration: animationDuration) { self.headerTrack.layoutIfNeeded() }
   }
@@ -612,6 +803,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
         promptBackground.colors = session.activeTaskType == .meaning ? TKMStyle
           .meaningGradient : TKMStyle.readingGradient
         updateAnswerFieldStyle()
+        updateShortcutHintBar()
+      }
+      if previousTraitCollection.horizontalSizeClass != traitCollection.horizontalSizeClass {
+        if currentKeyboardInsetHeight == 0, answerFieldToBottomConstraint.isActive {
+          answerFieldToBottomConstraint.constant = desktopAnswerBottomInset()
+        }
+        updateShortcutHintBar()
       }
       if previousTraitCollection.preferredContentSizeCategory != traitCollection
         .preferredContentSizeCategory {
@@ -661,6 +859,31 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       subjectDetailsView
         .contentInset = UIEdgeInsets(top: -view.safeAreaInsets.top, left: 0, bottom: 0,
                                      right: 0)
+    }
+
+    if isWideDesktopLayout, currentKeyboardInsetHeight == 0, !pendingKeyboardReappear,
+       answerFieldToBottomConstraint.isActive {
+      let targetInset = desktopAnswerBottomInset()
+      if abs(answerFieldToBottomConstraint.constant - targetInset) > 0.5 {
+        answerFieldToBottomConstraint.constant = targetInset
+      }
+    }
+
+    let expectedFillWidth = headerTrack.bounds.width * lastProgressFraction
+    if abs(headerFillWidth.constant - expectedFillWidth) > 0.5 {
+      headerFillWidth.constant = expectedFillWidth
+    }
+
+    updateShortcutHintBar()
+
+    if currentKeyboardInsetHeight == 0 {
+      let detailsBottomInset: CGFloat = shouldShowShortcutHintBar() ?
+        (kShortcutHintBarHeight + kShortcutHintBarBottomMargin * 2) : 0
+      if abs(subjectDetailsView.contentInset.bottom - detailsBottomInset) > 0.5 {
+        var inset = subjectDetailsView.contentInset
+        inset.bottom = detailsBottomInset
+        subjectDetailsView.contentInset = inset
+      }
     }
   }
 
@@ -795,11 +1018,17 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   }
 
   private func resetKeyboardLayout() {
-    subjectDetailsView.contentInset = .zero
-    answerFieldToBottomConstraint.constant = 0
+    currentKeyboardInsetHeight = 0
+    pendingKeyboardReappear = false
+    let detailsBottomInset: CGFloat = shouldShowShortcutHintBar() ?
+      (kShortcutHintBarHeight + kShortcutHintBarBottomMargin * 2) : 0
+    subjectDetailsView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: detailsBottomInset,
+                                                   right: 0)
+    answerFieldToBottomConstraint.constant = desktopAnswerBottomInset()
     keyboardNudge = 0
     updateQuestionLabelBottom()
     previousKeyboardInsetHeight = nil
+    updateShortcutHintBar()
   }
 
   private func resizeKeyboard(toHeight height: Double) {
@@ -816,8 +1045,18 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     let distanceFromViewBottomToWindowBottom = windowBottom - viewBottomLeft.y
     let insetHeight = max(0, CGFloat(height) - distanceFromViewBottomToWindowBottom)
 
-    answerFieldToBottomConstraint.constant = insetHeight
-    lastShownKeyboardInsetHeight = insetHeight
+    // On iPad with a hardware keyboard, iPadOS still reports a small shortcut bar (~55pt).
+    // Treat that as no full software keyboard so desktop layout and hints stay active.
+    let isFullSoftwareKeyboard = insetHeight > (hasHardwareKeyboard ? 100 : 0)
+    currentKeyboardInsetHeight = isFullSoftwareKeyboard ? insetHeight : 0
+    pendingKeyboardReappear = false
+    let effectiveInset = isFullSoftwareKeyboard ? insetHeight :
+      max(insetHeight, desktopAnswerBottomInset())
+    answerFieldToBottomConstraint.constant = effectiveInset
+    if isFullSoftwareKeyboard {
+      lastShownKeyboardInsetHeight = insetHeight
+    }
+    updateShortcutHintBar()
 
     // When the keyboard changes size by a small amount (the autocorrect bar is shown/hidden) try
     // to avoid moving the question label by offsetting its bottom constraint by the same amount the
@@ -832,7 +1071,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     updateQuestionLabelBottom()
 
     var subjectDetailsViewInset = subjectDetailsView.contentInset
-    subjectDetailsViewInset.bottom = insetHeight
+    subjectDetailsViewInset.bottom = insetHeight > 0 ? insetHeight :
+      (shouldShowShortcutHintBar() ? (kShortcutHintBarHeight + kShortcutHintBarBottomMargin * 2) :
+        0)
     subjectDetailsView.contentInset = subjectDetailsViewInset
 
     UIView.beginAnimations(nil, context: nil)
@@ -1171,13 +1412,19 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     updateHorizontalLayout(subjectDetailsShown: shown)
     if shown {
       keyboardNudge = 0
+      pendingKeyboardReappear = false
     } else if updateFirstResponder, !isAnkiModeActiveForCurrentTask, !answerField.isFirstResponder,
-              let keyboardInsetHeight = lastShownKeyboardInsetHeight {
+              !hasHardwareKeyboard,
+              let keyboardInsetHeight = lastShownKeyboardInsetHeight, keyboardInsetHeight > 0 {
       // The keyboard is about to reappear, but keyboardWillShow arrives after this layout pass.
       // Without this the answer field would animate towards the bottom of the screen, then the
       // keyboard's own animation would be added on top, making the question overshoot and
       // bounce back up.  Move it straight to where the keyboard will put it instead.
+      pendingKeyboardReappear = true
       answerFieldToBottomConstraint.constant = keyboardInsetHeight
+    } else if currentKeyboardInsetHeight == 0 {
+      pendingKeyboardReappear = false
+      answerFieldToBottomConstraint.constant = desktopAnswerBottomInset()
     }
     updateChipsInset(subjectDetailsShown: shown)
 
@@ -1224,6 +1471,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       .setContentOffset(CGPoint(x: 0, y: -subjectDetailsView.contentInset.top), animated: false)
 
     UIView.commitAnimations()
+    updateShortcutHintBar()
   }
 
   @objc func animationDidStop(animationID _: NSString,
@@ -1385,7 +1633,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // MARK: - Menu button
 
   @IBAction func menuButtonPressed(_: Any) {
-    delegate.tappedMenuButton?(reviewViewController: self, menuButton: menuButton)
+    delegate.tappedMenuButton?(reviewViewController: self, menuButton: settingsButton)
   }
 
   func quickSettingsChanged() {
@@ -1482,6 +1730,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     answerField.textColor = TKMStyle.Color.label
     answerField.isEnabled = true
     unlockAnswerField()
+    updateShortcutHintBar()
     answerField.becomeFirstResponder()
   }
 
@@ -1617,6 +1866,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       revealAnswerButton.isHidden = false
       isShowingWrongAnswer = true
       answerField.tintColor = .clear
+      updateShortcutHintBar()
       UIView.animate(withDuration: animationDuration,
                      animations: {
                        self.answerField.textColor = TKMStyle.Color.accent
@@ -1687,8 +1937,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     let dialogMessage = showCheatWarning ?
       "Don't cheat!  Only use this if you promise you knew the correct answer." : nil
 
-    // Use custom bottom sheet on iPhone, standard action sheet on iPad
-    if traitCollection.userInterfaceIdiom == .pad {
+    // Use custom bottom sheet on iPhone, standard action sheet popover on iPad / Mac
+    if traitCollection.userInterfaceIdiom == .pad || isWideDesktopLayout {
       let c = UIAlertController(title: dialogTitle, message: dialogMessage,
                                 preferredStyle: .actionSheet)
       if let popover = c.popoverPresentationController {

@@ -23,9 +23,19 @@ class FontsViewController: DownloadViewController {
     self.services = services
   }
 
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
+  }
+
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
   }
 
   func populateModel(_ model: MutableTableModel) {
@@ -36,8 +46,8 @@ class FontsViewController: DownloadViewController {
     model.addSection()
 
     for font in services.fontLoader.allFonts {
-      let item = DownloadModelItem(filename: font.fileName, title: font.displayName,
-                                   totalSizeBytes: font.sizeBytes, delegate: self)
+      let item = StyledFontDownloadItem(filename: font.fileName, title: font.displayName,
+                                        totalSizeBytes: font.sizeBytes, delegate: self)
 
       if activeDownload(filename: font.fileName) != nil {
         item.previewImage = font.loadScreenshot()
@@ -134,5 +144,17 @@ class FontsViewController: DownloadViewController {
       font.didDelete()
     }
     rerender()
+  }
+}
+
+private class StyledFontDownloadItem: DownloadModelItem {
+  override var cellFactory: TableModelCellFactory {
+    .fromFunction {
+      let nib = UINib(nibName: "DownloadModelItem", bundle: nil)
+      let cell = nib.instantiate(withOwner: nil, options: nil).first as! DownloadModelView
+      cell.title.textColor = TKMStyle.Color.label
+      cell.subtitle.textColor = TKMStyle.Color.grey33
+      return cell
+    }
   }
 }

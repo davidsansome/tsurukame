@@ -21,6 +21,7 @@ class AttributedModelItem: TableModelItem {
   var text: NSAttributedString
 
   var rightButtonImage: UIImage?
+  var rightButtonAccessibilityLabel: String?
   var rightButtonCallback: ((_ cell: AttributedModelCell) -> Void)?
 
   init(text: NSAttributedString) {
@@ -134,6 +135,7 @@ class AttributedModelCell: TableModelCell {
         addSubview(rightButton!)
       }
       rightButton!.setImage(rightButtonImage, for: .normal)
+      rightButton!.accessibilityLabel = item.rightButtonAccessibilityLabel
     } else {
       removeRightButton()
     }

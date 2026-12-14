@@ -15,6 +15,12 @@
 import Foundation
 import WaniKaniAPI
 
+private let kMaxLessonContentWidth: CGFloat = 720.0
+private let kBottomBarVerticalPadding: CGFloat = 8.0
+private let kNavButtonMinHeight: CGFloat = 36.0
+private let kNavButtonMinWidth: CGFloat = 104.0
+private let kNavButtonSpacing: CGFloat = 12.0
+
 class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
   UIPageViewControllerDelegate, ReviewViewControllerDelegate {
   private var services: TKMServices!
@@ -24,8 +30,22 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
   private var currentPageIndex = 0
   private var reviewViewController: ReviewViewController?
 
+  private let bottomBarSeparator = UIView()
+  private let previousButton = UIButton(type: .system)
+  private let nextButton = UIButton(type: .system)
+
   @IBOutlet private var pageControl: LessonsPageControl!
   @IBOutlet private var backButton: UIButton!
+
+  private var isWideLayout: Bool {
+    #if targetEnvironment(macCatalyst)
+      return true
+    #else
+      return ProcessInfo.processInfo.isiOSAppOnMac ||
+        (traitCollection.userInterfaceIdiom != .phone &&
+          traitCollection.horizontalSizeClass == .regular)
+    #endif
+  }
 
   func setup(services: TKMServices, items: [ReviewItem]) {
     self.services = services
@@ -62,11 +82,70 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     // Hook up the page control.
     pageControl.addAction(for: .valueChanged) { [weak self] in self?.pageChanged() }
 
+    setUpNavigationControls()
+
     // Load the first page.
     if let vc = createViewController(index: 0) {
       pageController.setViewControllers([vc], direction: .forward,
                                         animated: false, completion: nil)
     }
+    updateNavigationButtons()
+  }
+
+  private func setUpNavigationControls() {
+    bottomBarSeparator.backgroundColor = TKMStyle.Color.separator
+    view.addSubview(bottomBarSeparator)
+
+    configureNavButton(previousButton, title: "Previous", symbol: "arrow.left",
+                       imagePlacement: .leading)
+    previousButton.accessibilityLabel = "Previous lesson"
+    previousButton.addAction(UIAction { [weak self] _ in
+      self?.prevPage()
+    }, for: .touchUpInside)
+    view.addSubview(previousButton)
+
+    configureNavButton(nextButton, title: "Next", symbol: "arrow.right",
+                       imagePlacement: .trailing)
+    nextButton.accessibilityLabel = "Next lesson"
+    nextButton.addAction(UIAction { [weak self] _ in
+      self?.nextPage()
+    }, for: .touchUpInside)
+    view.addSubview(nextButton)
+  }
+
+  private func configureNavButton(_ button: UIButton, title: String, symbol: String,
+                                  imagePlacement: NSDirectionalRectEdge) {
+    var config = UIButton.Configuration.filled()
+    config.title = title
+    let symConfig = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+    config.image = UIImage(systemName: symbol, withConfiguration: symConfig)
+    config.imagePlacement = imagePlacement
+    config.imagePadding = 6
+    config.baseBackgroundColor = TKMStyle.Color.cellBackground
+    config.baseForegroundColor = TKMStyle.Color.label
+    config.background.strokeColor = TKMStyle.Color.cardBorder
+    config.background.strokeWidth = 1
+    config.cornerStyle = .capsule
+    config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
+    config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+      var outgoing = incoming
+      outgoing.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+      return outgoing
+    }
+    button.configuration = config
+  }
+
+  private func updateNavigationButtons() {
+    previousButton.isEnabled = currentPageIndex > 0
+    nextButton.isEnabled = currentPageIndex < items.count
+
+    let isBeforeQuiz = currentPageIndex == items.count - 1
+    let nextTitle = isBeforeQuiz ? "Quiz" : "Next"
+    if var config = nextButton.configuration, config.title != nextTitle {
+      config.title = nextTitle
+      nextButton.configuration = config
+    }
+    nextButton.accessibilityLabel = isBeforeQuiz ? "Start quiz" : "Next lesson"
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -74,21 +153,73 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     SiriShortcutHelper.shared.attachShortcutActivity(self, type: .lessons)
   }
 
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    if currentPageIndex < items.count {
+      becomeFirstResponder()
+    }
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
 
-    let safeArea = view.frame.inset(by: view.safeAreaInsets)
-    let pageControlSize = pageControl.sizeThatFits(CGSize(width: view.frame.size.width, height: 0))
-    let pageControlFrame = CGRect(x: safeArea.minX, y: safeArea.maxY - pageControlSize.height,
-                                  width: safeArea.size.width,
-                                  height: pageControlSize.height)
+    let safeArea = view.bounds.inset(by: view.safeAreaInsets)
+    if isWideLayout {
+      bottomBarSeparator.isHidden = false
+      previousButton.isHidden = false
+      nextButton.isHidden = false
 
-    pageControl.frame = pageControlFrame
-    pageControl.setNeedsLayout()
+      let barWidth = min(safeArea.width - 32, kMaxLessonContentWidth)
+      let barX = safeArea.minX + (safeArea.width - barWidth) / 2
 
-    var pageControllerFrame = view.frame
-    pageControllerFrame.size.height = pageControlFrame.origin.y
-    pageController.view.frame = pageControllerFrame
+      let prevSize = previousButton.sizeThatFits(CGSize(width: 160, height: kNavButtonMinHeight))
+      let nextSize = nextButton.sizeThatFits(CGSize(width: 160, height: kNavButtonMinHeight))
+      let prevWidth = max(kNavButtonMinWidth, ceil(prevSize.width))
+      let nextWidth = max(kNavButtonMinWidth, ceil(nextSize.width))
+      let buttonHeight = max(kNavButtonMinHeight, ceil(max(prevSize.height, nextSize.height)))
+
+      let chipsX = barX + prevWidth + kNavButtonSpacing
+      let chipsWidth = max(120, barWidth - prevWidth - nextWidth - kNavButtonSpacing * 2)
+      pageControl.frame = CGRect(x: chipsX, y: 0, width: chipsWidth, height: 0)
+      let pageControlSize = pageControl.sizeThatFits(CGSize(width: chipsWidth, height: 0))
+
+      let contentHeight = max(pageControlSize.height, buttonHeight)
+      let barHeight = contentHeight + kBottomBarVerticalPadding * 2
+      let barTop = safeArea.maxY - barHeight
+
+      let displayScale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 1.0
+      let separatorHeight = 1.0 / displayScale
+      bottomBarSeparator.frame = CGRect(x: 0, y: barTop, width: view.bounds.width,
+                                        height: separatorHeight)
+
+      let centerY = barTop + barHeight / 2
+      previousButton.frame = CGRect(x: barX, y: centerY - buttonHeight / 2,
+                                    width: prevWidth, height: buttonHeight)
+      nextButton.frame = CGRect(x: barX + barWidth - nextWidth, y: centerY - buttonHeight / 2,
+                                width: nextWidth, height: buttonHeight)
+      pageControl.frame = CGRect(x: chipsX, y: centerY - pageControlSize.height / 2,
+                                 width: chipsWidth, height: pageControlSize.height)
+      pageControl.setNeedsLayout()
+
+      pageController.view.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: barTop)
+    } else {
+      bottomBarSeparator.isHidden = true
+      previousButton.isHidden = true
+      nextButton.isHidden = true
+
+      pageControl.frame = CGRect(x: safeArea.minX, y: 0, width: safeArea.size.width, height: 0)
+      let pageControlSize = pageControl.sizeThatFits(CGSize(width: safeArea.size.width, height: 0))
+      let pageControlFrame = CGRect(x: safeArea.minX, y: safeArea.maxY - pageControlSize.height,
+                                    width: safeArea.size.width,
+                                    height: pageControlSize.height)
+
+      pageControl.frame = pageControlFrame
+      pageControl.setNeedsLayout()
+
+      var pageControllerFrame = view.bounds
+      pageControllerFrame.size.height = pageControlFrame.origin.y
+      pageController.view.frame = pageControllerFrame
+    }
   }
 
   override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -112,6 +243,10 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
         .NavigationDirection = (newPageIndex > currentPageIndex) ? .forward : .reverse
       pageController.setViewControllers([vc], direction: direction, animated: true, completion: nil)
       currentPageIndex = newPageIndex
+      updateNavigationButtons()
+      if currentPageIndex < items.count {
+        becomeFirstResponder()
+      }
     }
   }
 
@@ -123,6 +258,10 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
     let index = indexOf(viewController: pageController.viewControllers![0])
     pageControl.currentPageIndex = index
     currentPageIndex = index
+    updateNavigationButtons()
+    if currentPageIndex < items.count {
+      becomeFirstResponder()
+    }
   }
 
   // MARK: - UIPageViewControllerDataSource

@@ -19,10 +19,26 @@ import WaniKaniAPI
 class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDelegate {
   var window: UIWindow?
 
-  private var navigationController: UINavigationController!
+  private var navigationController: NavigationController!
+  private(set) var mainSplitViewController: MainSplitViewController?
   private var services: TKMServices!
 
-  func scene(_: UIScene, willConnectTo _: UISceneSession,
+  #if targetEnvironment(macCatalyst)
+    private var toolbarCoordinator: MacToolbarCoordinator?
+    private static let kDidSetInitialWindowSizeKey = "mac_did_set_initial_window_size"
+  #endif
+
+  static var activeSplitViewController: MainSplitViewController? {
+    for scene in UIApplication.shared.connectedScenes {
+      if let delegate = scene.delegate as? SceneDelegate,
+         let splitVC = delegate.mainSplitViewController {
+        return splitVC
+      }
+    }
+    return nil
+  }
+
+  func scene(_ scene: UIScene, willConnectTo _: UISceneSession,
              options connectionOptions: UIScene.ConnectionOptions) {
     // Tests replace the application delegate with one that doesn't set up any of the app's state,
     // so there's nothing for this scene to attach to.
@@ -32,13 +48,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
     }
     services = appDelegate.services
 
+    #if targetEnvironment(macCatalyst)
+      if let windowScene = scene as? UIWindowScene {
+        windowScene.sizeRestrictions?.minimumSize = CGSize(width: 680, height: 560)
+        windowScene.titlebar?.titleVisibility = .hidden
+      }
+    #endif
+
     window.setInterfaceStyle(Settings.interfaceStyle)
     window.tintColor = TKMStyle.Color.accent
     // Paper behind every table that doesn't choose its own background.
     UITableView.appearance().backgroundColor = TKMStyle.Color.background
     UITableView.appearance().separatorColor = TKMStyle.Color.separator
     UISwitch.appearance().onTintColor = TKMStyle.Color.accent
-    navigationController = (window.rootViewController as! UINavigationController)
+    navigationController = (window.rootViewController as? NavigationController) ??
+      NavigationController()
 
     let nc = NotificationCenter.default
     nc.addObserver(self, selector: #selector(logout), name: .logout, object: nil)
@@ -60,11 +84,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
     }
   }
 
-  func sceneDidBecomeActive(_: UIScene) {
+  func sceneDidBecomeActive(_ scene: UIScene) {
     guard services != nil else { return }
     services.reachability.startNotifier()
 
-    if let vc = navigationController.topViewController as? MainViewController {
+    #if targetEnvironment(macCatalyst)
+      if #available(macCatalyst 16.0, *),
+         let windowScene = scene as? UIWindowScene,
+         !UserDefaults.standard.bool(forKey: Self.kDidSetInitialWindowSizeKey) {
+        let defaultSize = CGSize(width: 1120, height: 760)
+        let screenBounds = windowScene.screen.bounds
+        let origin = CGPoint(x: max(40, (screenBounds.width - defaultSize.width) / 2),
+                             y: max(40, (screenBounds.height - defaultSize.height) / 2))
+        UserDefaults.standard.set(true, forKey: Self.kDidSetInitialWindowSizeKey)
+        windowScene.requestGeometryUpdate(.Mac(systemFrame: CGRect(origin: origin,
+                                                                   size: defaultSize))) { _ in
+          UserDefaults.standard.set(false, forKey: Self.kDidSetInitialWindowSizeKey)
+        }
+      }
+    #endif
+
+    if let splitVC = mainSplitViewController,
+       splitVC.detailNavigationController.topViewController is MainViewController {
+      splitVC.refresh(quick: true)
+    } else if let vc = navigationController?.topViewController as? MainViewController {
       vc.refresh(quick: true)
     }
   }
@@ -90,6 +133,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   }
 
   private func startUserActivity(type userActivityType: String) {
+    if let splitVC = mainSplitViewController {
+      if userActivityType == SiriShortcutHelper.ShortcutType.reviews.rawValue {
+        splitVC.startReviews()
+      } else if userActivityType == SiriShortcutHelper.ShortcutType.lessons.rawValue {
+        splitVC.startLessons()
+      }
+      return
+    }
     guard let mainVC = findMainWaniKaniTabViewController() else {
       return
     }
@@ -123,6 +174,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   }
 
   private func findMainWaniKaniTabViewController() -> MainWaniKaniTabViewController? {
+    if let splitVC = mainSplitViewController {
+      return splitVC.mainWaniKaniTabViewController
+    }
     for vc in navigationController.viewControllers {
       if let vc = vc as? MainViewController {
         return vc.tabBarViewController?.waniKaniViewController
@@ -132,9 +186,31 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   }
 
   private func pushLoginViewController() {
-    let vc = StoryboardScene.Login.initialScene.instantiate()
-    vc.delegate = self
-    navigationController.setViewControllers([vc], animated: false)
+    let installLogin = {
+      #if targetEnvironment(macCatalyst)
+        self.toolbarCoordinator?.detach()
+        self.toolbarCoordinator = nil
+        self.window?.overrideUserInterfaceStyle = .dark
+        self.window?.windowScene?.titlebar?.titleVisibility = .hidden
+      #endif
+
+      self.mainSplitViewController = nil
+
+      let vc = StoryboardScene.Login.initialScene.instantiate()
+      vc.delegate = self
+      let loginNav = NavigationController(rootViewController: vc)
+      self.navigationController = loginNav
+      NavigationController.shared = loginNav
+      self.window?.rootViewController = loginNav
+    }
+
+    if let root = window?.rootViewController, root.presentedViewController != nil {
+      root.dismiss(animated: false) {
+        installLogin()
+      }
+    } else {
+      installLogin()
+    }
   }
 
   private func setMainViewControllerAnimated(animated: Bool, clearUserData: Bool) {
@@ -152,9 +228,49 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
     }
 
     let pushMainViewController = { () in
-      let vc = StoryboardScene.Main.initialScene.instantiate()
-      vc.setup(services: self.services)
-      self.navigationController.setViewControllers([vc], animated: animated)
+      let useSplitShell: Bool
+      #if targetEnvironment(macCatalyst)
+        useSplitShell = true
+      #else
+        useSplitShell = UIDevice.current.userInterfaceIdiom != .phone
+      #endif
+
+      if !useSplitShell {
+        // Preserve the native single-column NavigationController root on iPhone.
+        self.mainSplitViewController = nil
+        let vc = StoryboardScene.Main.initialScene.instantiate()
+        vc.setup(services: self.services)
+        self.navigationController.setViewControllers([vc], animated: animated)
+        NavigationController.shared = self.navigationController
+        self.window?.rootViewController = self.navigationController
+        return
+      }
+
+      let splitVC = MainSplitViewController(services: self.services)
+      self.mainSplitViewController = splitVC
+      self.navigationController = splitVC.detailNavigationController
+      NavigationController.shared = splitVC.detailNavigationController
+
+      if let window = self.window {
+        window.setInterfaceStyle(Settings.interfaceStyle)
+        if animated {
+          UIView.transition(with: window, duration: 0.25, options: .transitionCrossDissolve) {
+            window.rootViewController = splitVC
+          }
+        } else {
+          window.rootViewController = splitVC
+        }
+
+        #if targetEnvironment(macCatalyst)
+          if let windowScene = window.windowScene {
+            let coordinator = MacToolbarCoordinator(windowScene: windowScene,
+                                                    splitViewController: splitVC)
+            splitVC.toolbarCoordinator = coordinator
+            coordinator.attach()
+            self.toolbarCoordinator = coordinator
+          }
+        #endif
+      }
     }
 
     // Do a sync before pushing the main view controller if this was a new login.
@@ -213,9 +329,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
 
     switch components[0] {
     case "reviews":
-      mainVC.perform(segue: StoryboardSegue.Main.startReviews)
+      if let splitVC = mainSplitViewController {
+        splitVC.startReviews()
+      } else {
+        mainVC.perform(segue: StoryboardSegue.Main.startReviews)
+      }
     case "lessons":
-      mainVC.perform(segue: StoryboardSegue.Main.startLessons)
+      if let splitVC = mainSplitViewController {
+        splitVC.startLessons()
+      } else {
+        mainVC.perform(segue: StoryboardSegue.Main.startLessons)
+      }
     case "subject":
       if components.count > 1,
          let subjectID = Int64(components[1]),

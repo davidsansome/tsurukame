@@ -19,6 +19,7 @@ class MainTabBarViewController: UITabBarController {
   weak var waniKaniTabDelegate: MainWaniKaniTabViewController.Delegate?
   weak var waniKaniViewController: MainWaniKaniTabViewController?
   weak var practiceViewController: MainPracticeTabViewController?
+  private(set) var isSidebarMode = false
 
   func setup(services: TKMServices, waniKaniTabDelegate: MainWaniKaniTabViewController.Delegate?) {
     self.services = services
@@ -43,21 +44,20 @@ class MainTabBarViewController: UITabBarController {
 
     super.viewDidLoad()
 
-    if !FeatureFlags.showOtherPracticeModes {
-      if #available(iOS 18.0, *) {
-        setTabBarHidden(true, animated: false)
-      } else {
-        tabBar.isHidden = true
-      }
+    if #available(iOS 18.0, *) {
+      // Keep the tab bar in standard tabBar mode so iPadOS/macOS 18+ never promotes this
+      // embedded tab bar controller into a floating top pill that leaks over pushed views.
+      mode = .tabBar
     }
 
+    applyTabBarVisibility()
     view.backgroundColor = .clear
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
 
-    if !FeatureFlags.showOtherPracticeModes {
+    if isSidebarMode || !FeatureFlags.showOtherPracticeModes {
       if #unavailable(iOS 18.0), let vc = selectedViewController, vc.isViewLoaded {
         // Setting tabBar.isHidden = true on iOS < 18 can still leave the tab bar's height in the
         // child view controller's bottom safeAreaInsets. Cancel out only the extra inset beyond
@@ -68,6 +68,26 @@ class MainTabBarViewController: UITabBarController {
           vc.additionalSafeAreaInsets.bottom = -extraTabBarInset
         }
       }
+    }
+  }
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    applyTabBarVisibility()
+  }
+
+  func setSidebarMode(_ enabled: Bool) {
+    isSidebarMode = enabled
+    if isViewLoaded {
+      applyTabBarVisibility()
+    }
+  }
+
+  private func applyTabBarVisibility() {
+    let shouldHide = isSidebarMode || !FeatureFlags.showOtherPracticeModes
+    tabBar.isHidden = shouldHide
+    if #available(iOS 18.0, *) {
+      setTabBarHidden(shouldHide, animated: false)
     }
   }
 

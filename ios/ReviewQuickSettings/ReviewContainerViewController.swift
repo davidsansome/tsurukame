@@ -16,9 +16,23 @@ import Foundation
 import MMDrawerController
 
 class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDelegate,
-  ReviewQuickSettingsMenuDelegate {
+  ReviewQuickSettingsMenuDelegate, UIPopoverPresentationControllerDelegate {
   var services: TKMServices!
   var reviewVC: ReviewViewController!
+
+  private var usesPopoverQuickSettings: Bool {
+    #if targetEnvironment(macCatalyst)
+      return true
+    #else
+      return ProcessInfo.processInfo.isiOSAppOnMac ||
+        (traitCollection.userInterfaceIdiom != .phone &&
+          traitCollection.horizontalSizeClass == .regular)
+    #endif
+  }
+
+  private func updateDrawerGestureMode() {
+    openDrawerGestureModeMask = usesPopoverQuickSettings ? [] : .bezelPanningCenterView
+  }
 
   func setup(services: TKMServices, items: [ReviewItem], isPracticeSession: Bool = false) {
     self.services = services
@@ -61,10 +75,24 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
 
   // MARK: - UIViewController
 
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    updateDrawerGestureMode()
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    if previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
+      updateDrawerGestureMode()
+    }
+  }
+
   override func viewWillAppear(_ animated: Bool) {
     if isInSettingsVc {
       isInSettingsVc = false
-      closeDrawer(animated: false, completion: nil)
+      if openSide != .none {
+        closeDrawer(animated: false, completion: nil)
+      }
       reviewVC.quickSettingsChanged()
     }
     super.viewWillAppear(animated)
@@ -76,9 +104,68 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
     Settings.enableCheats
   }
 
-  func tappedMenuButton(reviewViewController _: ReviewViewController, menuButton _: UIButton) {
-    (rightDrawerViewController as! UINavigationController).popToRootViewController(animated: false)
-    open(.right, animated: true, completion: nil)
+  func tappedMenuButton(reviewViewController _: ReviewViewController, menuButton: UIButton) {
+    guard usesPopoverQuickSettings else {
+      (rightDrawerViewController as! UINavigationController)
+        .popToRootViewController(animated: false)
+      open(.right, animated: true, completion: nil)
+      return
+    }
+
+    if presentedViewController != nil {
+      dismiss(animated: true) { [weak self] in
+        self?.reviewVC.quickSettingsMenuDidClose()
+        self?.reviewVC.focusAnswerField()
+      }
+      return
+    }
+
+    let popoverNav = makeQuickSettingsPopoverController(anchoredTo: menuButton)
+    reviewVC.quickSettingsMenuWillOpen()
+    reviewVC.view.endEditing(true)
+    present(popoverNav, animated: true)
+  }
+
+  private func makeQuickSettingsPopoverController(anchoredTo anchor: UIView)
+    -> UINavigationController {
+    let menuVC = ReviewQuickSettingsMenu(services: services, delegate: self)
+    let nav = UINavigationController(rootViewController: menuVC)
+    nav.overrideUserInterfaceStyle = .dark
+    nav.navigationBar.tintColor = .white
+
+    let appearance = UINavigationBarAppearance()
+    appearance.configureWithOpaqueBackground()
+    appearance.backgroundColor = TKMStyle.Color.night
+    appearance.titleTextAttributes = [.foregroundColor: TKMStyle.Color.onNight]
+    appearance.shadowColor = UIColor.white.withAlphaComponent(0.12)
+    nav.navigationBar.standardAppearance = appearance
+    nav.navigationBar.scrollEdgeAppearance = appearance
+    nav.navigationBar.compactAppearance = appearance
+
+    nav.modalPresentationStyle = .popover
+    nav.preferredContentSize = CGSize(width: 320, height: 360)
+    if let popover = nav.popoverPresentationController {
+      popover.sourceView = anchor
+      popover.sourceRect = anchor.bounds
+      popover.permittedArrowDirections = .up
+      popover.popoverLayoutMargins = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+      popover.backgroundColor = TKMStyle.Color.night
+      popover.delegate = self
+    }
+    return nav
+  }
+
+  // MARK: - UIPopoverPresentationControllerDelegate
+
+  func adaptivePresentationStyle(for _: UIPresentationController,
+                                 traitCollection _: UITraitCollection)
+    -> UIModalPresentationStyle {
+    .none
+  }
+
+  func presentationControllerDidDismiss(_: UIPresentationController) {
+    reviewVC.quickSettingsMenuDidClose()
+    reviewVC.focusAnswerField()
   }
 
   func tappedCloseButton(reviewViewController _: ReviewViewController, closeButton: UIButton) {
@@ -110,7 +197,13 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
 
   func closeMenuAndPush(viewController: UIViewController) {
     isInSettingsVc = true
-    navigationController?.pushViewController(viewController, animated: true)
+    if presentedViewController != nil {
+      dismiss(animated: false) { [weak self] in
+        self?.navigationController?.pushViewController(viewController, animated: true)
+      }
+    } else {
+      navigationController?.pushViewController(viewController, animated: true)
+    }
   }
 
   func quickSettingsChanged() {

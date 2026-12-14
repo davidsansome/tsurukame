@@ -17,12 +17,13 @@ import Foundation
 import Foundation
 import WaniKaniAPI
 
-class SubjectsByCategoryViewController: UITableViewController, SubjectDelegate, TKMViewController {
+class SubjectsByCategoryViewController: UITableViewController, SubjectDelegate, TKMViewController,
+  UIPointerInteractionDelegate {
   private var services: TKMServices!
   private(set) var category: SRSStageCategory!
   private var showAnswers: Bool!
   private var model: TableModel?
-  private var answerButton: ShowAnswersButton!
+  private var answerButton: ShowAnswersPillControl!
   private lazy var cards = TableCards(tableView: tableView)
 
   func setup(services: TKMServices, category: SRSStageCategory, showAnswers: Bool) {
@@ -42,7 +43,7 @@ class SubjectsByCategoryViewController: UITableViewController, SubjectDelegate, 
     navigationItem.title = category.description
     navigationItem.largeTitleDisplayMode = .always
 
-    answerButton = ShowAnswersButton(isOn: showAnswers)
+    answerButton = ShowAnswersPillControl(isOn: showAnswers)
     answerButton.onChange = { [unowned self] in self.setShowAnswers($0, animated: true) }
     let answerItem = UIBarButtonItem(customView: answerButton)
     if #available(iOS 26.0, *) {
@@ -72,7 +73,7 @@ class SubjectsByCategoryViewController: UITableViewController, SubjectDelegate, 
       return a.level < b.level
     }
 
-    let model = MutableTableModel(tableView: tableView)
+    let model = MutableTableModel(tableView: tableView, delegate: self)
     let types: [(TKMSubject.TypeEnum, String)] =
       [(.radical, "Radicals"), (.kanji, "Kanji"), (.vocabulary, "Vocabulary")]
     for (type, name) in types {
@@ -102,6 +103,38 @@ class SubjectsByCategoryViewController: UITableViewController, SubjectDelegate, 
     if isViewLoaded {
       setSubjectListAnswersShown(value, model: model, tableView: tableView, animated: animated)
     }
+  }
+
+  // MARK: - UITableViewDelegate
+
+  override func tableView(_: UITableView,
+                          contextMenuConfigurationForRowAt indexPath: IndexPath,
+                          point _: CGPoint) -> UIContextMenuConfiguration? {
+    guard let model = model else { return nil }
+    let modelPath = model.viewIndexPathToModelIndexPath(indexPath)
+    guard let item = model.item(inSection: modelPath.section, atRow: modelPath.row)
+      as? SubjectListItem else {
+      return nil
+    }
+    return SubjectCatalogueHelpers.contextMenuConfiguration(for: item.subject) { [weak self] in
+      self?.didTapSubject(item.subject)
+    }
+  }
+
+  override func tableView(_: UITableView, willDisplay cell: UITableViewCell,
+                          forRowAt _: IndexPath) {
+    if !cell.interactions.contains(where: { $0 is UIPointerInteraction }) {
+      cell.addInteraction(UIPointerInteraction(delegate: self))
+    }
+  }
+
+  func pointerInteraction(_ interaction: UIPointerInteraction,
+                          styleFor _: UIPointerRegion) -> UIPointerStyle? {
+    guard let view = interaction.view else { return nil }
+    return UIPointerStyle(effect: .hover(UITargetedPreview(view: view),
+                                         preferredTintMode: .overlay,
+                                         prefersShadow: false,
+                                         prefersScaledContent: false))
   }
 
   // MARK: - SubjectDelegate

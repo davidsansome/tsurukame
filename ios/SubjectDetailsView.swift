@@ -107,6 +107,46 @@ private func dateFormatter(dateStyle: DateFormatter.Style,
   return ret
 }
 
+private let kMaxReadableDetailWidth: CGFloat = 740
+
+// Separate delegate helper so SubjectDetailsView (a UITableView subclass) never forwards
+// UITableViewDelegate / UIScrollViewDelegate selectors back to itself.
+private final class SubjectDetailsTableDelegate: NSObject, UITableViewDelegate,
+  UIPointerInteractionDelegate {
+  private weak var owner: SubjectDetailsView?
+
+  init(owner: SubjectDetailsView) {
+    self.owner = owner
+  }
+
+  func tableView(_: UITableView,
+                 contextMenuConfigurationForRowAt indexPath: IndexPath,
+                 point _: CGPoint) -> UIContextMenuConfiguration? {
+    owner?.contextMenuConfiguration(forRowAt: indexPath)
+  }
+
+  func tableView(_: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+    guard let owner = owner, owner.isSubjectRow(at: indexPath) else { return }
+    if !cell.interactions.contains(where: { $0 is UIPointerInteraction }) {
+      cell.addInteraction(UIPointerInteraction(delegate: self))
+    }
+  }
+
+  func pointerInteraction(_ interaction: UIPointerInteraction,
+                          styleFor _: UIPointerRegion) -> UIPointerStyle? {
+    guard let owner = owner,
+          let cell = interaction.view as? UITableViewCell,
+          let indexPath = owner.indexPath(for: cell),
+          owner.isSubjectRow(at: indexPath) else {
+      return nil
+    }
+    return UIPointerStyle(effect: .hover(UITargetedPreview(view: cell),
+                                         preferredTintMode: .overlay,
+                                         prefersShadow: false,
+                                         prefersScaledContent: false))
+  }
+}
+
 class SubjectDetailsView: UITableView, SubjectChipDelegate {
   private let statsDateFormatter = dateFormatter(dateStyle: .medium, timeStyle: .short)
 
@@ -126,6 +166,8 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
 
   private var readingItem: ReadingModelItem?
   private var tableModel: MutableTableModel?
+  private lazy var tableDelegate = SubjectDetailsTableDelegate(owner: self)
+  private var defaultHorizontalMargins: (leading: CGFloat, trailing: CGFloat)?
   private var lastSubjectChipTapped: SubjectChip?
 
   private var studyMaterials: TKMStudyMaterials!
@@ -142,6 +184,51 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     self.services = services
     subjectDelegate = delegate
     backgroundColor = TKMStyle.Color.background
+    cellLayoutMarginsFollowReadableWidth = false
+  }
+
+  override func layoutSubviews() {
+    if updateReadableMargins() {
+      UIView.performWithoutAnimation {
+        super.layoutSubviews()
+        for subview in subviews {
+          subview.layoutIfNeeded()
+        }
+      }
+    } else {
+      super.layoutSubviews()
+    }
+  }
+
+  /// Updates horizontal layout margins to center content on wide screens.
+  /// Returns `true` if `directionalLayoutMargins` changed and subviews should re-layout without
+  /// animation.
+  private func updateReadableMargins() -> Bool {
+    guard window != nil else { return false }
+    if defaultHorizontalMargins == nil {
+      defaultHorizontalMargins = (directionalLayoutMargins.leading,
+                                  directionalLayoutMargins.trailing)
+    }
+    let defaults = defaultHorizontalMargins ?? (16, 16)
+    let leadingMargin: CGFloat
+    let trailingMargin: CGFloat
+    if bounds.width > kMaxReadableDetailWidth + defaults.leading + defaults.trailing {
+      let centered = floor((bounds.width - kMaxReadableDetailWidth) / 2)
+      leadingMargin = max(defaults.leading, centered)
+      trailingMargin = max(defaults.trailing, centered)
+    } else {
+      leadingMargin = defaults.leading
+      trailingMargin = defaults.trailing
+    }
+    if abs(directionalLayoutMargins.leading - leadingMargin) > 0.5 ||
+      abs(directionalLayoutMargins.trailing - trailingMargin) > 0.5 {
+      var margins = directionalLayoutMargins
+      margins.leading = leadingMargin
+      margins.trailing = trailingMargin
+      directionalLayoutMargins = margins
+      return true
+    }
+    return false
   }
 
   public func saveStudyMaterials() {
@@ -248,6 +335,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     let itemIndexPath = model.add(item)
 
     item.rightButtonImage = Asset.baselineEditBlack24pt.image
+    item.rightButtonAccessibilityLabel = "Edit synonyms"
     item.rightButtonCallback = { [unowned self, unowned model, unowned item] cell in
       self.performBatchUpdates { [unowned self, unowned model, unowned item] in
         self.editMeaningSynonyms(item: item, itemIndexPath: itemIndexPath, cell: cell,
@@ -279,6 +367,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
                                                 rightButtonImage: Asset.baselineCancelBlack24pt
                                                   .image,
                                                 font: UIFont.systemFont(ofSize: kFontSize))
+        synonymItem.rightButtonAccessibilityLabel = "Remove synonym"
         let indexPath = model.add(synonymItem, toSection: itemIndexPath.section)
         synonymItem.rightButtonCallback = { [unowned self] _ in
           self.tableModel?.setIndexPath(indexPath, hidden: true)
@@ -543,6 +632,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
                                            placeholderText: "Add a note",
                                            rightButtonImage: Asset.baselineEditBlack24pt.image,
                                            font: UIFont.systemFont(ofSize: kFontSize))
+      noteItem.rightButtonAccessibilityLabel = "Edit note"
 
       // When editing starts, show the original HTML
       noteItem.rightButtonCallback = { [weak noteItem] cell in
@@ -572,6 +662,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       let noteIndex = model.add(noteItem, hidden: true)
 
       explanationItem?.rightButtonImage = Asset.baselineNoteAddBlack24pt.image
+      explanationItem?.rightButtonAccessibilityLabel = "Add note"
       explanationItem?.rightButtonCallback = { [unowned self] (cell: AttributedModelCell) in
         cell.removeRightButton()
         // Show the note item.
@@ -631,7 +722,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       print(subject)
     }
 
-    let model = MutableTableModel(tableView: self), isReview = task != nil
+    let model = MutableTableModel(tableView: self, delegate: tableDelegate), isReview = task != nil
     model.useSectionHeaderHeightFromView = true
 
     readingItem = nil
@@ -827,6 +918,27 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     // is removed from the hierarcy.
     if superview == nil {
       tableModel = nil
+    }
+  }
+
+  // MARK: - Context menu & pointer helpers
+
+  fileprivate func isSubjectRow(at indexPath: IndexPath) -> Bool {
+    guard let model = tableModel else { return false }
+    let modelPath = model.viewIndexPathToModelIndexPath(indexPath)
+    return model.item(inSection: modelPath.section, atRow: modelPath.row) is SubjectModelItem
+  }
+
+  fileprivate func contextMenuConfiguration(forRowAt indexPath: IndexPath)
+    -> UIContextMenuConfiguration? {
+    guard let model = tableModel else { return nil }
+    let modelPath = model.viewIndexPathToModelIndexPath(indexPath)
+    guard let item = model.item(inSection: modelPath.section, atRow: modelPath.row)
+      as? SubjectModelItem else {
+      return nil
+    }
+    return SubjectCatalogueHelpers.contextMenuConfiguration(for: item.subject) { [weak self] in
+      self?.subjectDelegate?.didTapSubject(item.subject)
     }
   }
 

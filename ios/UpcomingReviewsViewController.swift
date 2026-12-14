@@ -71,6 +71,7 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
     navigationItem.largeTitleDisplayMode = .always
     tableView.backgroundColor = TKMStyle.Color.background
     tableView.separatorStyle = .none
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -81,6 +82,7 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
     cards.layout()
   }
 

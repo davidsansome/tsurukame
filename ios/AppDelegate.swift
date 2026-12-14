@@ -147,8 +147,42 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       action == #selector(zoomReset) {
       return true
     }
+
+    let splitVC = SceneDelegate.activeSplitViewController
+    let hasSplitShell = splitVC != nil && services?.localCachingClient != nil
+    let hasModal = splitVC?.presentedViewController != nil
+    let inFocusSession = splitVC?.isInFocusSession ??
+      (NavigationController.shared?.viewControllers.contains {
+        $0 is ReviewContainerViewController || $0 is LessonsViewController
+      } ?? false)
+
     if action == #selector(handleRefreshAction(_:)) {
+      if let splitVC = splitVC {
+        return splitVC.canFullRefresh && !hasModal
+      }
       return NavigationController.shared?.topViewController is MainViewController
+    }
+    if action == #selector(openSettingsCommand(_:)) ||
+      action == #selector(openSearchCommand(_:)) {
+      return hasSplitShell && !inFocusSession
+    }
+    if action == #selector(showDashboardCommand(_:)) {
+      return hasSplitShell && !inFocusSession && !hasModal
+    }
+    if action == #selector(showPracticeCommand(_:)) {
+      return hasSplitShell && !inFocusSession && !hasModal && FeatureFlags.showOtherPracticeModes
+    }
+    if action == #selector(startReviewsCommand(_:)) {
+      return hasSplitShell && !inFocusSession && !hasModal &&
+        (services.localCachingClient.availableReviewCount > 0)
+    }
+    if action == #selector(startLessonsCommand(_:)) {
+      return hasSplitShell && !inFocusSession && !hasModal &&
+        (services.localCachingClient.availableLessonCount > 0)
+    }
+    if action == #selector(navigateBackCommand(_:)) {
+      return !inFocusSession && !hasModal &&
+        (NavigationController.shared?.viewControllers.count ?? 0) > 1
     }
     return super.canPerformAction(action, withSender: sender)
   }
@@ -166,8 +200,43 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   @objc func handleRefreshAction(_: Any) {
-    if let vc = NavigationController.shared?.topViewController as? MainViewController {
+    if let splitVC = SceneDelegate.activeSplitViewController {
+      splitVC.refresh(quick: false)
+    } else if let vc = NavigationController.shared?.topViewController as? MainViewController {
       vc.refresh(quick: false)
+    }
+  }
+
+  @objc func openSettingsCommand(_: Any) {
+    SceneDelegate.activeSplitViewController?.presentSettings()
+  }
+
+  @objc func openSearchCommand(_: Any) {
+    SceneDelegate.activeSplitViewController?.presentSearch()
+  }
+
+  @objc func showDashboardCommand(_: Any) {
+    SceneDelegate.activeSplitViewController?.showDashboard()
+  }
+
+  @objc func showPracticeCommand(_: Any) {
+    guard FeatureFlags.showOtherPracticeModes else { return }
+    SceneDelegate.activeSplitViewController?.showPractice()
+  }
+
+  @objc func startReviewsCommand(_: Any) {
+    SceneDelegate.activeSplitViewController?.startReviews()
+  }
+
+  @objc func startLessonsCommand(_: Any) {
+    SceneDelegate.activeSplitViewController?.startLessons()
+  }
+
+  @objc func navigateBackCommand(_: Any) {
+    if let splitVC = SceneDelegate.activeSplitViewController {
+      splitVC.navigateBack()
+    } else if let nav = NavigationController.shared, nav.viewControllers.count > 1 {
+      nav.popViewController(animated: true)
     }
   }
 
@@ -175,33 +244,102 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     super.buildMenu(with: builder)
     guard builder.system == .main else { return }
 
-    #if !targetEnvironment(macCatalyst)
-      // Add Zoom functionality only on Mac Designed for iPad
-      if ProcessInfo.processInfo.isiOSAppOnMac {
-        // Removes unused system Format menu to avoid conflicts with Zoom menu
-        builder.remove(menu: .format)
-
-        let zoomIn = UIKeyCommand(title: "Zoom In",
-                                  action: #selector(NavigationController.zoomIn),
-                                  input: "+",
-                                  modifierFlags: .command)
-        let zoomOut = UIKeyCommand(title: "Zoom Out",
-                                   action: #selector(NavigationController.zoomOut),
-                                   input: "-",
-                                   modifierFlags: .command)
-        let zoomReset = UIKeyCommand(title: "Actual Size",
-                                     action: #selector(NavigationController.zoomReset),
-                                     input: "0",
-                                     modifierFlags: .command)
-
-        let zoomMenu = UIMenu(title: "Zoom",
+    // Application menu: Settings… (⌘,)
+    let settingsCommand = UIKeyCommand(title: "Settings…",
+                                       action: #selector(openSettingsCommand(_:)),
+                                       input: ",",
+                                       modifierFlags: .command)
+    let settingsMenu = UIMenu(title: "",
                               image: nil,
-                              identifier: UIMenu.Identifier("app.tsurukame.menu.zoom"),
-                              children: [zoomIn, zoomOut, zoomReset])
+                              identifier: UIMenu.Identifier("app.tsurukame.menu.settings"),
+                              options: .displayInline,
+                              children: [settingsCommand])
+    builder.insertSibling(settingsMenu, afterMenu: .about)
 
-        builder.insertChild(zoomMenu, atEndOfMenu: .view)
-      }
+    // Edit menu: Search (⌘F) — remove system Find menu first to avoid duplicate ⌘F bindings.
+    builder.remove(menu: .find)
+    let searchCommand = UIKeyCommand(title: "Search",
+                                     action: #selector(openSearchCommand(_:)),
+                                     input: "f",
+                                     modifierFlags: .command)
+    let searchMenu = UIMenu(title: "",
+                            image: nil,
+                            identifier: UIMenu.Identifier("app.tsurukame.menu.search"),
+                            options: .displayInline,
+                            children: [searchCommand])
+    builder.insertChild(searchMenu, atEndOfMenu: .edit)
+
+    // Study commands: Start Reviews (⌘R), Start Lessons (⌘L)
+    let startReviewsCommand = UIKeyCommand(title: "Start Reviews",
+                                           action: #selector(startReviewsCommand(_:)),
+                                           input: "r",
+                                           modifierFlags: .command)
+    let startLessonsCommand = UIKeyCommand(title: "Start Lessons",
+                                           action: #selector(startLessonsCommand(_:)),
+                                           input: "l",
+                                           modifierFlags: .command)
+    let studyMenu = UIMenu(title: "Study",
+                           image: nil,
+                           identifier: UIMenu.Identifier("app.tsurukame.menu.study"),
+                           children: [startReviewsCommand, startLessonsCommand])
+    builder.insertSibling(studyMenu, afterMenu: .view)
+
+    // View menu: Navigation shortcuts (Dashboard ⌘1, optional Practice ⌘2, Back ⌘[)
+    let dashboardCommand = UIKeyCommand(title: "Dashboard",
+                                        action: #selector(showDashboardCommand(_:)),
+                                        input: "1",
+                                        modifierFlags: .command)
+    let backCommand = UIKeyCommand(title: "Back",
+                                   action: #selector(navigateBackCommand(_:)),
+                                   input: "[",
+                                   modifierFlags: .command)
+    var navigationChildren: [UIMenuElement] = [dashboardCommand]
+    if FeatureFlags.showOtherPracticeModes {
+      let practiceCommand = UIKeyCommand(title: "Practice",
+                                         action: #selector(showPracticeCommand(_:)),
+                                         input: "2",
+                                         modifierFlags: .command)
+      navigationChildren.append(practiceCommand)
+    }
+    navigationChildren.append(backCommand)
+    let navigationMenu = UIMenu(title: "",
+                                image: nil,
+                                identifier: UIMenu.Identifier("app.tsurukame.menu.navigation"),
+                                options: .displayInline,
+                                children: navigationChildren)
+    builder.insertChild(navigationMenu, atStartOfMenu: .view)
+
+    // Zoom commands on Mac Catalyst and Mac Designed for iPad
+    #if targetEnvironment(macCatalyst)
+      let supportsZoom = true
+    #else
+      let supportsZoom = ProcessInfo.processInfo.isiOSAppOnMac
     #endif
+
+    if supportsZoom {
+      // Remove unused system Format menu to avoid conflicts with Zoom menu.
+      builder.remove(menu: .format)
+
+      let zoomIn = UIKeyCommand(title: "Zoom In",
+                                action: #selector(self.zoomIn),
+                                input: "+",
+                                modifierFlags: .command)
+      let zoomOut = UIKeyCommand(title: "Zoom Out",
+                                 action: #selector(self.zoomOut),
+                                 input: "-",
+                                 modifierFlags: .command)
+      let zoomReset = UIKeyCommand(title: "Actual Size",
+                                   action: #selector(self.zoomReset),
+                                   input: "0",
+                                   modifierFlags: .command)
+
+      let zoomMenu = UIMenu(title: "Zoom",
+                            image: nil,
+                            identifier: UIMenu.Identifier("app.tsurukame.menu.zoom"),
+                            children: [zoomIn, zoomOut, zoomReset])
+
+      builder.insertChild(zoomMenu, atEndOfMenu: .view)
+    }
 
     let refreshCommand = UIKeyCommand(title: "Full Refresh",
                                       action: #selector(handleRefreshAction(_:)),

@@ -15,9 +15,12 @@
 import Foundation
 import WaniKaniAPI
 
+private let kMaxSummaryWidth: CGFloat = 700.0
+
 class ReviewSummaryViewController: UITableViewController, SubjectDelegate {
   private var services: TKMServices!
   private var model: TableModel!
+  private var savedTableMargins: (margins: NSDirectionalEdgeInsets, followReadableWidth: Bool)?
 
   func setup(services: TKMServices, items: [ReviewItem]) {
     self.services = services
@@ -67,9 +70,51 @@ class ReviewSummaryViewController: UITableViewController, SubjectDelegate {
     self.model = model
   }
 
+  private var isWideLayout: Bool {
+    #if targetEnvironment(macCatalyst)
+      return true
+    #else
+      return ProcessInfo.processInfo.isiOSAppOnMac ||
+        (traitCollection.userInterfaceIdiom != .phone &&
+          traitCollection.horizontalSizeClass == .regular)
+    #endif
+  }
+
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    becomeFirstResponder()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let width = tableView.bounds.width
+    guard width > 0 else { return }
+    if isWideLayout, width > kMaxSummaryWidth + 40 {
+      if savedTableMargins == nil {
+        savedTableMargins = (tableView.directionalLayoutMargins,
+                             tableView.cellLayoutMarginsFollowReadableWidth)
+      }
+      let margin = (width - kMaxSummaryWidth) / 2
+      if tableView.directionalLayoutMargins.leading != margin ||
+        tableView.preservesSuperviewLayoutMargins {
+        tableView.cellLayoutMarginsFollowReadableWidth = false
+        tableView.preservesSuperviewLayoutMargins = false
+        tableView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0,
+                                                                     leading: margin,
+                                                                     bottom: 0,
+                                                                     trailing: margin)
+      }
+    } else if let saved = savedTableMargins {
+      tableView.directionalLayoutMargins = saved.margins
+      tableView.cellLayoutMarginsFollowReadableWidth = saved.followReadableWidth
+      tableView.preservesSuperviewLayoutMargins = true
+      savedTableMargins = nil
+    }
   }
 
   @IBAction private func doneClicked() {
@@ -85,7 +130,13 @@ class ReviewSummaryViewController: UITableViewController, SubjectDelegate {
       UIKeyCommand(input: "\r",
                    modifierFlags: [],
                    action: #selector(doneClicked),
-                   discoverabilityTitle: "Dismiss review session results"),
+                   discoverabilityTitle: "Done"),
+      UIKeyCommand(input: "\u{3}",
+                   modifierFlags: [],
+                   action: #selector(doneClicked)),
+      UIKeyCommand(input: UIKeyCommand.inputEscape,
+                   modifierFlags: [],
+                   action: #selector(doneClicked)),
     ]
   }
 

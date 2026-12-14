@@ -17,6 +17,7 @@ import UIKit
 import WaniKaniAPI
 
 private let kColumns = 4
+private let kMaxReadableWidth: CGFloat = 740
 private let kTileHeight: CGFloat = 84
 private let kTileSpacing: CGFloat = 8
 private let kSectionHeaderKind = UICollectionView.elementKindSectionHeader
@@ -83,14 +84,14 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
     NSLayoutConstraint.activate([
       collectionView.topAnchor.constraint(equalTo: view.topAnchor),
-      collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      collectionView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      collectionView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       filterBanner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      filterBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      filterBanner.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      filterBanner.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      filterBanner.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
     updateSelection()
@@ -289,26 +290,36 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
   // MARK: - Layout
 
   private func makeLayout() -> UICollectionViewLayout {
-    // Each tile is padded by half the spacing, so the section is inset by that much less.
-    let halfSpacing = kTileSpacing / 2
-    let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1 / CGFloat(kColumns)),
-                                          heightDimension: .fractionalHeight(1))
-    let item = NSCollectionLayoutItem(layoutSize: itemSize)
-    item.contentInsets = .init(top: halfSpacing, leading: halfSpacing, bottom: halfSpacing,
-                               trailing: halfSpacing)
-    let groupSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
-                                           heightDimension: .absolute(kTileHeight + kTileSpacing))
-    let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
-    let section = NSCollectionLayoutSection(group: group)
-    section.contentInsets = .init(top: 0, leading: 16 - halfSpacing, bottom: 14 - halfSpacing,
-                                  trailing: 16 - halfSpacing)
-    let headerSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
-                                            heightDimension: .estimated(30))
-    let header = NSCollectionLayoutBoundarySupplementaryItem(layoutSize: headerSize,
-                                                             elementKind: kSectionHeaderKind,
-                                                             alignment: .top)
-    section.boundarySupplementaryItems = [header]
-    return UICollectionViewCompositionalLayout(section: section)
+    UICollectionViewCompositionalLayout { _, environment in
+      // Each tile is padded by half the spacing, so the section is inset by that much less.
+      let halfSpacing = kTileSpacing / 2
+      let availableWidth = environment.container.effectiveContentSize.width
+      let horizontalInset = max(16, floor((availableWidth - kMaxReadableWidth) / 2))
+      let contentWidth = max(0, availableWidth - horizontalInset * 2)
+      let columns = availableWidth >= 600
+        ? max(kColumns, min(6, Int(floor(contentWidth / 110))))
+        : kColumns
+
+      let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1 / CGFloat(columns)),
+                                            heightDimension: .fractionalHeight(1))
+      let item = NSCollectionLayoutItem(layoutSize: itemSize)
+      item.contentInsets = .init(top: halfSpacing, leading: halfSpacing, bottom: halfSpacing,
+                                 trailing: halfSpacing)
+      let groupSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
+                                             heightDimension: .absolute(kTileHeight + kTileSpacing))
+      let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
+      let section = NSCollectionLayoutSection(group: group)
+      section.contentInsets = .init(top: 0, leading: horizontalInset - halfSpacing,
+                                    bottom: 14 - halfSpacing,
+                                    trailing: horizontalInset - halfSpacing)
+      let headerSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
+                                              heightDimension: .estimated(30))
+      let header = NSCollectionLayoutBoundarySupplementaryItem(layoutSize: headerSize,
+                                                               elementKind: kSectionHeaderKind,
+                                                               alignment: .top)
+      section.boundarySupplementaryItems = [header]
+      return section
+    }
   }
 
   // MARK: - UICollectionViewDataSource
@@ -356,7 +367,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
 
 // A subject in its type's colour, with its primary meaning underneath. When selected it gets an
 // ink ring and a check badge.
-private class LessonPickerTileCell: UICollectionViewCell {
+private class LessonPickerTileCell: UICollectionViewCell, UIPointerInteractionDelegate {
   private let japaneseLabel = UILabel()
   private let meaningLabel = UILabel()
   private let ring = UIView()
@@ -427,7 +438,16 @@ private class LessonPickerTileCell: UICollectionViewCell {
       badge.topAnchor.constraint(equalTo: topAnchor, constant: -4),
       badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 4),
     ])
+    addInteraction(UIPointerInteraction(delegate: self))
     updateSelection()
+  }
+
+  func pointerInteraction(_: UIPointerInteraction,
+                          styleFor _: UIPointerRegion) -> UIPointerStyle? {
+    UIPointerStyle(effect: .hover(UITargetedPreview(view: contentView),
+                                  preferredTintMode: .overlay,
+                                  prefersShadow: false,
+                                  prefersScaledContent: false))
   }
 
   @available(*, unavailable)
@@ -515,6 +535,7 @@ private class LessonPickerBottomBar: UIView {
       .font: UIFont.systemFont(ofSize: 16, weight: .bold),
     ]))
     startButton.configuration = config
+    startButton.isPointerInteractionEnabled = true
     startButton.translatesAutoresizingMaskIntoConstraints = false
     addSubview(startButton)
 
@@ -522,18 +543,29 @@ private class LessonPickerBottomBar: UIView {
     countLabel.adjustsFontForContentSizeCategory = true
     addSubview(countLabel)
 
+    let contentGuide = UILayoutGuide()
+    addLayoutGuide(contentGuide)
+    let preferredWidth = contentGuide.widthAnchor.constraint(
+      equalTo: safeAreaLayoutGuide.widthAnchor, constant: -32)
+    preferredWidth.priority = .defaultHigh
+
     NSLayoutConstraint.activate([
       border.topAnchor.constraint(equalTo: topAnchor),
       border.leadingAnchor.constraint(equalTo: leadingAnchor),
       border.trailingAnchor.constraint(equalTo: trailingAnchor),
       border.heightAnchor.constraint(equalToConstant: 1),
+      contentGuide.centerXAnchor.constraint(equalTo: safeAreaLayoutGuide.centerXAnchor),
+      preferredWidth,
+      contentGuide.widthAnchor.constraint(lessThanOrEqualToConstant: kMaxReadableWidth),
+      contentGuide.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor,
+                                            constant: 16),
+      contentGuide.trailingAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.trailingAnchor,
+                                             constant: -16),
       startButton.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-      startButton.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor,
-                                            constant: -16),
+      startButton.trailingAnchor.constraint(equalTo: contentGuide.trailingAnchor),
       startButton.heightAnchor.constraint(equalToConstant: 54),
       startButton.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
-      countLabel.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor,
-                                          constant: 16),
+      countLabel.leadingAnchor.constraint(equalTo: contentGuide.leadingAnchor),
       countLabel.trailingAnchor.constraint(lessThanOrEqualTo: startButton.leadingAnchor,
                                            constant: -12),
       countLabel.centerYAnchor.constraint(equalTo: startButton.centerYAnchor),
@@ -550,7 +582,8 @@ private class LessonPickerBottomBar: UIView {
     startButton.isEnabled = count > 0
     let text = NSMutableAttributedString()
     if count == 0 {
-      text.append(NSAttributedString(string: "Tap to select", attributes: [
+      let prompt = SubjectCatalogueHelpers.isRunningOnMac ? "Click to select" : "Tap to select"
+      text.append(NSAttributedString(string: prompt, attributes: [
         .font: UIFont.systemFont(ofSize: 15),
         .foregroundColor: TKMStyle.Color.grey33,
       ]))

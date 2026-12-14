@@ -82,13 +82,48 @@ private final class SearchBarTitleView: UIView {
   }
 }
 
+private class KeyboardAwareSearchBar: UISearchBar {
+  var onEscape: (() -> Void)?
+  var onDownArrow: (() -> Void)?
+  var onUpArrow: (() -> Void)?
+
+  override var keyCommands: [UIKeyCommand]? {
+    let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [],
+                              action: #selector(handleEscape), discoverabilityTitle: "Close Search")
+    let next = UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [],
+                            action: #selector(handleDownArrow),
+                            discoverabilityTitle: "Next Result")
+    let previous = UIKeyCommand(input: UIKeyCommand.inputUpArrow, modifierFlags: [],
+                                action: #selector(handleUpArrow),
+                                discoverabilityTitle: "Previous Result")
+    escape.wantsPriorityOverSystemBehavior = true
+    next.wantsPriorityOverSystemBehavior = true
+    previous.wantsPriorityOverSystemBehavior = true
+    return [escape, next, previous]
+  }
+
+  @objc private func handleEscape() {
+    onEscape?()
+  }
+
+  @objc private func handleDownArrow() {
+    onDownArrow?()
+  }
+
+  @objc private func handleUpArrow() {
+    onUpArrow?()
+  }
+}
+
 class SearchResultViewController: UITableViewController, UISearchBarDelegate,
   SubjectDelegate {
   private var services: TKMServices!
   private weak var delegate: SearchResultViewControllerDelegate?
 
-  private let searchBar = UISearchBar()
+  private let searchBar = KeyboardAwareSearchBar()
   private var allSubjects: [TKMSubject]?
+  private var currentResults = [TKMSubject]()
+  private var selectedResultIndex: Int?
   private var model: TableModel!
   private var queue: DispatchQueue?
   private lazy var cards = TableCards(tableView: tableView)
@@ -99,6 +134,7 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
   }
 
   override func viewDidLoad() {
+    super.viewDidLoad()
     queue = DispatchQueue(label: "tsurukame.search-results", qos: .userInitiated, attributes: [],
                           autoreleaseFrequency: .inherit,
                           target: DispatchQueue.global(qos: .userInitiated))
@@ -110,6 +146,10 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
     // we get a working cancel button on iPad.
     searchBar.delegate = self
     searchBar.searchBarStyle = .minimal
+    searchBar.onEscape = { [weak self] in self?.cancelTapped() }
+    searchBar.onDownArrow = { [weak self] in self?.selectNextResult() }
+    searchBar.onUpArrow = { [weak self] in self?.selectPreviousResult() }
+    searchBar.placeholder = "Search radicals, kanji, vocabulary..."
     searchBar.autocapitalizationType = .none
     searchBar.accessibilityIdentifier = "search.searchBar"
 
@@ -135,9 +175,13 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
     cancelButton.accessibilityIdentifier = "search.cancelButton"
     navigationItem.rightBarButtonItem = cancelButton
 
-    // Add a little extra space at the top so the first result doesn't overlap the search bar that's
-    // hosted in the navigation bar. The content still scrolls underneath the bar.
-    tableView.contentInset.top = 64
+    #if targetEnvironment(macCatalyst)
+      tableView.contentInset.top = 8
+    #else
+      // Add a little extra space at the top so the first result doesn't overlap the search bar
+      // hosted in the navigation bar on iOS.
+      tableView.contentInset.top = 64
+    #endif
 
     queue!.async {
       self.ensureAllSubjectsLoaded()
@@ -156,6 +200,70 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
 
   @objc private func cancelTapped() {
     dismiss(animated: true)
+  }
+
+  // MARK: - Keyboard Navigation
+
+  override var keyCommands: [UIKeyCommand]? {
+    let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [],
+                              action: #selector(cancelTapped), discoverabilityTitle: "Close Search")
+    let next = UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [],
+                            action: #selector(selectNextResult),
+                            discoverabilityTitle: "Next Result")
+    let previous = UIKeyCommand(input: UIKeyCommand.inputUpArrow, modifierFlags: [],
+                                action: #selector(selectPreviousResult),
+                                discoverabilityTitle: "Previous Result")
+    escape.wantsPriorityOverSystemBehavior = true
+    next.wantsPriorityOverSystemBehavior = true
+    previous.wantsPriorityOverSystemBehavior = true
+    return [escape, next, previous]
+  }
+
+  @objc private func selectNextResult() {
+    guard !currentResults.isEmpty else { return }
+    let nextIndex: Int
+    if let current = selectedResultIndex {
+      nextIndex = min(current + 1, currentResults.count - 1)
+    } else {
+      nextIndex = 0
+    }
+    highlightResult(at: nextIndex)
+  }
+
+  @objc private func selectPreviousResult() {
+    guard !currentResults.isEmpty else { return }
+    let prevIndex: Int
+    if let current = selectedResultIndex {
+      prevIndex = max(current - 1, 0)
+    } else {
+      prevIndex = currentResults.count - 1
+    }
+    highlightResult(at: prevIndex)
+  }
+
+  private func highlightResult(at index: Int) {
+    selectedResultIndex = index
+    let indexPath = IndexPath(row: index, section: 0)
+    tableView.selectRow(at: indexPath, animated: true, scrollPosition: .middle)
+  }
+
+  private var supportsKeyboardResultSelection: Bool {
+    #if targetEnvironment(macCatalyst)
+      return true
+    #else
+      return selectedResultIndex != nil
+    #endif
+  }
+
+  func searchBarSearchButtonClicked(_: UISearchBar) {
+    guard supportsKeyboardResultSelection, !currentResults.isEmpty else {
+      searchBar.resignFirstResponder()
+      return
+    }
+    let index = selectedResultIndex ?? 0
+    if index >= 0, index < currentResults.count {
+      delegate?.searchResultSelected(subject: currentResults[index])
+    }
   }
 
   override func didReceiveMemoryWarning() {
@@ -194,6 +302,12 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
     let query = searchText.lowercased()
       .trimmingCharacters(in: .whitespacesAndNewlines)
     if query.isEmpty {
+      currentResults = []
+      selectedResultIndex = nil
+      let emptyModel = MutableTableModel(tableView: tableView)
+      cards.prepare(emptyModel)
+      model = emptyModel
+      tableView.reloadData()
       return
     }
     queue.async {
@@ -238,10 +352,15 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
 
       DispatchQueue.main.async {
         // If the query text changed since we started, don't update the list.
-        let newQuery = searchBar.text!.lowercased()
+        let newQuery = (searchBar.text ?? "").lowercased()
+          .trimmingCharacters(in: .whitespacesAndNewlines)
         if query != newQuery {
           return
         }
+
+        self.currentResults = results
+        let preselectFirst = self.supportsKeyboardResultSelection && !results.isEmpty
+        self.selectedResultIndex = preselectFirst ? 0 : nil
 
         let model = MutableTableModel(tableView: self.tableView)
         model.addSection()
@@ -252,6 +371,10 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
         self.cards.prepare(model)
         self.model = model
         self.tableView.reloadData()
+        if preselectFirst {
+          self.tableView.selectRow(at: IndexPath(row: 0, section: 0), animated: false,
+                                   scrollPosition: .none)
+        }
       }
     }
   }
