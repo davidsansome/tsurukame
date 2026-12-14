@@ -19,6 +19,7 @@ import UIKit
   import AppKit
 
   private extension NSToolbarItem.Identifier {
+    static let sidebarToggle = NSToolbarItem.Identifier("app.tsurukame.toolbar.sidebarToggle")
     static let back = NSToolbarItem.Identifier("app.tsurukame.toolbar.back")
     static let refresh = NSToolbarItem.Identifier("app.tsurukame.toolbar.refresh")
     static let search = NSToolbarItem.Identifier("app.tsurukame.toolbar.search")
@@ -29,6 +30,7 @@ import UIKit
     private weak var splitViewController: MainSplitViewController?
     private weak var windowScene: UIWindowScene?
     private var toolbar: NSToolbar?
+    private var sidebarToggleItem: NSToolbarItem?
     private var backItem: NSToolbarItem?
     private var refreshItem: NSToolbarItem?
     private var searchItem: NSToolbarItem?
@@ -69,6 +71,7 @@ import UIKit
       titlebar.toolbar = nil
       titlebar.titleVisibility = .hidden
       toolbar = nil
+      sidebarToggleItem = nil
       backItem = nil
       refreshItem = nil
       searchItem = nil
@@ -94,6 +97,7 @@ import UIKit
       }
 
       let canGoBack = !inFocus && !hasModal && viewControllers.count > 1
+      sidebarToggleItem?.isEnabled = !inFocus
       backItem?.isEnabled = canGoBack
       refreshItem?.isEnabled = (splitViewController?.canFullRefresh ?? false) && !hasModal
       searchItem?.isEnabled = !inFocus
@@ -117,7 +121,7 @@ import UIKit
 
     func toolbarDefaultItemIdentifiers(_: NSToolbar) -> [NSToolbarItem.Identifier] {
       [
-        .toggleSidebar,
+        .sidebarToggle,
         .primarySidebarTrackingSeparatorItemIdentifier,
         .back,
         .flexibleSpace,
@@ -134,6 +138,18 @@ import UIKit
     func toolbar(_: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar _: Bool) -> NSToolbarItem? {
       switch itemIdentifier {
+      case .sidebarToggle:
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        item.label = "Toggle Sidebar"
+        item.toolTip = "Toggle Sidebar"
+        item.image = UIImage(systemName: "sidebar.leading")
+        item.isBordered = true
+        item.target = self
+        item.action = #selector(didTapToggleSidebar)
+        item.isEnabled = !(splitViewController?.isInFocusSession ?? false)
+        sidebarToggleItem = item
+        return item
+
       case .back:
         let item = NSToolbarItem(itemIdentifier: itemIdentifier)
         item.label = "Back"
@@ -186,6 +202,10 @@ import UIKit
       default:
         return nil
       }
+    }
+
+    @objc private func didTapToggleSidebar() {
+      splitViewController?.toggleSidebarVisibility()
     }
 
     @objc private func didTapBack() {

@@ -278,6 +278,15 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     }
   }
 
+  func toggleSidebarVisibility() {
+    guard !isInFocusSession else { return }
+    if displayMode == .secondaryOnly {
+      show(.primary)
+    } else {
+      hide(.primary)
+    }
+  }
+
   func openSubjectDetails(subject: TKMSubject) {
     let vc = StoryboardScene.SubjectDetails.initialScene.instantiate()
     vc.setup(services: services, subject: subject, showHints: true)
