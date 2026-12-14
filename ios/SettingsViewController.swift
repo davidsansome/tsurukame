@@ -97,8 +97,8 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     }
 
     if onSelectDetail != nil {
-      // Option 1: Borderless macOS sidebar rows matching the main window sidebar, while keeping
-      // the Orizuru paper card around the user's account section at the top.
+      // In split-view sidebar mode, render borderless rows matching the main window sidebar while
+      // keeping the Orizuru paper card around the user's account section at the top.
       setCardSectionFilter { section in hasUser && section == 0 }
       let showSelection = splitViewController?.isCollapsed != true
 

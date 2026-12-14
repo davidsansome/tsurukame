@@ -200,6 +200,9 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     }
   }
 
+  /// Updates horizontal layout margins to center content on wide screens.
+  /// Returns `true` if `directionalLayoutMargins` changed and subviews should re-layout without
+  /// animation.
   private func updateReadableMargins() -> Bool {
     guard window != nil else { return false }
     if defaultHorizontalMargins == nil {

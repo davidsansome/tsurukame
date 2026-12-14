@@ -274,7 +274,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // The header over the subject: close, progress, quick settings.
   private let closeButton = UIButton(type: .system)
   private let settingsButton = UIButton(type: .system)
-  var quickSettingsButton: UIButton { settingsButton }
   private let headerProgressLabel = UILabel()
   private let headerAccuracyLabel = UILabel()
   private let headerTrack = UIView()
