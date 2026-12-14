@@ -72,6 +72,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     searchResultsViewController = searchResultsVC
 
     view.backgroundColor = TKMStyle.Color.background
+    navigationItem.backButtonTitle = "Home"
     if let items = navigationItem.rightBarButtonItems, items.count == 2 {
       items[0].image = UIImage(systemName: "gearshape")
       items[1].image = UIImage(systemName: "magnifyingglass")
