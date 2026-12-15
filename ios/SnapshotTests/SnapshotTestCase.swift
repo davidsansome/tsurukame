@@ -326,6 +326,14 @@ class SnapshotTestCase: XCTestCase {
     vc.view.tintColor = TKMStyle.Color.accent
     vc.view.tintAdjustmentMode = .normal
     #if targetEnvironment(macCatalyst)
+      // Disable macOS behind-window sidebar translucency during snapshots so windows/wallpaper
+      // behind the test host cannot bleed into the sidebar and differ from headless CI's black
+      // framebuffer (especially visible in dark mode).
+      if let splitVC = vc as? UISplitViewController {
+        splitVC.loadViewIfNeeded()
+        splitVC.primaryBackgroundStyle = .none
+        splitVC.viewController(for: .primary)?.view.backgroundColor = TKMStyle.Color.background
+      }
       if #available(iOS 17.0, *) {
         vc.traitOverrides.activeAppearance = .active
         if useKeyWindow {
