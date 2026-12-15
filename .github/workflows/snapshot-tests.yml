@@ -7,7 +7,7 @@ on:
       - '.github/workflows/snapshot-tests.yml'
   push:
     branches:
-      - master
+      - main
     paths:
       - 'ios/**'
       - '.github/workflows/snapshot-tests.yml'
