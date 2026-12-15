@@ -21,12 +21,15 @@ private let kHours = 24
 class UpcomingReviewsChartItem: TableModelItem {
   let reviewComposition: [ReviewComposition]
   let date: Date
+  let dateProvider: DateProvider
   let tapHandler: () -> Void
 
   init(reviewComposition: [ReviewComposition], date: Date,
+       services: TKMServices,
        tapHandler: @escaping () -> Void) {
     self.reviewComposition = reviewComposition
     self.date = date
+    dateProvider = services.dateProvider
     self.tapHandler = tapHandler
   }
 
@@ -98,6 +101,7 @@ class UpcomingReviewsChartCell: TableModelCell {
       "+\(total) in the next 24 hours"
     bars.compositions = item.hourlyCompositions
     bars.startDate = item.date
+    bars.dateProvider = item.dateProvider
     accessibilityLabel = "Upcoming reviews: \(item.currentReviewCount) now, " +
       "\(total) more in the next 24 hours, \(item.currentReviewCount + total) in total"
     accessibilityHint = "Shows the full forecast"
@@ -122,16 +126,19 @@ private class UpcomingReviewsBarsView: UIView {
     didSet { setNeedsDisplay() }
   }
 
+  var dateProvider: DateProvider = SystemDateProvider() {
+    didSet {
+      formatter = dateProvider.dateFormatter(template: "ha")
+      setNeedsDisplay()
+    }
+  }
+
   private let barColor = UIColor { tc in
     tc.userInterfaceStyle == .dark ? UIColor(red: 0.788, green: 0.757, blue: 0.694, alpha: 1)
       : TKMStyle.Color.night
   }
 
-  private let formatter: DateFormatter = {
-    let f = DateFormatter()
-    f.setLocalizedDateFormatFromTemplate("ha")
-    return f
-  }()
+  private var formatter: DateFormatter = SystemDateProvider().dateFormatter(template: "ha")
 
   override init(frame: CGRect) {
     super.init(frame: frame)

@@ -50,16 +50,18 @@ class SubjectsRemainingViewController: UITableViewController, SubjectDelegate,
       if !Settings.showPreviousLevelGraph, subject.subjectType == .vocabulary {
         continue
       }
-      let item = SubjectListItem(subject: subject, assignment: assignment, delegate: self)
+      let item = SubjectListItem(subject: subject, assignment: assignment, delegate: self,
+                                 dateProvider: services.dateProvider)
       item.detail = .remaining
       items[subject.subjectType, default: []].append(item)
     }
 
     // Whatever can be done now comes first: reviews, then lessons, then the rest from the highest
     // SRS stage down, with locked subjects last.
+    let now = services.dateProvider.now
     func order(_ a: TKMAssignment) -> Int {
       if a.isLocked { return 1000 }
-      if a.isReviewStage, let date = a.reviewDate, date <= Date() { return -2 }
+      if a.isReviewStage, let date = a.reviewDate, date <= now { return -2 }
       if a.isLessonStage { return -1 }
       return 100 - a.srsStage.rawValue
     }

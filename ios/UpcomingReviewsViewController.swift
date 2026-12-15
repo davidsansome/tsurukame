@@ -43,20 +43,13 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
   private weak var highlightedCell: UpcomingReviewTimelineCell?
   private var nowHeaderCard: NowReviewsHeaderCard?
 
-  private let hourFormatter: DateFormatter = {
-    let f = DateFormatter()
-    f.setLocalizedDateFormatFromTemplate("ha")
-    return f
-  }()
-
-  private let dayFormatter: DateFormatter = {
-    let f = DateFormatter()
-    f.setLocalizedDateFormatFromTemplate("EEEdMMM")
-    return f
-  }()
+  private var hourFormatter: DateFormatter!
+  private var dayFormatter: DateFormatter!
 
   func setup(services: TKMServices) {
     self.services = services
+    hourFormatter = services.dateProvider.dateFormatter(template: "ha")
+    dayFormatter = services.dateProvider.dateFormatter(template: "EEEdMMM")
   }
 
   // MARK: - TKMViewController
@@ -91,8 +84,8 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
   private func rerender() {
     let subjects = services.localCachingClient.availableSubjects
     let compositions = subjects.reviewComposition
-    let now = Date()
-    let calendar = Calendar.current
+    let now = services.dateProvider.now
+    let calendar = services.dateProvider.calendar
 
     struct RawHour {
       let hour: Int

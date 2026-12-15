@@ -19,6 +19,8 @@ import WaniKaniAPI
 class TKMServices {
   let reachability: Reachability = .forInternetConnection()
   let fontLoader: FontLoader = .init()
+  var dateProvider: DateProvider = SystemDateProvider()
+  var imageLoader: ImageLoader = HanekeImageLoader()
 
   private(set) var offlineAudio: OfflineAudio!
   private(set) var audio: Audio!

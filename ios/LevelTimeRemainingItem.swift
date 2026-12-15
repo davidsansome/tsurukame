@@ -21,13 +21,15 @@ func createLevelTimeRemainingItem(services: TKMServices,
                                                          currentLevelAssignments: currentLevelAssignments)
 
   let title = isEstimate ? "Time remaining (estimated)" : "Time remaining"
-  let subtitle = finish < Date() ? "Now" : intervalString(finish)
+  let now = services.dateProvider.now
+  let subtitle = finish < now ? "Now" : intervalString(finish, dateProvider: services.dateProvider)
   return BasicModelItem(style: .value1, title: title, subtitle: subtitle)
 }
 
 private func calculateLevelTimeRemaining(services: TKMServices,
                                          currentLevelAssignments: [TKMAssignment])
   -> (finish: Date, isEstimate: Bool) {
+  let now = services.dateProvider.now
   var radicalDates = [Date]()
   var guruDates = [Date]()
   var subjects = [TKMSubject]()
@@ -43,7 +45,7 @@ private func calculateLevelTimeRemaining(services: TKMServices,
     radicalDates.append(guruDate)
   }
   radicalDates.sort()
-  let lastRadicalGuruTime = max(radicalDates.last?.timeIntervalSinceNow ?? 0, 0)
+  let lastRadicalGuruTime = max(radicalDates.last?.timeIntervalSince(now) ?? 0, 0)
 
   for assignment in currentLevelAssignments {
     if assignment.subjectType != .kanji {
@@ -76,13 +78,13 @@ private func calculateLevelTimeRemaining(services: TKMServices,
       // to Guru, if they've spent longer at the current level than the average.
       average = max(average,
                     SRSStage.apprentice1.minimumTimeUntilGuru(lastSubject) + lastRadicalGuruTime)
-      return (Date(timeIntervalSinceNow: average), isEstimate: true)
+      return (now.addingTimeInterval(average), isEstimate: true)
     } else {
       return (lastGuruDate, isEstimate: false)
     }
   }
 
-  return (Date(), false)
+  return (now, false)
 }
 
 private func averageRemainingLevelTime(_ lcc: LocalCachingClient) -> TimeInterval {
@@ -110,13 +112,13 @@ private func averageRemainingLevelTime(_ lcc: LocalCachingClient) -> TimeInterva
   return remainingTime
 }
 
-private func intervalString(_ date: Date) -> String {
-  let formatter = DateComponentsFormatter()
-  formatter.unitsStyle = DateComponentsFormatter.UnitsStyle.abbreviated
+private func intervalString(_ date: Date, dateProvider: DateProvider) -> String {
+  let formatter = dateProvider.dateComponentsFormatter(unitsStyle: .abbreviated)
 
   let componentsBitMask: Set = [Calendar.Component.day, Calendar.Component.hour,
                                 Calendar.Component.minute]
-  var components = Calendar.current.dateComponents(componentsBitMask, from: Date(), to: date)
+  var components = dateProvider.calendar.dateComponents(componentsBitMask, from: dateProvider.now,
+                                                        to: date)
 
   // Only show minutes after there are no hours left.
   if let hour = components.hour, hour > 0 {

@@ -30,6 +30,7 @@ class HomeHeroItem: TableModelItem {
   // When the next reviews become available, and how many, if any are due in the forecast.
   let nextReviewDate: Date?
   let nextReviewCount: Int
+  let dateProvider: DateProvider
 
   var startReviews: (() -> Void)?
   var startLessons: (() -> Void)?
@@ -37,15 +38,16 @@ class HomeHeroItem: TableModelItem {
   var showLessonSettings: (() -> Void)?
 
   init(reviewCount: Int, lessonCount: Int, apprenticeLimitReached: ApprenticeLimitReached?,
-       upcomingReviews: [Int], date: Date) {
+       upcomingReviews: [Int], date: Date, dateProvider: DateProvider = SystemDateProvider()) {
     self.reviewCount = reviewCount
     self.lessonCount = lessonCount
     self.apprenticeLimitReached = apprenticeLimitReached
+    self.dateProvider = dateProvider
 
     // upcomingReviews[i] is the number of reviews that become available in the hour starting
     // i + 1 hours after the start of the current hour.
     if let index = upcomingReviews.firstIndex(where: { $0 > 0 }) {
-      let startOfHour = Calendar.current.dateInterval(of: .hour, for: date)?.start ?? date
+      let startOfHour = dateProvider.calendar.dateInterval(of: .hour, for: date)?.start ?? date
       nextReviewDate = startOfHour.addingTimeInterval(Double(index + 1) * 3600)
       nextReviewCount = upcomingReviews[index]
     } else {
@@ -130,7 +132,9 @@ class HomeHeroCell: TableModelCell {
     reviewsCard.isHidden = !hasReviews
     caughtUpRow.isHidden = hasReviews
     reviewsCard.count = item.reviewCount
-    caughtUpRow.setNextReview(date: item.nextReviewDate, count: item.nextReviewCount)
+    caughtUpRow.setNextReview(date: item.nextReviewDate,
+                              count: item.nextReviewCount,
+                              dateProvider: item.dateProvider)
 
     lessonsCard.count = item.lessonCount
     if let limitReached = item.apprenticeLimitReached {
@@ -258,11 +262,7 @@ private class HomeCaughtUpRow: UIView {
   private let titleLabel = UILabel()
   private let subtitleLabel = UILabel()
 
-  private let formatter: DateFormatter = {
-    let f = DateFormatter()
-    f.setLocalizedDateFormatFromTemplate("ha")
-    return f
-  }()
+  private var formatter: DateFormatter = SystemDateProvider().dateFormatter(template: "ha")
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -316,8 +316,9 @@ private class HomeCaughtUpRow: UIView {
     fatalError("init(coder:) has not been implemented")
   }
 
-  func setNextReview(date: Date?, count: Int) {
+  func setNextReview(date: Date?, count: Int, dateProvider: DateProvider) {
     if let date = date {
+      formatter = dateProvider.dateFormatter(template: "ha")
       let items = count == 1 ? "1 item" : "\(count) items"
       subtitleLabel.text = "Next review at \(formatter.string(from: date)) (\(items))"
     } else {

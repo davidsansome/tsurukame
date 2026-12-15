@@ -416,7 +416,8 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     titleView.update(username: user.username,
                      level: Int(user.level),
                      guruKanji: Int(guruKanji),
-                     imageURL: currentUserProfileImageURL())
+                     imageURL: currentUserProfileImageURL(),
+                     imageLoader: services.imageLoader)
 
     updateTableContentInset(animated: true)
   }
