@@ -25,11 +25,3 @@ struct HanekeImageLoader: ImageLoader {
     imageView.hnk_setImage(from: url)
   }
 }
-
-struct StubImageLoader: ImageLoader {
-  let image: UIImage?
-
-  func load(url _: URL, into imageView: UIImageView) {
-    imageView.image = image
-  }
-}
