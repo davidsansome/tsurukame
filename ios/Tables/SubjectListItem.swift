@@ -355,10 +355,14 @@ class SubjectListCell: TableModelCell {
     } else if assignment.isLessonStage {
       whenLabel.text = "Available now"
       now = true
-    } else if let reviewDate = assignment.reviewDate, reviewDate <= item.dateProvider.now {
+    } else if let reviewDate = assignment.reviewDate(now: item.dateProvider.now,
+                                                     calendar: item.dateProvider.calendar),
+      reviewDate <= item.dateProvider.now {
       whenLabel.text = "Review now"
       now = true
-    } else if let guruDate = assignment.guruDate(subject: item.subject) {
+    } else if let guruDate = assignment.guruDate(subject: item.subject,
+                                                 now: item.dateProvider.now,
+                                                 calendar: item.dateProvider.calendar) {
       whenLabel.text = "Guru in ~" + formattedInterval(until: guruDate)
     } else {
       whenLabel.isHidden = true

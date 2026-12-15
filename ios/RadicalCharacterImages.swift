@@ -40,7 +40,29 @@ class RadicalCharacterImages {
     FileManager.default.fileExists(atPath: pathForSubjectId(subjectId))
   }
 
+  #if DEBUG
+    private static let stubbedImagesLock = NSLock()
+    private static var _stubbedImages: [Int64: UIImage]?
+    static var stubbedImages: [Int64: UIImage]? {
+      get {
+        stubbedImagesLock.lock()
+        defer { stubbedImagesLock.unlock() }
+        return _stubbedImages
+      }
+      set {
+        stubbedImagesLock.lock()
+        defer { stubbedImagesLock.unlock() }
+        _stubbedImages = newValue
+      }
+    }
+  #endif
+
   static func cachedImageForSubjectId(_ subjectId: Int64) -> UIImage? {
+    #if DEBUG
+      if let stubbedImages = stubbedImages {
+        return stubbedImages[subjectId]
+      }
+    #endif
     let currentPath = pathForSubjectId(subjectId)
     if let image = UIImage(contentsOfFile: currentPath) {
       return image
@@ -87,6 +109,11 @@ class RadicalCharacterImages {
   // Downloads any radical images that aren't cached yet. Does nothing unless subjects have changed
   // since the last time.
   func downloadAll() {
+    #if DEBUG
+      if RadicalCharacterImages.stubbedImages != nil {
+        return
+      }
+    #endif
     lock.lock()
     let shouldDownload = needsDownload
     needsDownload = false

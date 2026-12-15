@@ -350,13 +350,16 @@ public extension TKMAssignment {
   var burnedAtDate: Date { Date(timeIntervalSince1970: TimeInterval(burnedAt)) }
 
   var reviewDate: Date? {
+    reviewDate(now: Date(), calendar: Calendar.current)
+  }
+
+  func reviewDate(now: Date, calendar: Calendar) -> Date? {
     if isBurned || isLocked {
       return nil
     }
 
     // If it's available now, treat it like it will be reviewed this hour.
-    let calendar = NSCalendar.current
-    let components = calendar.dateComponents([.year, .month, .day, .hour], from: Date())
+    let components = calendar.dateComponents([.year, .month, .day, .hour], from: now)
     let reviewDate = calendar.date(from: components)
 
     if !hasAvailableAt {
@@ -372,6 +375,10 @@ public extension TKMAssignment {
   }
 
   func guruDate(subject: TKMSubject) -> Date? {
+    guruDate(subject: subject, now: Date(), calendar: Calendar.current)
+  }
+
+  func guruDate(subject: TKMSubject, now: Date, calendar: Calendar) -> Date? {
     if hasPassedAt {
       return passedAtDate
     } else if srsStage >= .guru1 {
@@ -379,7 +386,7 @@ public extension TKMAssignment {
     }
 
     let guruSeconds = srsStage.next.minimumTimeUntilGuru(subject)
-    return reviewDate?.addingTimeInterval(guruSeconds)
+    return reviewDate(now: now, calendar: calendar)?.addingTimeInterval(guruSeconds)
   }
 }
 
