@@ -287,11 +287,15 @@ class SnapshotTestCase: XCTestCase {
     vc.overrideUserInterfaceStyle = style
     vc.view.tintColor = TKMStyle.Color.accent
     let snapshotName = "\(platformTag)_\(named)"
+    // Pass `traits: resolvedConfig.traits` explicitly so `swift-snapshot-testing` uses the
+    // configured `displayScale` (2x on Mac Catalyst) instead of falling back to the host display's
+    // backing scale (1x on headless CI runners vs. 2x on local Retina Macs).
     assertSnapshot(of: vc,
                    as: .image(on: resolvedConfig,
                               drawHierarchyInKeyWindow: false,
                               precision: 0.99,
-                              perceptualPrecision: 0.98),
+                              perceptualPrecision: 0.98,
+                              traits: resolvedConfig.traits),
                    named: snapshotName,
                    record: isRecording,
                    file: file,
