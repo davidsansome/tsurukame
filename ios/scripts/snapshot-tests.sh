@@ -14,10 +14,10 @@ WORKSPACE="$REPO_ROOT/ios/Tsurukame.xcworkspace"
 SCHEME="SnapshotTests"
 
 # Pinned simulator runtimes matching the GitHub Actions `xcode-27` (Xcode 27.2) runner so local
-# recordings and CI never drift across minor iOS point releases. iPhone Duo ships on the iOS 27.1
-# runtime rather than 27.2, so it has its own pin.
+# recordings and CI never drift across minor iOS point releases. iPhone Duo ships on its own
+# device-specific iOS 27.2 runtime (`iOS-27-2-iPhone19-4`).
 IOS_RUNTIME="${SNAPSHOT_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2}"
-DUO_RUNTIME="${SNAPSHOT_DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-1}"
+DUO_RUNTIME="${SNAPSHOT_DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4}"
 
 RECORD=0
 PLATFORM="all"
