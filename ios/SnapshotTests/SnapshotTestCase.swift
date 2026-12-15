@@ -185,6 +185,16 @@ class SnapshotTestCase: XCTestCase {
     UISwitch.appearance().onTintColor = TKMStyle.Color.accent
   }
 
+  private func hideScrollIndicators(in view: UIView) {
+    if let scrollView = view as? UIScrollView {
+      scrollView.showsVerticalScrollIndicator = false
+      scrollView.showsHorizontalScrollIndicator = false
+    }
+    for subview in view.subviews {
+      hideScrollIndicators(in: subview)
+    }
+  }
+
   // True when `SNAPSHOT_RECORD=1` is passed in the environment (e.g. via `snapshot-tests.sh
   // --record`) to regenerate checked-in golden PNGs instead of asserting against them.
   var isRecording: Bool {
@@ -309,7 +319,18 @@ class SnapshotTestCase: XCTestCase {
     }
     vc.overrideUserInterfaceStyle = style
     vc.view.tintColor = TKMStyle.Color.accent
+    // Pin tintAdjustmentMode to `.normal` so Mac Catalyst renders identically whether the test
+    // host is foreground/active (CI) or running in the background (local developer Mac).
+    vc.view.tintAdjustmentMode = .normal
+    hideScrollIndicators(in: vc.view)
     let snapshotName = "\(platformTag)_\(named)"
+    // On Mac Catalyst, `drawHierarchyInKeyWindow` composites the translucent sidebar material
+    // through AppKit's window server, which can introduce 1-2 LSB RGB jitter on dark backgrounds.
+    #if targetEnvironment(macCatalyst)
+      let perceptualPrecision: Float = useKeyWindow ? 0.96 : 0.98
+    #else
+      let perceptualPrecision: Float = 0.98
+    #endif
     // Pass `traits: resolvedConfig.traits` explicitly so `swift-snapshot-testing` uses the
     // configured `displayScale` (2x on Mac Catalyst) instead of falling back to the host display's
     // backing scale (1x on headless CI runners vs. 2x on local Retina Macs).
@@ -317,7 +338,7 @@ class SnapshotTestCase: XCTestCase {
                    as: .image(on: resolvedConfig,
                               drawHierarchyInKeyWindow: useKeyWindow,
                               precision: 0.99,
-                              perceptualPrecision: 0.98,
+                              perceptualPrecision: perceptualPrecision,
                               traits: resolvedConfig.traits),
                    named: snapshotName,
                    record: isRecording,

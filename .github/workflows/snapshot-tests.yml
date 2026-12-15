@@ -55,7 +55,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [iphone, duo, ipad, mac]
+        # `ios` builds iOS Simulator once and runs iPhone, iPhone Duo, and iPad sequentially,
+        # avoiding 3x redundant cold builds and halving macOS runner queue contention.
+        platform: [ios, mac]
 
     steps:
       - uses: actions/checkout@v4
@@ -74,11 +76,21 @@ jobs:
             exit 1
           fi
 
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ runner.os }}-${{ matrix.platform }}-${{ hashFiles('ios/**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-${{ matrix.platform }}-
+            spm-${{ runner.os }}-
+
       - name: Run snapshot tests (${{ matrix.platform }})
         run: |
           ./ios/scripts/snapshot-tests.sh \
             --platform "${{ matrix.platform }}" \
             --derived-data "$RUNNER_TEMP/DerivedData" \
+            --cloned-source-packages "$RUNNER_TEMP/SourcePackages" \
             --result-dir "$RUNNER_TEMP/snapshot-results"
 
       - name: Upload snapshot failure diffs

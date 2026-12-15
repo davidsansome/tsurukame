@@ -4,9 +4,9 @@ set -euo pipefail
 # Run or record Tsurukame visual snapshot tests across iPhone, iPhone Duo, iPad, and Mac Catalyst.
 #
 # Usage:
-#   ./ios/scripts/snapshot-tests.sh [--record] [--platform all|iphone|duo|ipad|mac] \
+#   ./ios/scripts/snapshot-tests.sh [--record] [--platform all|ios|iphone|duo|ipad|mac] \
 #     [--only-testing <TestClass[/testMethod]>]... [--derived-data PATH] [--result-dir PATH] \
-#     [--no-template]
+#     [--cloned-source-packages PATH] [--no-template]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -23,6 +23,7 @@ RECORD=0
 PLATFORM="all"
 DERIVED_DATA="${DERIVED_DATA:-$REPO_ROOT/.build/SnapshotDerivedData}"
 RESULT_DIR=""
+CLONED_SOURCE_PACKAGES="${CLONED_SOURCE_PACKAGES:-}"
 ONLY_TESTING=()
 # Reuse pre-migrated APFS-cloned template simulators locally; on ephemeral single-use CI VMs,
 # creating once directly avoids the extra shutdown+clone step.
@@ -62,6 +63,11 @@ while [[ $# -gt 0 ]]; do
       RESULT_DIR="$2"
       shift 2
       ;;
+    --cloned-source-packages)
+      [[ $# -ge 2 ]] || { echo "Missing value for --cloned-source-packages" >&2; exit 1; }
+      CLONED_SOURCE_PACKAGES="$2"
+      shift 2
+      ;;
     --no-template)
       USE_TEMPLATE=0
       shift
@@ -79,6 +85,11 @@ done
 
 if [[ ${#ONLY_TESTING[@]} -eq 0 ]]; then
   ONLY_TESTING=("-only-testing:$SCHEME")
+fi
+
+SPM_ARGS=()
+if [[ -n "$CLONED_SOURCE_PACKAGES" ]]; then
+  SPM_ARGS+=(-clonedSourcePackagesDirPath "$CLONED_SOURCE_PACKAGES")
 fi
 
 CREATED_SIMS=()
@@ -269,6 +280,7 @@ run_sim_platform() {
       -scheme "$SCHEME" \
       -destination "platform=iOS Simulator,id=$udid" \
       -derivedDataPath "$DERIVED_DATA" \
+      ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
       CODE_SIGNING_ALLOWED=NO || return 1
     SIM_BUILT=1
   else
@@ -284,6 +296,7 @@ run_sim_platform() {
     -scheme "$SCHEME" \
     -destination "platform=iOS Simulator,id=$udid" \
     -derivedDataPath "$DERIVED_DATA" \
+    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     "${ONLY_TESTING[@]}" \
     CODE_SIGNING_ALLOWED=NO \
     ${extra_args[@]+"${extra_args[@]}"}
@@ -315,6 +328,7 @@ run_mac_platform() {
     -scheme "$SCHEME" \
     -destination "platform=macOS,variant=Mac Catalyst" \
     -derivedDataPath "$DERIVED_DATA" \
+    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     CODE_SIGNING_ALLOWED=NO || return 1
 
   echo "==> Running SnapshotTests for $tag (record=$RECORD, filter=${ONLY_TESTING[*]})"
@@ -326,6 +340,7 @@ run_mac_platform() {
     -scheme "$SCHEME" \
     -destination "platform=macOS,variant=Mac Catalyst" \
     -derivedDataPath "$DERIVED_DATA" \
+    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     "${ONLY_TESTING[@]}" \
     CODE_SIGNING_ALLOWED=NO \
     ${extra_args[@]+"${extra_args[@]}"}
@@ -339,7 +354,18 @@ run_mac_platform() {
   return "$status"
 }
 
+run_ios_all() {
+  local status=0
+  run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || status=1
+  run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || status=1
+  run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || status=1
+  return "$status"
+}
+
 case "$PLATFORM" in
+  ios)
+    run_ios_all
+    ;;
   iphone)
     run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME"
     ;;
@@ -354,14 +380,12 @@ case "$PLATFORM" in
     ;;
   all)
     overall=0
-    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || overall=1
-    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || overall=1
-    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || overall=1
+    run_ios_all || overall=1
     run_mac_platform || overall=1
     exit "$overall"
     ;;
   *)
-    echo "Unsupported platform: $PLATFORM (expected all|iphone|duo|ipad|mac)" >&2
+    echo "Unsupported platform: $PLATFORM (expected all|ios|iphone|duo|ipad|mac)" >&2
     exit 1
     ;;
 esac
