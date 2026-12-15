@@ -76,7 +76,7 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
   @Cached var maxLevelGrantedBySubscription: Int
   @Cached var leechCount: Int
 
-  init(client: WaniKaniAPIClient, reachability: Reachability) {
+  init(client: WaniKaniAPIClient, reachability: Reachability, skipDatabaseSetup: Bool = false) {
     self.client = client
     self.reachability = reachability
 
@@ -86,23 +86,25 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     recentMistakeHandler = RecentMistakeHandler()
 
     super.init()
-    openDatabase()
+    if !skipDatabaseSetup {
+      openDatabase()
 
-    // register for notifications before setting up key store so that we don't
-    // run into any crazy race conditions
-    NotificationCenter.default.addObserver(self,
-                                           selector: #selector(receivedRecentMistakesFromCloud),
-                                           name: NSUbiquitousKeyValueStore
-                                             .didChangeExternallyNotification,
-                                           object: keyValueStore)
+      // register for notifications before setting up key store so that we don't
+      // run into any crazy race conditions
+      NotificationCenter.default.addObserver(self,
+                                             selector: #selector(receivedRecentMistakesFromCloud),
+                                             name: NSUbiquitousKeyValueStore
+                                               .didChangeExternallyNotification,
+                                             object: keyValueStore)
 
-    let user = getUserInfo()
-    recentMistakeHandler.setup(keyStore: keyValueStore,
-                               storageFileNamePrefix: user?.username ?? "")
-    // ensure we have latest mistakes all merged in from cloud in case we downloaded
-    // data but did not trigger the notification (e.g. app got killed before local merge
-    // or similar)
-    updateRecentMistakesFromCloud(skipReuploadToCloud: true)
+      let user = getUserInfo()
+      recentMistakeHandler.setup(keyStore: keyValueStore,
+                                 storageFileNamePrefix: user?.username ?? "")
+      // ensure we have latest mistakes all merged in from cloud in case we downloaded
+      // data but did not trigger the notification (e.g. app got killed before local merge
+      // or similar)
+      updateRecentMistakesFromCloud(skipReuploadToCloud: true)
+    }
 
     _pendingProgressCount.updateBlock = {
       self.countRows(inTable: "pending_progress")
@@ -1601,6 +1603,18 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
   // Invalidate any cached data that depends on the hour component of the current time.
   func currentHourChanged() {
     _availableSubjects.invalidate()
+  }
+
+  func invalidateAllCachedValues() {
+    _pendingProgressCount.invalidate()
+    _pendingStudyMaterialsCount.invalidate()
+    _availableSubjects.invalidate()
+    _guruKanjiCount.invalidate()
+    _apprenticeCount.invalidate()
+    _recentLessonCount.invalidate()
+    _leechCount.invalidate()
+    _srsCategoryCounts.invalidate()
+    _maxLevelGrantedBySubscription.invalidate()
   }
 
   // MARK: - Objective-C support

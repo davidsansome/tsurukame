@@ -93,7 +93,8 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     if let user = user {
       model.addSection()
       model.add(SettingsAccountItem(username: user.username, level: Int(user.level),
-                                    imageURL: currentUserProfileImageURL()))
+                                    imageURL: currentUserProfileImageURL(),
+                                    imageLoader: services.imageLoader))
     }
 
     if onSelectDetail != nil {
@@ -283,11 +284,13 @@ private class SettingsAccountItem: TableModelItem {
   let username: String
   let level: Int
   let imageURL: URL
+  let imageLoader: ImageLoader
 
-  init(username: String, level: Int, imageURL: URL) {
+  init(username: String, level: Int, imageURL: URL, imageLoader: ImageLoader) {
     self.username = username
     self.level = level
     self.imageURL = imageURL
+    self.imageLoader = imageLoader
   }
 
   var cellFactory: TableModelCellFactory {
@@ -349,7 +352,7 @@ private class SettingsAccountCell: TableModelCell {
   override func update() {
     nameLabel.text = item.username
     detailLabel.text = "Level \(item.level) · WaniKani"
-    avatar.hnk_setImage(from: item.imageURL)
+    item.imageLoader.load(url: item.imageURL, into: avatar)
   }
 }
 

@@ -99,14 +99,6 @@ private func defaultStringAttrs() -> [NSAttributedString.Key: Any] {
    .backgroundColor: UIColor.clear]
 }
 
-private func dateFormatter(dateStyle: DateFormatter.Style,
-                           timeStyle: DateFormatter.Style) -> DateFormatter {
-  let ret = DateFormatter()
-  ret.dateStyle = dateStyle
-  ret.timeStyle = timeStyle
-  return ret
-}
-
 private let kMaxReadableDetailWidth: CGFloat = 740
 private let kDetailHorizontalMargin: CGFloat = 16
 
@@ -149,7 +141,7 @@ private final class SubjectDetailsTableDelegate: NSObject, UITableViewDelegate,
 }
 
 class SubjectDetailsView: UITableView, SubjectChipDelegate {
-  private let statsDateFormatter = dateFormatter(dateStyle: .medium, timeStyle: .short)
+  private var statsDateFormatter: DateFormatter!
 
   required init?(coder: NSCoder) {
     super.init(coder: coder)
@@ -182,6 +174,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
 
   public func setup(services: TKMServices, delegate: SubjectDelegate) {
     self.services = services
+    statsDateFormatter = services.dateProvider.dateFormatter(dateStyle: .medium, timeStyle: .short)
     subjectDelegate = delegate
     backgroundColor = TKMStyle.Color.background
     cellLayoutMarginsFollowReadableWidth = false

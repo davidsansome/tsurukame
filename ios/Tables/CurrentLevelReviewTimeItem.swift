@@ -21,13 +21,14 @@ func createCurrentLevelReviewTimeItem(services: TKMServices,
                                                currentLevelAssignments: currentLevelAssignments)
 
   let title = "Next level-up review"
+  let now = services.dateProvider.now
   var subtitle: String
-  if finish < Date() {
+  if finish < now {
     subtitle = "Now"
   } else if finish == Date.distantFuture {
     subtitle = "N/A"
   } else {
-    subtitle = intervalString(finish)
+    subtitle = intervalString(finish, dateProvider: services.dateProvider)
   }
 
   return BasicModelItem(style: .value1, title: title, subtitle: subtitle)
@@ -79,13 +80,13 @@ private func calculateCurrentLevelReviewTime(services: TKMServices,
   return Date.distantFuture
 }
 
-private func intervalString(_ date: Date) -> String {
-  let formatter = DateComponentsFormatter()
-  formatter.unitsStyle = DateComponentsFormatter.UnitsStyle.abbreviated
+private func intervalString(_ date: Date, dateProvider: DateProvider) -> String {
+  let formatter = dateProvider.dateComponentsFormatter(unitsStyle: .abbreviated)
 
   let componentsBitMask: Set = [Calendar.Component.day, Calendar.Component.hour,
                                 Calendar.Component.minute]
-  var components = Calendar.current.dateComponents(componentsBitMask, from: Date(), to: date)
+  var components = dateProvider.calendar.dateComponents(componentsBitMask, from: dateProvider.now,
+                                                        to: date)
 
   if !Settings.showMinutesForNextLevelUpReview {
     // Only show minutes after there are no hours left.

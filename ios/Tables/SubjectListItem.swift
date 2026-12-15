@@ -30,13 +30,16 @@ class SubjectListItem: TableModelItem {
   let subject: TKMSubject
   let assignment: TKMAssignment?
   weak var delegate: SubjectDelegate?
+  let dateProvider: DateProvider
   var detail = Detail.stage
   var showAnswers = true
 
-  init(subject: TKMSubject, assignment: TKMAssignment?, delegate: SubjectDelegate) {
+  init(subject: TKMSubject, assignment: TKMAssignment?, delegate: SubjectDelegate,
+       dateProvider: DateProvider = SystemDateProvider()) {
     self.subject = subject
     self.assignment = assignment
     self.delegate = delegate
+    self.dateProvider = dateProvider
   }
 
   var cellFactory: TableModelCellFactory {
@@ -352,7 +355,7 @@ class SubjectListCell: TableModelCell {
     } else if assignment.isLessonStage {
       whenLabel.text = "Available now"
       now = true
-    } else if let reviewDate = assignment.reviewDate, reviewDate <= Date() {
+    } else if let reviewDate = assignment.reviewDate, reviewDate <= item.dateProvider.now {
       whenLabel.text = "Review now"
       now = true
     } else if let guruDate = assignment.guruDate(subject: item.subject) {
@@ -365,14 +368,15 @@ class SubjectListCell: TableModelCell {
   }
 
   private func formattedInterval(until date: Date) -> String {
-    var components = Calendar.current.dateComponents([.day, .hour, .minute], from: Date(),
-                                                     to: date)
+    let dateProvider = item.dateProvider
+    var components = dateProvider.calendar.dateComponents([.day, .hour, .minute],
+                                                          from: dateProvider.now,
+                                                          to: date)
     // Only show minutes when there are no hours left.
     if components.hour ?? 0 > 0 || components.day ?? 0 > 0 {
       components.minute = 0
     }
-    let formatter = DateComponentsFormatter()
-    formatter.unitsStyle = .abbreviated
+    let formatter = dateProvider.dateComponentsFormatter(unitsStyle: .abbreviated)
     return formatter.string(from: components) ?? ""
   }
 }

@@ -714,7 +714,7 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     let guruKanji = services.localCachingClient?.guruKanjiCount ?? 0
     usernameLabel.text = user.username
     levelLabel.text = "Level \(user.level) · \(guruKanji) kanji learned"
-    avatarView.hnk_setImage(from: currentUserProfileImageURL())
+    services.imageLoader.load(url: currentUserProfileImageURL(), into: avatarView)
   }
 
   private func reloadItems(selectCurrent: Bool) {

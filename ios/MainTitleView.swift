@@ -96,10 +96,10 @@ class MainTitleView: UIView {
   func update(username: String,
               level: Int,
               guruKanji: Int,
-              imageURL: URL?) {
+              imageURL: URL?,
+              imageLoader: ImageLoader) {
     if let imageURL = imageURL {
-      NSLog("Loading Gravatar at URL: \(imageURL)")
-      imageView.hnk_setImage(from: imageURL)
+      imageLoader.load(url: imageURL, into: imageView)
     }
 
     usernameLabel.text = username

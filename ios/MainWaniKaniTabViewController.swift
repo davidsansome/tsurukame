@@ -149,11 +149,12 @@ class MainWaniKaniTabViewController: UITableViewController {
       hasLessons = lessons > 0 && apprenticeLimitReached == nil
       hasReviews = reviews > 0
 
-      let now = Date()
+      let now = services.dateProvider.now
       if useWideHero {
         let hero = WideHomeHeroItem(reviewCount: reviews, lessonCount: lessons,
                                     apprenticeLimitReached: apprenticeLimitReached,
-                                    upcomingReviews: upcomingReviews, date: now)
+                                    upcomingReviews: upcomingReviews, date: now,
+                                    dateProvider: services.dateProvider)
         hero.startReviews = { [unowned self] in self.startReviews() }
         hero.startLessons = { [unowned self] in self.startLessons() }
         hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
@@ -162,7 +163,8 @@ class MainWaniKaniTabViewController: UITableViewController {
       } else {
         let hero = HomeHeroItem(reviewCount: reviews, lessonCount: lessons,
                                 apprenticeLimitReached: apprenticeLimitReached,
-                                upcomingReviews: upcomingReviews, date: now)
+                                upcomingReviews: upcomingReviews, date: now,
+                                dateProvider: services.dateProvider)
         hero.startReviews = { [unowned self] in self.startReviews() }
         hero.startLessons = { [unowned self] in self.startLessons() }
         hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
@@ -172,7 +174,9 @@ class MainWaniKaniTabViewController: UITableViewController {
 
       model.add(section: "Upcoming reviews")
       model.add(UpcomingReviewsChartItem(reviewComposition: reviewComposition,
-                                         date: now) { [unowned self] in self.showTableForecast()
+                                         date: now,
+                                         services: services) { [unowned self] in
+          self.showTableForecast()
         })
       model
         .add(createCurrentLevelReviewTimeItem(services: services,
@@ -570,6 +574,7 @@ private class WideHomeHeroItem: TableModelItem {
   let apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?
   let nextReviewDate: Date?
   let nextReviewCount: Int
+  let dateProvider: DateProvider
 
   var startReviews: (() -> Void)?
   var startLessons: (() -> Void)?
@@ -578,13 +583,15 @@ private class WideHomeHeroItem: TableModelItem {
 
   init(reviewCount: Int, lessonCount: Int,
        apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?,
-       upcomingReviews: [Int], date: Date) {
+       upcomingReviews: [Int], date: Date,
+       dateProvider: DateProvider = SystemDateProvider()) {
     self.reviewCount = reviewCount
     self.lessonCount = lessonCount
     self.apprenticeLimitReached = apprenticeLimitReached
+    self.dateProvider = dateProvider
 
     if let index = upcomingReviews.firstIndex(where: { $0 > 0 }) {
-      let startOfHour = Calendar.current.dateInterval(of: .hour, for: date)?.start ?? date
+      let startOfHour = dateProvider.calendar.dateInterval(of: .hour, for: date)?.start ?? date
       nextReviewDate = startOfHour.addingTimeInterval(Double(index + 1) * 3600)
       nextReviewCount = upcomingReviews[index]
     } else {
@@ -645,7 +652,9 @@ private class WideHomeHeroCell: TableModelCell {
     reviewsCard.isHidden = !hasReviews
     caughtUpCard.isHidden = hasReviews
     reviewsCard.count = item.reviewCount
-    caughtUpCard.setNextReview(date: item.nextReviewDate, count: item.nextReviewCount)
+    caughtUpCard.setNextReview(date: item.nextReviewDate,
+                               count: item.nextReviewCount,
+                               dateProvider: item.dateProvider)
 
     lessonsCard.count = item.lessonCount
     if let limit = item.apprenticeLimitReached {
@@ -768,11 +777,7 @@ private class WideHomeCaughtUpCard: UIView {
   private let titleLabel = UILabel()
   private let subtitleLabel = UILabel()
 
-  private let formatter: DateFormatter = {
-    let f = DateFormatter()
-    f.setLocalizedDateFormatFromTemplate("ha")
-    return f
-  }()
+  private var formatter: DateFormatter = SystemDateProvider().dateFormatter(template: "ha")
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -826,8 +831,9 @@ private class WideHomeCaughtUpCard: UIView {
     fatalError("init(coder:) has not been implemented")
   }
 
-  func setNextReview(date: Date?, count: Int) {
+  func setNextReview(date: Date?, count: Int, dateProvider: DateProvider) {
     if let date = date {
+      formatter = dateProvider.dateFormatter(template: "ha")
       let items = count == 1 ? "1 item" : "\(count) items"
       subtitleLabel.text = "Next review at \(formatter.string(from: date)) (\(items))"
     } else {
