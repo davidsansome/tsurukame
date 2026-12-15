@@ -88,10 +88,10 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
       collectionView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
       collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       filterBanner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      filterBanner.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      filterBanner.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-      bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      filterBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      filterBanner.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
     updateSelection()
@@ -545,8 +545,9 @@ private class LessonPickerBottomBar: UIView {
 
     let contentGuide = UILayoutGuide()
     addLayoutGuide(contentGuide)
-    let preferredWidth = contentGuide.widthAnchor.constraint(
-      equalTo: safeAreaLayoutGuide.widthAnchor, constant: -32)
+    let preferredWidth = contentGuide.widthAnchor
+      .constraint(equalTo: safeAreaLayoutGuide.widthAnchor,
+                  constant: -32)
     preferredWidth.priority = .defaultHigh
 
     NSLayoutConstraint.activate([

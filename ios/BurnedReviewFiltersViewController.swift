@@ -125,8 +125,8 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
       contentStackView.trailingAnchor
         .constraint(lessThanOrEqualTo: scrollView.contentLayoutGuide.trailingAnchor),
 
-      footerView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      footerView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      footerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      footerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       footerView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
 
@@ -402,26 +402,30 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
     footerView.addSubview(startButton)
 
     let buttonPreferredWidth = startButton.widthAnchor
-      .constraint(equalTo: footerView.widthAnchor, constant: -32)
+      .constraint(equalTo: footerView.safeAreaLayoutGuide.widthAnchor, constant: -32)
     buttonPreferredWidth.priority = .defaultHigh
 
     NSLayoutConstraint.activate([
       countLabel.topAnchor.constraint(equalTo: footerView.topAnchor, constant: 12),
-      countLabel.centerXAnchor.constraint(equalTo: footerView.centerXAnchor),
+      countLabel.centerXAnchor.constraint(equalTo: footerView.safeAreaLayoutGuide.centerXAnchor),
       countLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 720),
-      countLabel.leadingAnchor.constraint(greaterThanOrEqualTo: footerView.leadingAnchor,
-                                          constant: 16),
-      countLabel.trailingAnchor.constraint(lessThanOrEqualTo: footerView.trailingAnchor,
-                                           constant: -16),
+      countLabel.leadingAnchor
+        .constraint(greaterThanOrEqualTo: footerView.safeAreaLayoutGuide.leadingAnchor,
+                    constant: 16),
+      countLabel.trailingAnchor
+        .constraint(lessThanOrEqualTo: footerView.safeAreaLayoutGuide.trailingAnchor,
+                    constant: -16),
 
       startButton.topAnchor.constraint(equalTo: countLabel.bottomAnchor, constant: 8),
-      startButton.centerXAnchor.constraint(equalTo: footerView.centerXAnchor),
+      startButton.centerXAnchor.constraint(equalTo: footerView.safeAreaLayoutGuide.centerXAnchor),
       buttonPreferredWidth,
       startButton.widthAnchor.constraint(lessThanOrEqualToConstant: 360),
-      startButton.leadingAnchor.constraint(greaterThanOrEqualTo: footerView.leadingAnchor,
-                                           constant: 16),
-      startButton.trailingAnchor.constraint(lessThanOrEqualTo: footerView.trailingAnchor,
-                                            constant: -16),
+      startButton.leadingAnchor
+        .constraint(greaterThanOrEqualTo: footerView.safeAreaLayoutGuide.leadingAnchor,
+                    constant: 16),
+      startButton.trailingAnchor
+        .constraint(lessThanOrEqualTo: footerView.safeAreaLayoutGuide.trailingAnchor,
+                    constant: -16),
       startButton.heightAnchor.constraint(equalToConstant: 50),
       startButton.bottomAnchor.constraint(equalTo: footerView.safeAreaLayoutGuide.bottomAnchor,
                                           constant: -8),

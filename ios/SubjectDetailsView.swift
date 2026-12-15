@@ -108,6 +108,7 @@ private func dateFormatter(dateStyle: DateFormatter.Style,
 }
 
 private let kMaxReadableDetailWidth: CGFloat = 740
+private let kDetailHorizontalMargin: CGFloat = 16
 
 // Separate delegate helper so SubjectDetailsView (a UITableView subclass) never forwards
 // UITableViewDelegate / UIScrollViewDelegate selectors back to itself.
@@ -167,7 +168,6 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
   private var readingItem: ReadingModelItem?
   private var tableModel: MutableTableModel?
   private lazy var tableDelegate = SubjectDetailsTableDelegate(owner: self)
-  private var defaultHorizontalMargins: (leading: CGFloat, trailing: CGFloat)?
   private var lastSubjectChipTapped: SubjectChip?
 
   private var studyMaterials: TKMStudyMaterials!
@@ -185,6 +185,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     subjectDelegate = delegate
     backgroundColor = TKMStyle.Color.background
     cellLayoutMarginsFollowReadableWidth = false
+    insetsLayoutMarginsFromSafeArea = false
   }
 
   override func layoutSubviews() {
@@ -200,25 +201,34 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     }
   }
 
-  /// Updates horizontal layout margins to center content on wide screens.
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    // Recompute horizontal margins when safe area changes since
+    // insetsLayoutMarginsFromSafeArea is false.
+    setNeedsLayout()
+  }
+
+  /// Updates horizontal layout margins using `kDetailHorizontalMargin` plus explicit
+  /// `safeAreaInsets` (since `insetsLayoutMarginsFromSafeArea` is `false`), centering within
+  /// `bounds.width` on wide screens and clamping each side to its safe-area minimum.
   /// Returns `true` if `directionalLayoutMargins` changed and subviews should re-layout without
   /// animation.
   private func updateReadableMargins() -> Bool {
     guard window != nil else { return false }
-    if defaultHorizontalMargins == nil {
-      defaultHorizontalMargins = (directionalLayoutMargins.leading,
-                                  directionalLayoutMargins.trailing)
-    }
-    let defaults = defaultHorizontalMargins ?? (16, 16)
+    let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    let safeLeading = isRTL ? safeAreaInsets.right : safeAreaInsets.left
+    let safeTrailing = isRTL ? safeAreaInsets.left : safeAreaInsets.right
+    let minLeading = kDetailHorizontalMargin + safeLeading
+    let minTrailing = kDetailHorizontalMargin + safeTrailing
     let leadingMargin: CGFloat
     let trailingMargin: CGFloat
-    if bounds.width > kMaxReadableDetailWidth + defaults.leading + defaults.trailing {
+    if bounds.width > kMaxReadableDetailWidth + minLeading + minTrailing {
       let centered = floor((bounds.width - kMaxReadableDetailWidth) / 2)
-      leadingMargin = max(defaults.leading, centered)
-      trailingMargin = max(defaults.trailing, centered)
+      leadingMargin = max(minLeading, centered)
+      trailingMargin = max(minTrailing, centered)
     } else {
-      leadingMargin = defaults.leading
-      trailingMargin = defaults.trailing
+      leadingMargin = minLeading
+      trailingMargin = minTrailing
     }
     if abs(directionalLayoutMargins.leading - leadingMargin) > 0.5 ||
       abs(directionalLayoutMargins.trailing - trailingMargin) > 0.5 {
