@@ -105,21 +105,21 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
     waves.radius = 36
     waves.isHidden = !Settings.showWavesBackground
 
-    // Subjects keep the app's Japanese font. Unlike the review screen this isn't scaled up on iPad,
-    // so the details below still fit on screen.
+    // Subjects keep the app's Japanese font at a compact size on all devices so the details
+    // below fit on screen with minimal scrolling.
     let fontScale = CGFloat(Settings.fontSize)
-    let titleSize = (isFullScreen ? 48 : 60) * fontScale
+    let titleSize = 48 * fontScale
     subjectTitle.font = UIFont(name: TKMStyle.japaneseFontName, size: titleSize)
     subjectTitle.attributedText = japaneseText(subject, imageSize: titleSize * 0.85)
     subjectTitle.adjustsFontSizeToFitWidth = true
     subjectTitle.minimumScaleFactor = 0.4
     for constraint in subjectTitle.constraints where constraint.firstAttribute == .height {
-      constraint.constant = (isFullScreen ? 90 : 120) * fontScale
+      constraint.constant = 76 * fontScale
     }
 
     let meaning = UILabel()
     meaning.text = subject.primaryMeaning
-    meaning.font = UIFont.systemFont(ofSize: 22, weight: .heavy)
+    meaning.font = UIFont.systemFont(ofSize: 20, weight: .heavy)
     meaning.textColor = .white
     meaning.textAlignment = .center
     meaning.numberOfLines = 2
@@ -140,7 +140,7 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
     let info = UIStackView(arrangedSubviews: [meaning, chips])
     info.axis = .vertical
     info.alignment = .center
-    info.spacing = 12
+    info.spacing = 8
 
     styleRoundBackButton(backButton, in: view)
 
@@ -159,18 +159,16 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
     }
     NSLayoutConstraint.activate([
       hero.topAnchor.constraint(equalTo: view.topAnchor),
-      hero.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      hero.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-      hero.bottomAnchor.constraint(equalTo: info.bottomAnchor,
-                                   constant: isFullScreen ? 16 : 28),
+      hero.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      hero.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      hero.bottomAnchor.constraint(equalTo: info.bottomAnchor, constant: 16),
       waves.leadingAnchor.constraint(equalTo: hero.leadingAnchor),
       waves.trailingAnchor.constraint(equalTo: hero.trailingAnchor),
       waves.bottomAnchor.constraint(equalTo: hero.bottomAnchor),
       waves.heightAnchor.constraint(equalToConstant: 110),
-      info.topAnchor.constraint(equalTo: subjectTitle.bottomAnchor, constant: 4),
-      info.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
-      info.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
-                                     constant: -24),
+      info.topAnchor.constraint(equalTo: subjectTitle.bottomAnchor, constant: 2),
+      info.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+      info.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
       subjectDetailsView.topAnchor.constraint(equalTo: hero.bottomAnchor, constant: 4),
     ])
   }
