@@ -34,6 +34,12 @@ target 'Tsurukame' do
     platform :ios, '15.0'
     pod 'Hippolyte', '~> 1.3.0'
   end
+
+  target 'SnapshotTests' do
+    inherit! :search_paths
+
+    platform :ios, '15.0'
+  end
 end
 
 # Delete the IPHONEOS_DEPLOYMENT_TARGET config setting so it inherits the

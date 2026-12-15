@@ -232,6 +232,13 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
 
   // MARK: - UIPageControl
 
+  #if DEBUG
+    func showQuiz() {
+      pageControl.currentPageIndex = items.count
+      pageChanged()
+    }
+  #endif
+
   func pageChanged() {
     let newPageIndex = pageControl.currentPageIndex
     if newPageIndex == currentPageIndex {

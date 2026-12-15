@@ -39,7 +39,9 @@ private func calculateLevelTimeRemaining(services: TKMServices,
       continue
     }
     guard let subject = services.localCachingClient.getSubject(id: assignment.subjectID),
-          let guruDate = assignment.guruDate(subject: subject) else {
+          let guruDate = assignment.guruDate(subject: subject,
+                                             now: now,
+                                             calendar: services.dateProvider.calendar) else {
       continue
     }
     radicalDates.append(guruDate)
@@ -58,7 +60,10 @@ private func calculateLevelTimeRemaining(services: TKMServices,
       guruDates.append(Date.distantFuture)
       continue
     }
-    if let subject = subject, let guruDate = assignment.guruDate(subject: subject) {
+    if let subject = subject,
+       let guruDate = assignment.guruDate(subject: subject,
+                                          now: now,
+                                          calendar: services.dateProvider.calendar) {
       guruDates.append(guruDate)
     }
   }

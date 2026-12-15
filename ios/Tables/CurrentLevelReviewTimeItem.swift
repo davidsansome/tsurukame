@@ -49,7 +49,9 @@ private func calculateCurrentLevelReviewTime(services: TKMServices,
       continue
     }
     guard let subject = services.localCachingClient.getSubject(id: assignment.subjectID),
-          let guruDate = assignment.guruDate(subject: subject) else {
+          let guruDate = assignment.guruDate(subject: subject,
+                                             now: services.dateProvider.now,
+                                             calendar: services.dateProvider.calendar) else {
       continue
     }
     guruDates.append(guruDate)
@@ -64,7 +66,8 @@ private func calculateCurrentLevelReviewTime(services: TKMServices,
       .subjectType == .vocabulary || (levelKanjiUnlocked && assignment.subjectType == .radical) {
       continue
     }
-    if let reviewDate = assignment.reviewDate {
+    if let reviewDate = assignment.reviewDate(now: services.dateProvider.now,
+                                              calendar: services.dateProvider.calendar) {
       if !assignment.isLessonStage {
         reviewDates.append(reviewDate)
       }

@@ -59,9 +59,12 @@ class SubjectsRemainingViewController: UITableViewController, SubjectDelegate,
     // Whatever can be done now comes first: reviews, then lessons, then the rest from the highest
     // SRS stage down, with locked subjects last.
     let now = services.dateProvider.now
+    let calendar = services.dateProvider.calendar
     func order(_ a: TKMAssignment) -> Int {
       if a.isLocked { return 1000 }
-      if a.isReviewStage, let date = a.reviewDate, date <= now { return -2 }
+      if a.isReviewStage, let date = a.reviewDate(now: now, calendar: calendar), date <= now {
+        return -2
+      }
       if a.isLessonStage { return -1 }
       return 100 - a.srsStage.rawValue
     }
