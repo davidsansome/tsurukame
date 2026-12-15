@@ -252,10 +252,15 @@ class SnapshotTestCase: XCTestCase {
 
   private func defaultLayoutTraits() -> UITraitCollection {
     #if targetEnvironment(macCatalyst)
+      // Pin Mac Catalyst to 1x (`1120x760`) so `drawHierarchyInKeyWindow` matches headless CI
+      // runners (whose virtual display is 1x) when recorded on local 2x Retina Macs, and pin
+      // `activeAppearance: .active` so background local runs match foreground CI instead of
+      // dimming sidebar icons and prominent bar buttons.
       return UITraitCollection(traitsFrom: [
         UITraitCollection(horizontalSizeClass: .regular),
         UITraitCollection(verticalSizeClass: .regular),
-        UITraitCollection(displayScale: 2),
+        UITraitCollection(displayScale: 1),
+        UITraitCollection(activeAppearance: .active),
       ])
     #else
       let isPad = UIDevice.current.userInterfaceIdiom == .pad
@@ -319,25 +324,33 @@ class SnapshotTestCase: XCTestCase {
     }
     vc.overrideUserInterfaceStyle = style
     vc.view.tintColor = TKMStyle.Color.accent
-    // Pin tintAdjustmentMode to `.normal` so Mac Catalyst renders identically whether the test
-    // host is foreground/active (CI) or running in the background (local developer Mac).
     vc.view.tintAdjustmentMode = .normal
+    #if targetEnvironment(macCatalyst)
+      if #available(iOS 17.0, *) {
+        vc.traitOverrides.activeAppearance = .active
+        if useKeyWindow {
+          for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows {
+              window.traitOverrides.activeAppearance = .active
+            }
+          }
+        }
+      }
+    #endif
     hideScrollIndicators(in: vc.view)
     let snapshotName = "\(platformTag)_\(named)"
-    // On Mac Catalyst, `drawHierarchyInKeyWindow` composites the translucent sidebar material
-    // through AppKit's window server, which can introduce 1-2 LSB RGB jitter on dark backgrounds.
-    #if targetEnvironment(macCatalyst)
-      let perceptualPrecision: Float = useKeyWindow ? 0.96 : 0.98
-    #else
-      let perceptualPrecision: Float = 0.98
-    #endif
+    // `drawHierarchyInKeyWindow` composites translucent Liquid Glass / vibrancy sidebars through
+    // Metal / AppKit, which has slight (1-3%) software-Metal blur variance between local GPUs and
+    // headless CI runners. Keep stricter tolerances for all non-split-view snapshots.
+    let precision: Float = useKeyWindow ? 0.96 : 0.99
+    let perceptualPrecision: Float = useKeyWindow ? 0.94 : 0.98
     // Pass `traits: resolvedConfig.traits` explicitly so `swift-snapshot-testing` uses the
-    // configured `displayScale` (2x on Mac Catalyst) instead of falling back to the host display's
-    // backing scale (1x on headless CI runners vs. 2x on local Retina Macs).
+    // configured `displayScale` (1x on Mac Catalyst) instead of falling back to the host display's
+    // backing scale.
     assertSnapshot(of: vc,
                    as: .image(on: resolvedConfig,
                               drawHierarchyInKeyWindow: useKeyWindow,
-                              precision: 0.99,
+                              precision: precision,
                               perceptualPrecision: perceptualPrecision,
                               traits: resolvedConfig.traits),
                    named: snapshotName,
