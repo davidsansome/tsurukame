@@ -2,9 +2,6 @@ name: Snapshot Tests
 
 on:
   pull_request:
-    paths:
-      - 'ios/**'
-      - '.github/workflows/snapshot-tests.yml'
   push:
     branches:
       - main
@@ -12,13 +9,48 @@ on:
       - 'ios/**'
       - '.github/workflows/snapshot-tests.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: snapshot-tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect iOS Changes
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - name: Checkout PR merge commit
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check changed paths
+        id: filter
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+            echo "Expected a 2-parent PR merge commit; defaulting to running snapshot tests."
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -n "$(git diff --name-only HEAD^1 HEAD -- ios/ .github/workflows/snapshot-tests.yml)" ]]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+          fi
+
   snapshot-tests:
     name: Snapshots (${{ matrix.platform }})
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
     strategy:
       fail-fast: false
@@ -56,3 +88,36 @@ jobs:
           name: snapshot-results-${{ matrix.platform }}
           path: ${{ runner.temp }}/snapshot-results
           retention-days: 14
+
+  snapshot-tests-gate:
+    name: Snapshot Tests Gate
+    needs: [changes, snapshot-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify snapshot test results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RUN_TESTS: ${{ needs.changes.outputs.ios }}
+          TESTS_RESULT: ${{ needs.snapshot-tests.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT (ios=$RUN_TESTS)"
+          echo "snapshot-tests: $TESTS_RESULT"
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "Path detection job did not succeed ($CHANGES_RESULT)." >&2
+            exit 1
+          fi
+          if [[ "$RUN_TESTS" == "true" ]]; then
+            if [[ "$TESTS_RESULT" != "success" ]]; then
+              echo "Snapshot tests did not pass ($TESTS_RESULT)." >&2
+              exit 1
+            fi
+          elif [[ "$RUN_TESTS" == "false" ]]; then
+            if [[ "$TESTS_RESULT" != "skipped" ]]; then
+              echo "Unexpected snapshot-tests result when skipped ($TESTS_RESULT)." >&2
+              exit 1
+            fi
+          else
+            echo "Unexpected ios output: '$RUN_TESTS'." >&2
+            exit 1
+          fi
