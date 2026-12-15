@@ -13,6 +13,12 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 WORKSPACE="$REPO_ROOT/ios/Tsurukame.xcworkspace"
 SCHEME="SnapshotTests"
 
+# Pinned simulator runtimes matching the GitHub Actions `xcode-27` (Xcode 27.2) runner so local
+# recordings and CI never drift across minor iOS point releases. iPhone Duo ships on its own
+# device-specific iOS 27.2 runtime (`iOS-27-2-iPhone19-4`).
+IOS_RUNTIME="${SNAPSHOT_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2}"
+DUO_RUNTIME="${SNAPSHOT_DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4}"
+
 RECORD=0
 PLATFORM="all"
 DERIVED_DATA="${DERIVED_DATA:-$REPO_ROOT/.build/SnapshotDerivedData}"
@@ -86,24 +92,42 @@ cleanup_sims() {
 }
 trap cleanup_sims EXIT
 
-latest_ios_runtime_for_device() {
+require_ios_runtime() {
   local device_type="$1"
-  xcrun simctl list runtimes available -j | python3 -c "
-import json, sys
-data = json.load(sys.stdin)
-device_type = '$device_type'
-ios = []
-for r in data['runtimes']:
-    if not r.get('isAvailable') or not r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-'):
+  local pinned_runtime="$2"
+  python3 - "$device_type" "$pinned_runtime" <<'PY'
+import json
+import subprocess
+import sys
+
+device_type, pinned = sys.argv[1:3]
+raw = subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "available", "-j"], text=True)
+data = json.loads(raw)
+installed_ios = []
+for r in data["runtimes"]:
+    ident = r["identifier"]
+    if not r.get("isAvailable") or not ident.startswith("com.apple.CoreSimulator.SimRuntime.iOS-"):
         continue
-    supported = [d['identifier'] for d in r.get('supportedDeviceTypes', [])]
-    if not supported or device_type in supported:
-        ios.append(r)
-ios.sort(key=lambda r: [int(x) for x in r['version'].split('.')], reverse=True)
-if not ios:
-    sys.exit(1)
-print(ios[0]['identifier'])
-"
+    installed_ios.append(ident)
+    if ident == pinned:
+        supported = [d["identifier"] for d in r.get("supportedDeviceTypes", [])]
+        if supported and device_type not in supported:
+            print(
+                f"Error: pinned runtime '{pinned}' does not support device type '{device_type}'.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(ident)
+        sys.exit(0)
+
+print(
+    f"Error: pinned simulator runtime '{pinned}' is not installed.\n"
+    f"Install it in Xcode (Settings -> Components) or via: xcodebuild -downloadPlatform iOS\n"
+    f"Installed iOS runtimes: {', '.join(sorted(installed_ios)) or '(none)'}",
+    file=sys.stderr,
+)
+sys.exit(1)
+PY
 }
 
 find_device_type() {
@@ -211,10 +235,11 @@ boot_sim() {
 run_sim_platform() {
   local tag="$1"
   local device_pattern="$2"
+  local pinned_runtime="$3"
   local device_type
   device_type="$(find_device_type "$device_pattern")" || return 1
   local runtime
-  runtime="$(latest_ios_runtime_for_device "$device_type")" || return 1
+  runtime="$(require_ios_runtime "$device_type" "$pinned_runtime")" || return 1
 
   local sim_name="tsurukame-snap-${tag}-$$"
   local udid
@@ -316,22 +341,22 @@ run_mac_platform() {
 
 case "$PLATFORM" in
   iphone)
-    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$'
+    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME"
     ;;
   duo)
-    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$'
+    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME"
     ;;
   ipad)
-    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5'
+    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME"
     ;;
   mac)
     run_mac_platform
     ;;
   all)
     overall=0
-    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' || overall=1
-    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' || overall=1
-    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' || overall=1
+    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || overall=1
+    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || overall=1
+    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || overall=1
     run_mac_platform || overall=1
     exit "$overall"
     ;;
