@@ -33,6 +33,9 @@
                 </label>
                 <label opaque="NO" userInteractionEnabled="NO" alpha="0.80000000000000004" contentMode="left" horizontalHuggingPriority="251" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lcz-xr-g1z">
                     <rect key="frame" x="16" y="44.5" width="268" height="39.5"/>
+                    <constraints>
+                        <constraint firstAttribute="width" relation="lessThanOrEqual" constant="820" id="W8x-kL-m9P"/>
+                    </constraints>
                     <string key="text">Your account is on vacation which restricts your access to Lessons and Reviews. Vacation mode can be deactivated on the WaniKani website.</string>
                     <fontDescription key="fontDescription" type="system" pointSize="14"/>
                     <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -42,16 +45,18 @@
             <viewLayoutGuide key="safeArea" id="TON-jy-kVy"/>
             <constraints>
                 <constraint firstItem="lcz-xr-g1z" firstAttribute="top" secondItem="Ny2-qF-kde" secondAttribute="bottom" constant="8" id="5ph-Ge-dO5"/>
+                <constraint firstItem="lcz-xr-g1z" firstAttribute="centerX" secondItem="TON-jy-kVy" secondAttribute="centerX" id="C7d-vQ-3nJ"/>
                 <constraint firstAttribute="bottom" secondItem="lcz-xr-g1z" secondAttribute="bottom" constant="16" id="MWC-Rl-htN"/>
-                <constraint firstItem="lcz-xr-g1z" firstAttribute="leading" secondItem="dX3-G2-Y7n" secondAttribute="leading" constant="16" id="Sjc-2C-kBh"/>
-                <constraint firstAttribute="trailing" secondItem="Ny2-qF-kde" secondAttribute="trailing" constant="16" id="VRM-ae-HG0"/>
+                <constraint firstItem="lcz-xr-g1z" firstAttribute="width" secondItem="TON-jy-kVy" secondAttribute="width" constant="-32" priority="750" id="P2k-rF-8wL"/>
+                <constraint firstItem="lcz-xr-g1z" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="TON-jy-kVy" secondAttribute="leading" constant="16" id="Sjc-2C-kBh"/>
+                <constraint firstItem="TON-jy-kVy" firstAttribute="trailing" secondItem="Ny2-qF-kde" secondAttribute="trailing" constant="16" id="VRM-ae-HG0"/>
                 <constraint firstItem="3Ar-Za-j4L" firstAttribute="top" secondItem="dX3-G2-Y7n" secondAttribute="top" id="aU0-SQ-vHg"/>
-                <constraint firstItem="3Ar-Za-j4L" firstAttribute="bottom" secondItem="TON-jy-kVy" secondAttribute="bottom" id="auL-hD-gaX"/>
+                <constraint firstItem="3Ar-Za-j4L" firstAttribute="bottom" secondItem="dX3-G2-Y7n" secondAttribute="bottom" id="auL-hD-gaX"/>
                 <constraint firstItem="Ny2-qF-kde" firstAttribute="top" secondItem="dX3-G2-Y7n" secondAttribute="top" constant="16" id="pgu-J5-Y3g"/>
-                <constraint firstAttribute="trailing" secondItem="lcz-xr-g1z" secondAttribute="trailing" constant="16" id="rUF-aU-mXN"/>
-                <constraint firstItem="Ny2-qF-kde" firstAttribute="leading" secondItem="dX3-G2-Y7n" secondAttribute="leading" constant="16" id="sAD-2H-k8b"/>
-                <constraint firstItem="3Ar-Za-j4L" firstAttribute="trailing" secondItem="TON-jy-kVy" secondAttribute="trailing" id="weD-Uy-C9O"/>
-                <constraint firstItem="3Ar-Za-j4L" firstAttribute="leading" secondItem="TON-jy-kVy" secondAttribute="leading" id="wls-OO-PzU"/>
+                <constraint firstItem="TON-jy-kVy" firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="lcz-xr-g1z" secondAttribute="trailing" constant="16" id="rUF-aU-mXN"/>
+                <constraint firstItem="Ny2-qF-kde" firstAttribute="leading" secondItem="TON-jy-kVy" secondAttribute="leading" constant="16" id="sAD-2H-k8b"/>
+                <constraint firstItem="3Ar-Za-j4L" firstAttribute="trailing" secondItem="dX3-G2-Y7n" secondAttribute="trailing" id="weD-Uy-C9O"/>
+                <constraint firstItem="3Ar-Za-j4L" firstAttribute="leading" secondItem="dX3-G2-Y7n" secondAttribute="leading" id="wls-OO-PzU"/>
             </constraints>
             <nil key="simulatedTopBarMetrics"/>
             <nil key="simulatedBottomBarMetrics"/>

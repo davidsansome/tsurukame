@@ -59,9 +59,15 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
 
   private let nd = NotificationDispatcher()
   private var compactRightBarButtonItems: [UIBarButtonItem]?
-  private var titleViewBottomConstraints = [NSLayoutConstraint]()
-  private var sidebarTopConstraints = [NSLayoutConstraint]()
+  private var titleViewToVacationConstraint: NSLayoutConstraint?
+  private var titleViewToProgressConstraint: NSLayoutConstraint?
+  private var sidebarTopVacationConstraint: NSLayoutConstraint?
+  private var sidebarTopProgressConstraint: NSLayoutConstraint?
+  private var vacationBottomProgressConstraint: NSLayoutConstraint?
+  private var vacationFullWidthConstraints = [NSLayoutConstraint]()
+  private var vacationSidebarHorizontalConstraints = [NSLayoutConstraint]()
   private var isInSidebarMode = false
+  private var isInVacationMode = false
 
   func setup(services: TKMServices) {
     self.services = services
@@ -87,21 +93,45 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     }
 
     // Capture storyboard constraints pinning progressView & vacationView below titleView so we can
-    // cleanly collapse titleView in regular-width sidebar mode without constraint conflicts.
-    titleViewBottomConstraints = view.constraints.filter { constraint in
+    // cleanly collapse titleView in regular-width sidebar mode without constraint conflicts, and
+    // pin progressView (which the embedded tab container follows) below vacationView when Vacation
+    // Mode is active. Also capture vacationView's full-bleed horizontal constraints so sidebar mode
+    // can keep the banner inside safeAreaLayoutGuide (avoiding bleeding behind the translucent
+    // sidebar on iPad/Mac Catalyst) while compact mode remains full-bleed (e.g. on iPhone Duo).
+    for constraint in view.constraints {
       let firstIsTitle = constraint.firstItem as? UIView === titleView &&
         constraint.firstAttribute == .bottom
       let secondIsTitle = constraint.secondItem as? UIView === titleView &&
         constraint.secondAttribute == .bottom
-      let otherView = firstIsTitle ? (constraint.secondItem as? UIView)
-        : (constraint.firstItem as? UIView)
-      return (firstIsTitle || secondIsTitle) &&
-        (otherView === progressView || otherView === vacationView)
+      if firstIsTitle || secondIsTitle {
+        let otherView = firstIsTitle ? (constraint.secondItem as? UIView)
+          : (constraint.firstItem as? UIView)
+        if otherView === progressView {
+          titleViewToProgressConstraint = constraint
+        } else if otherView === vacationView {
+          titleViewToVacationConstraint = constraint
+        }
+        continue
+      }
+
+      let involvesVacation = (constraint.firstItem as? UIView === vacationView) ||
+        (constraint.secondItem as? UIView === vacationView)
+      if involvesVacation,
+         constraint.firstAttribute == .leading || constraint.firstAttribute == .trailing {
+        vacationFullWidthConstraints.append(constraint)
+      }
     }
-    sidebarTopConstraints = [
-      progressView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      vacationView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+    sidebarTopVacationConstraint = vacationView.topAnchor
+      .constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+    sidebarTopProgressConstraint = progressView.topAnchor
+      .constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+    vacationBottomProgressConstraint = progressView.topAnchor
+      .constraint(equalTo: vacationView.bottomAnchor)
+    vacationSidebarHorizontalConstraints = [
+      vacationView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      vacationView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
     ]
+    vacationView.isHidden = true
 
     updateGradientColors()
     updateSidebarMode()
@@ -159,6 +189,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
 
     updateHourlyTimer()
     updateSidebarMode()
+    updateVacationBanner(animated: false)
 
     #if targetEnvironment(macCatalyst)
       navigationController?.setNavigationBarHidden(isInSidebarMode, animated: false)
@@ -201,13 +232,6 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     cancelHourlyTimer()
   }
 
-  override func viewDidLayoutSubviews() {
-    updateTableContentInset(animated: false)
-    // Scroll to the very top, including the inset.
-    // TODO:
-    // tableView.contentOffset = CGPoint(x: 0, y: -tableView.contentInset.top)
-  }
-
   override var preferredStatusBarStyle: UIStatusBarStyle {
     .default
   }
@@ -234,8 +258,6 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     headerGradient.isHidden = sidebarActive
 
     if sidebarActive {
-      NSLayoutConstraint.deactivate(titleViewBottomConstraints)
-      NSLayoutConstraint.activate(sidebarTopConstraints)
       #if targetEnvironment(macCatalyst)
         navigationItem.rightBarButtonItems = nil
       #else
@@ -244,11 +266,11 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
           ? compactRightBarButtonItems : nil
       #endif
     } else {
-      NSLayoutConstraint.deactivate(sidebarTopConstraints)
-      NSLayoutConstraint.activate(titleViewBottomConstraints)
       navigationItem.rightBarButtonItems = compactRightBarButtonItems
       navigationItem.title = nil
     }
+
+    updateTopLayoutConstraints()
 
     tabBarViewController?.setSidebarMode(sidebarActive)
     updateSidebarNavigationTitle()
@@ -258,6 +280,31 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
         navigationController?.setNavigationBarHidden(sidebarActive, animated: false)
       }
     #endif
+  }
+
+  private func updateTopLayoutConstraints() {
+    guard isViewLoaded else { return }
+
+    let allConstraints = [
+      titleViewToVacationConstraint,
+      titleViewToProgressConstraint,
+      sidebarTopVacationConstraint,
+      sidebarTopProgressConstraint,
+      vacationBottomProgressConstraint,
+    ].compactMap { $0 } + vacationFullWidthConstraints + vacationSidebarHorizontalConstraints
+
+    let activeVacationTop = isInSidebarMode
+      ? sidebarTopVacationConstraint : titleViewToVacationConstraint
+    let activeProgressTop = isInVacationMode
+      ? vacationBottomProgressConstraint
+      : (isInSidebarMode ? sidebarTopProgressConstraint : titleViewToProgressConstraint)
+    let activeVacationHorizontal = isInSidebarMode
+      ? vacationSidebarHorizontalConstraints : vacationFullWidthConstraints
+    let desired = [activeVacationTop, activeProgressTop].compactMap { $0 } +
+      activeVacationHorizontal
+
+    NSLayoutConstraint.deactivate(allConstraints.filter { !desired.contains($0) && $0.isActive })
+    NSLayoutConstraint.activate(desired.filter { !$0.isActive })
   }
 
   private func updateSidebarNavigationTitle() {
@@ -419,28 +466,40 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
                      imageURL: currentUserProfileImageURL(),
                      imageLoader: services.imageLoader)
 
-    updateTableContentInset(animated: true)
+    updateVacationBanner(animated: true)
   }
 
-  func updateTableContentInset(animated: Bool) {
-    guard let user = services.localCachingClient.getUserInfo() else { return }
+  func updateVacationBanner(animated: Bool) {
+    guard isViewLoaded else { return }
 
-    var top: CGFloat = 0.0
-    var vacationAlpha: CGFloat = 0.0
-    if user.hasVacationStartedAt {
-      top += vacationView.frame.height
-      vacationAlpha = 1.0
+    let showVacation = services.localCachingClient.getUserInfo()?.hasVacationStartedAt ?? false
+    let stateChanged = (showVacation != isInVacationMode)
+    isInVacationMode = showVacation
+
+    if showVacation {
+      vacationView.isHidden = false
     }
+    updateTopLayoutConstraints()
 
+    let shouldAnimate = animated && stateChanged && view.window != nil
+    let vacationAlpha: CGFloat = showVacation ? 1.0 : 0.0
     let animations = {
-      // TODO:
-      // self.tableView.contentInset = UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
       self.vacationView.alpha = vacationAlpha
+      if shouldAnimate {
+        self.view.layoutIfNeeded()
+      }
     }
-    if animated {
-      UIView.animate(withDuration: 0.3, animations: animations)
+    let completion: (Bool) -> Void = { _ in
+      if !self.isInVacationMode {
+        self.vacationView.isHidden = true
+      }
+    }
+
+    if shouldAnimate {
+      UIView.animate(withDuration: 0.3, animations: animations, completion: completion)
     } else {
       animations()
+      completion(true)
     }
   }
 
