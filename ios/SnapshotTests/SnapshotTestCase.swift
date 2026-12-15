@@ -274,8 +274,13 @@ class SnapshotTestCase: XCTestCase {
     return UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
   }
 
-  // Renders `vc` offscreen with `style` and the current platform's `ViewImageConfig`, comparing
-  // against (or recording) the checked-in golden PNG. Call this at the end of every snapshot test.
+  private static var didWarmUpKeyWindow = false
+
+  // Renders `vc` with `style` and the current platform's `ViewImageConfig`, comparing against
+  // (or recording) the checked-in golden PNG. `UISplitViewController` is rendered in the host
+  // app's key window (`drawHierarchyInKeyWindow: true`) so `UIVisualEffectView`, vibrancy, Liquid
+  // Glass sidebars, and split-view columns composite accurately instead of falling back to
+  // `CALayer.render(in:)`. Call this at the end of every snapshot test.
   func verifySnapshot(of vc: UIViewController,
                       named: String,
                       style: UIUserInterfaceStyle = .light,
@@ -284,6 +289,24 @@ class SnapshotTestCase: XCTestCase {
                       testName: String = #function,
                       line: UInt = #line) {
     let resolvedConfig = config ?? defaultViewImageConfig(style: style)
+    let useKeyWindow = vc is UISplitViewController
+    if useKeyWindow, !Self.didWarmUpKeyWindow {
+      let deadline = Date().addingTimeInterval(2.0)
+      while Date() < deadline {
+        let ready = UIApplication.shared.connectedScenes
+          .compactMap { $0 as? UIWindowScene }
+          .contains { scene in
+            scene.activationState == .foregroundActive &&
+              scene.windows.contains(where: \.isKeyWindow)
+          }
+        if ready {
+          break
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+      }
+      RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+      Self.didWarmUpKeyWindow = true
+    }
     vc.overrideUserInterfaceStyle = style
     vc.view.tintColor = TKMStyle.Color.accent
     let snapshotName = "\(platformTag)_\(named)"
@@ -292,7 +315,7 @@ class SnapshotTestCase: XCTestCase {
     // backing scale (1x on headless CI runners vs. 2x on local Retina Macs).
     assertSnapshot(of: vc,
                    as: .image(on: resolvedConfig,
-                              drawHierarchyInKeyWindow: false,
+                              drawHierarchyInKeyWindow: useKeyWindow,
                               precision: 0.99,
                               perceptualPrecision: 0.98,
                               traits: resolvedConfig.traits),

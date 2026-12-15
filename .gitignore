@@ -1,6 +1,7 @@
 /data
 /data.bin
 .DS_Store
+/.build/
 /ios/build/
 /ios/SwiftFormatTools/*
 !/ios/SwiftFormatTools/*.swift
