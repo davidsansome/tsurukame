@@ -97,22 +97,34 @@ if [[ -n "$CLONED_SOURCE_PACKAGES" ]]; then
   SPM_ARGS+=(-clonedSourcePackagesDirPath "$CLONED_SOURCE_PACKAGES")
 fi
 
-CREATED_SIMS=()
-SIM_BUILT=0
+SIM_STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tsurukame-snap.XXXXXX")"
+BG_BOOT_PIDS=()
+IOS_XCTESTRUN=""
 TEMP_LOG_DIR=""
 LOG_DIR=""
 
 cleanup() {
-  for udid in "${CREATED_SIMS[@]:-}"; do
-    [[ -n "$udid" ]] || continue
-    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
-    xcrun simctl delete "$udid" >/dev/null 2>&1 || true
+  for pid in "${BG_BOOT_PIDS[@]:-}"; do
+    [[ -n "$pid" ]] || continue
+    pkill -P "$pid" >/dev/null 2>&1 || true
+    kill "$pid" >/dev/null 2>&1 || true
+    wait "$pid" >/dev/null 2>&1 || true
   done
+  if [[ -f "$SIM_STATE_DIR/all.udids" ]]; then
+    while IFS= read -r udid; do
+      [[ -n "$udid" ]] || continue
+      xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+      xcrun simctl delete "$udid" >/dev/null 2>&1 || true
+    done < "$SIM_STATE_DIR/all.udids"
+  fi
+  rm -rf "$SIM_STATE_DIR"
   if [[ -n "$TEMP_LOG_DIR" && -d "$TEMP_LOG_DIR" ]]; then
     rm -rf "$TEMP_LOG_DIR"
   fi
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [[ "$VERBOSE" == "0" ]]; then
   if [[ -n "$RESULT_DIR" ]]; then
@@ -403,7 +415,21 @@ boot_sim() {
   xcrun simctl bootstatus "$udid" -b >/dev/null || return 1
 }
 
-run_sim_platform() {
+find_xctestrun() {
+  local platform_glob="$1"
+  local matches=()
+  shopt -s nullglob
+  matches=("$DERIVED_DATA/Build/Products/${SCHEME}_${platform_glob}"*.xctestrun)
+  shopt -u nullglob
+  if [[ ${#matches[@]} -eq 0 ]]; then
+    echo "Error: no .xctestrun matching '${SCHEME}_${platform_glob}*.xctestrun' in $DERIVED_DATA/Build/Products" >&2
+    return 1
+  fi
+  # If multiple exist, pick the most recently modified one.
+  ls -t "${matches[@]}" | head -n 1
+}
+
+prepare_sim() {
   local tag="$1"
   local device_pattern="$2"
   local pinned_runtime="$3"
@@ -415,16 +441,50 @@ run_sim_platform() {
   local sim_name="tsurukame-snap-${tag}-$$"
   local udid
   udid="$(create_or_clone_sim "$sim_name" "$device_type" "$runtime")" || return 1
-  CREATED_SIMS+=("$udid")
+  echo "$udid" >> "$SIM_STATE_DIR/all.udids"
 
   if ! boot_sim "$udid"; then
     echo "==> Boot failed for $tag ($udid); deleting and retrying once..." >&2
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl delete "$udid" >/dev/null 2>&1 || true
     udid="$(create_or_clone_sim "${sim_name}-retry" "$device_type" "$runtime")" || return 1
-    CREATED_SIMS+=("$udid")
+    echo "$udid" >> "$SIM_STATE_DIR/all.udids"
     boot_sim "$udid" || return 1
   fi
+
+  echo "$udid" > "$SIM_STATE_DIR/${tag}.udid"
+  touch "$SIM_STATE_DIR/${tag}.ready"
+  echo "==> Simulator $tag ($udid) is booted and ready" >&2
+}
+
+wait_for_sim_ready() {
+  local tag="$1"
+  local pid="$2"
+  while [[ ! -f "$SIM_STATE_DIR/${tag}.ready" ]]; do
+    if [[ -f "$SIM_STATE_DIR/${tag}.failed" ]] || ! kill -0 "$pid" 2>/dev/null; then
+      [[ -f "$SIM_STATE_DIR/${tag}.ready" ]] && return 0
+      return 1
+    fi
+    sleep 0.5
+  done
+}
+
+build_ios_sim() {
+  [[ -n "$IOS_XCTESTRUN" ]] && return 0
+  rm -f "$DERIVED_DATA/Build/Products/${SCHEME}_iphonesimulator"*.xctestrun
+  run_xcodebuild_build "iOS Simulator" "build-ios.log" \
+    -workspace "$WORKSPACE" \
+    -scheme "$SCHEME" \
+    -destination "generic/platform=iOS Simulator" \
+    -derivedDataPath "$DERIVED_DATA" \
+    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
+    CODE_SIGNING_ALLOWED=NO || return 1
+  IOS_XCTESTRUN="$(find_xctestrun "iphonesimulator")" || return 1
+}
+
+run_sim_tests() {
+  local tag="$1"
+  local udid="$2"
 
   local extra_args=()
   if [[ -n "$RESULT_DIR" ]]; then
@@ -433,31 +493,12 @@ run_sim_platform() {
     extra_args+=(-resultBundlePath "$RESULT_DIR/${tag}.xcresult")
   fi
 
-  if [[ "$SIM_BUILT" == "0" ]]; then
-    run_xcodebuild_build "iOS Simulator ($tag)" "build-ios.log" \
-      -workspace "$WORKSPACE" \
-      -scheme "$SCHEME" \
-      -destination "platform=iOS Simulator,id=$udid" \
-      -derivedDataPath "$DERIVED_DATA" \
-      ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
-      CODE_SIGNING_ALLOWED=NO || return 1
-    SIM_BUILT=1
-  else
-    echo "==> Reusing iOS Simulator build for $tag"
-  fi
-
-  set +e
+  local status=0
   run_xcodebuild_test "$tag" \
-    -workspace "$WORKSPACE" \
-    -scheme "$SCHEME" \
+    -xctestrun "$IOS_XCTESTRUN" \
     -destination "platform=iOS Simulator,id=$udid" \
-    -derivedDataPath "$DERIVED_DATA" \
-    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     "${ONLY_TESTING[@]}" \
-    CODE_SIGNING_ALLOWED=NO \
-    ${extra_args[@]+"${extra_args[@]}"}
-  local status=$?
-  set -e
+    ${extra_args[@]+"${extra_args[@]}"} || status=$?
 
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
   xcrun simctl delete "$udid" >/dev/null 2>&1 || true
@@ -469,6 +510,29 @@ run_sim_platform() {
   return "$status"
 }
 
+run_sim_platform() {
+  local tag="$1"
+  local device_pattern="$2"
+  local pinned_runtime="$3"
+
+  # Overlap simulator creation/boot with build-for-testing.
+  (
+    prepare_sim "$tag" "$device_pattern" "$pinned_runtime" || touch "$SIM_STATE_DIR/${tag}.failed"
+  ) &
+  local boot_pid=$!
+  BG_BOOT_PIDS+=("$boot_pid")
+
+  build_ios_sim || return 1
+
+  if ! wait_for_sim_ready "$tag" "$boot_pid"; then
+    echo "Error: failed to prepare simulator for $tag" >&2
+    return 1
+  fi
+  local udid
+  udid="$(cat "$SIM_STATE_DIR/${tag}.udid")"
+  run_sim_tests "$tag" "$udid"
+}
+
 run_mac_platform() {
   local tag="MacCatalyst"
   local extra_args=()
@@ -478,6 +542,8 @@ run_mac_platform() {
     extra_args+=(-resultBundlePath "$RESULT_DIR/${tag}.xcresult")
   fi
 
+  rm -f "$DERIVED_DATA/Build/Products/${SCHEME}_macosx"*.xctestrun \
+        "$DERIVED_DATA/Build/Products/${SCHEME}_maccatalyst"*.xctestrun
   run_xcodebuild_build "$tag" "build-mac.log" \
     -workspace "$WORKSPACE" \
     -scheme "$SCHEME" \
@@ -486,15 +552,14 @@ run_mac_platform() {
     ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     CODE_SIGNING_ALLOWED=NO || return 1
 
+  local mac_xctestrun
+  mac_xctestrun="$(find_xctestrun "macosx" 2>/dev/null || find_xctestrun "maccatalyst")" || return 1
+
   set +e
   run_xcodebuild_test "$tag" \
-    -workspace "$WORKSPACE" \
-    -scheme "$SCHEME" \
+    -xctestrun "$mac_xctestrun" \
     -destination "platform=macOS,variant=Mac Catalyst" \
-    -derivedDataPath "$DERIVED_DATA" \
-    ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     "${ONLY_TESTING[@]}" \
-    CODE_SIGNING_ALLOWED=NO \
     ${extra_args[@]+"${extra_args[@]}"}
   local status=$?
   set -e
@@ -508,9 +573,63 @@ run_mac_platform() {
 
 run_ios_all() {
   local status=0
-  run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || status=1
-  run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || status=1
-  run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || status=1
+
+  # Pipeline simulator boots one at a time in the background while building, keeping at most
+  # 1 simulator booting and at most 2 simulators booted concurrently.
+  # Phase 1: Boot iPhone, then iPhone Duo while build-for-testing compiles.
+  (
+    prepare_sim "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || touch "$SIM_STATE_DIR/iPhone.failed"
+    prepare_sim "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || touch "$SIM_STATE_DIR/iPhoneDuo.failed"
+  ) &
+  local boot_queue_pid=$!
+  BG_BOOT_PIDS+=("$boot_queue_pid")
+
+  build_ios_sim || return 1
+
+  # Phase 2: Run iPhone tests as soon as iPhone is ready, then shut down & delete iPhone.
+  if wait_for_sim_ready "iPhone" "$boot_queue_pid"; then
+    local iphone_udid
+    iphone_udid="$(cat "$SIM_STATE_DIR/iPhone.udid")"
+    run_sim_tests "iPhone" "$iphone_udid" || status=1
+  else
+    echo "Error: failed to prepare simulator for iPhone" >&2
+    status=1
+  fi
+
+  # Wait for iPhone Duo boot to finish before starting iPad boot (keeps max 1 booting sim).
+  local duo_ready=0
+  if wait_for_sim_ready "iPhoneDuo" "$boot_queue_pid"; then
+    duo_ready=1
+  fi
+  wait "$boot_queue_pid" 2>/dev/null || true
+
+  # Phase 3: Now that iPhone is deleted, boot iPad in the background while running iPhone Duo tests.
+  (
+    prepare_sim "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || touch "$SIM_STATE_DIR/iPad.failed"
+  ) &
+  local ipad_boot_pid=$!
+  BG_BOOT_PIDS+=("$ipad_boot_pid")
+
+  if [[ "$duo_ready" == "1" ]]; then
+    local duo_udid
+    duo_udid="$(cat "$SIM_STATE_DIR/iPhoneDuo.udid")"
+    run_sim_tests "iPhoneDuo" "$duo_udid" || status=1
+  else
+    echo "Error: failed to prepare simulator for iPhoneDuo" >&2
+    status=1
+  fi
+
+  # Phase 4: Wait for iPad boot (already underway) and run iPad tests.
+  if wait_for_sim_ready "iPad" "$ipad_boot_pid"; then
+    local ipad_udid
+    ipad_udid="$(cat "$SIM_STATE_DIR/iPad.udid")"
+    run_sim_tests "iPad" "$ipad_udid" || status=1
+  else
+    echo "Error: failed to prepare simulator for iPad" >&2
+    status=1
+  fi
+  wait "$ipad_boot_pid" 2>/dev/null || true
+
   return "$status"
 }
 
