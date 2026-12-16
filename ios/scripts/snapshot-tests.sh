@@ -6,7 +6,7 @@ set -euo pipefail
 # Usage:
 #   ./ios/scripts/snapshot-tests.sh [--record] [--platform all|ios|iphone|duo|ipad|mac] \
 #     [--only-testing <TestClass[/testMethod]>]... [--derived-data PATH] [--result-dir PATH] \
-#     [--cloned-source-packages PATH] [--no-template]
+#     [--cloned-source-packages PATH] [--no-template] [--verbose]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -20,6 +20,7 @@ IOS_RUNTIME="${SNAPSHOT_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2
 DUO_RUNTIME="${SNAPSHOT_DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4}"
 
 RECORD=0
+VERBOSE=0
 PLATFORM="all"
 DERIVED_DATA="${DERIVED_DATA:-$REPO_ROOT/.build/SnapshotDerivedData}"
 RESULT_DIR=""
@@ -72,6 +73,10 @@ while [[ $# -gt 0 ]]; do
       USE_TEMPLATE=0
       shift
       ;;
+    -v|--verbose)
+      VERBOSE=1
+      shift
+      ;;
     -h|--help)
       sed -n '4,9p' "$0"
       exit 0
@@ -94,14 +99,169 @@ fi
 
 CREATED_SIMS=()
 SIM_BUILT=0
-cleanup_sims() {
+TEMP_LOG_DIR=""
+LOG_DIR=""
+
+cleanup() {
   for udid in "${CREATED_SIMS[@]:-}"; do
     [[ -n "$udid" ]] || continue
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl delete "$udid" >/dev/null 2>&1 || true
   done
+  if [[ -n "$TEMP_LOG_DIR" && -d "$TEMP_LOG_DIR" ]]; then
+    rm -rf "$TEMP_LOG_DIR"
+  fi
 }
-trap cleanup_sims EXIT
+trap cleanup EXIT
+
+if [[ "$VERBOSE" == "0" ]]; then
+  if [[ -n "$RESULT_DIR" ]]; then
+    LOG_DIR="$RESULT_DIR/logs"
+    mkdir -p "$LOG_DIR"
+  else
+    TEMP_LOG_DIR="$(mktemp -d)"
+    LOG_DIR="$TEMP_LOG_DIR"
+  fi
+fi
+
+dump_failure_log() {
+  local kind="$1"
+  local label="$2"
+  local log_file="$3"
+  [[ -s "$log_file" ]] || return 0
+
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    echo "::group::Full ${kind} log (${label})"
+    cat "$log_file"
+    echo "::endgroup::"
+  fi
+
+  if [[ "$kind" == "build" ]]; then
+    python3 - "$log_file" <<'PY' >&2
+import re, sys
+
+with open(sys.argv[1], errors="replace") as f:
+    lines = f.readlines()
+
+error_idx = [
+    i for i, l in enumerate(lines)
+    if re.search(r"(^|\s)(error:|xcodebuild: error:|\*\* TEST BUILD FAILED \*\*|The following build commands failed:)", l)
+]
+
+if error_idx:
+    # Include a small window around each error plus everything from "The following build commands failed:".
+    keep = set()
+    for i in error_idx:
+        if "The following build commands failed:" in lines[i]:
+            keep.update(range(i, len(lines)))
+        else:
+            keep.update(range(max(0, i - 1), min(len(lines), i + 4)))
+    excerpt = [lines[i] for i in sorted(keep)]
+    if len(excerpt) > 120:
+        excerpt = excerpt[:120] + [f"... ({len(excerpt) - 120} more error lines truncated)\n"]
+    sys.stdout.writelines(excerpt)
+else:
+    sys.stdout.writelines(lines[-80:])
+PY
+  else
+    # For test failures, filtered output already printed failing test cases and error lines.
+    # Only print the tail when no test-level error was emitted (e.g. simulator or test host crash).
+    if ! grep -Eq "(Test Case '.*' failed|:[0-9]+:[[:space:]]*error:|failed -)" "$log_file"; then
+      tail -n 80 "$log_file" >&2
+    fi
+  fi
+
+  if [[ -n "$RESULT_DIR" ]]; then
+    echo "==> Full ${kind} log saved to $log_file" >&2
+  fi
+}
+
+filter_test_output() {
+  python3 -u -c '
+import re, sys
+
+sys.stdin.reconfigure(errors="replace")
+sys.stdout.reconfigure(errors="replace")
+
+pattern = re.compile(
+    r"^(Test Suite \x27.+\x27 (passed|failed)|"
+    r"Test Case \x27.+\x27 (passed|failed)|"
+    r"\s+Executed \d+ test|"
+    r"\*\* TEST .+\*\*|"
+    r"Testing failed:|"
+    r"Failing tests:|"
+    r"\t.+\(\)$|"
+    r".*xcodebuild: error:|"
+    r".*:\d+:\s*error:|"
+    r".*\bfailed\s*-)"
+)
+for line in sys.stdin:
+    if pattern.search(line):
+        sys.stdout.write(line)
+        sys.stdout.flush()
+'
+}
+
+run_xcodebuild_build() {
+  local label="$1"
+  local log_name="$2"
+  shift 2
+
+  echo "==> Building SnapshotTests for $label"
+  if [[ "$VERBOSE" == "1" ]]; then
+    xcodebuild build-for-testing "$@"
+    return $?
+  fi
+
+  local build_log="$LOG_DIR/$log_name"
+  local start_ts=$SECONDS
+  local had_errexit=0
+  [[ $- == *e* ]] && had_errexit=1
+  set +e
+  xcodebuild build-for-testing -quiet "$@" >"$build_log" 2>&1
+  local status=$?
+  (( had_errexit )) && set -e
+  local elapsed=$((SECONDS - start_ts))
+
+  if [[ "$status" -eq 0 ]]; then
+    echo "==> Built SnapshotTests for $label (${elapsed}s)"
+  else
+    echo "==> Build failed for $label (exit=$status, ${elapsed}s)" >&2
+    dump_failure_log "build" "$label" "$build_log" || true
+  fi
+  return "$status"
+}
+
+run_xcodebuild_test() {
+  local tag="$1"
+  shift
+
+  echo "==> Running SnapshotTests for $tag (record=$RECORD, filter=${ONLY_TESTING[*]})"
+  local had_errexit=0
+  [[ $- == *e* ]] && had_errexit=1
+  if [[ "$VERBOSE" == "1" ]]; then
+    set +e
+    TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
+    TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
+    xcodebuild test-without-building "$@"
+    local status=$?
+    (( had_errexit )) && set -e
+    return "$status"
+  fi
+
+  local test_log="$LOG_DIR/test-${tag}.log"
+  set +e
+  TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
+  TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
+  xcodebuild test-without-building "$@" 2>&1 | tee "$test_log" | filter_test_output
+  local status="${PIPESTATUS[0]}"
+  (( had_errexit )) && set -e
+
+  if [[ "$status" -ne 0 && "$RECORD" == "0" ]]; then
+    dump_failure_log "test" "$tag" "$test_log" || true
+  fi
+  return "$status"
+}
 
 require_ios_runtime() {
   local device_type="$1"
@@ -274,8 +434,7 @@ run_sim_platform() {
   fi
 
   if [[ "$SIM_BUILT" == "0" ]]; then
-    echo "==> Building SnapshotTests for iOS Simulator ($tag)"
-    xcodebuild build-for-testing \
+    run_xcodebuild_build "iOS Simulator ($tag)" "build-ios.log" \
       -workspace "$WORKSPACE" \
       -scheme "$SCHEME" \
       -destination "platform=iOS Simulator,id=$udid" \
@@ -287,11 +446,8 @@ run_sim_platform() {
     echo "==> Reusing iOS Simulator build for $tag"
   fi
 
-  echo "==> Running SnapshotTests for $tag (record=$RECORD, filter=${ONLY_TESTING[*]})"
   set +e
-  TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
-  TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
-  xcodebuild test-without-building \
+  run_xcodebuild_test "$tag" \
     -workspace "$WORKSPACE" \
     -scheme "$SCHEME" \
     -destination "platform=iOS Simulator,id=$udid" \
@@ -322,8 +478,7 @@ run_mac_platform() {
     extra_args+=(-resultBundlePath "$RESULT_DIR/${tag}.xcresult")
   fi
 
-  echo "==> Building SnapshotTests for $tag"
-  xcodebuild build-for-testing \
+  run_xcodebuild_build "$tag" "build-mac.log" \
     -workspace "$WORKSPACE" \
     -scheme "$SCHEME" \
     -destination "platform=macOS,variant=Mac Catalyst" \
@@ -331,11 +486,8 @@ run_mac_platform() {
     ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
     CODE_SIGNING_ALLOWED=NO || return 1
 
-  echo "==> Running SnapshotTests for $tag (record=$RECORD, filter=${ONLY_TESTING[*]})"
   set +e
-  TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
-  TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
-  xcodebuild test-without-building \
+  run_xcodebuild_test "$tag" \
     -workspace "$WORKSPACE" \
     -scheme "$SCHEME" \
     -destination "platform=macOS,variant=Mac Catalyst" \
