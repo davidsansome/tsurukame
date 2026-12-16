@@ -472,12 +472,18 @@ wait_for_sim_ready() {
 build_ios_sim() {
   [[ -n "$IOS_XCTESTRUN" ]] && return 0
   rm -f "$DERIVED_DATA/Build/Products/${SCHEME}_iphonesimulator"*.xctestrun
+  # `generic/platform=iOS Simulator` has no active arch, so without pinning ARCHS to the host
+  # architecture Xcode builds a fat x86_64+arm64 binary and doubles compile time.
+  local host_arch
+  host_arch="$(uname -m)"
   run_xcodebuild_build "iOS Simulator" "build-ios.log" \
     -workspace "$WORKSPACE" \
     -scheme "$SCHEME" \
     -destination "generic/platform=iOS Simulator" \
     -derivedDataPath "$DERIVED_DATA" \
     ${SPM_ARGS[@]+"${SPM_ARGS[@]}"} \
+    ARCHS="$host_arch" \
+    ONLY_ACTIVE_ARCH=YES \
     CODE_SIGNING_ALLOWED=NO || return 1
   IOS_XCTESTRUN="$(find_xctestrun "iphonesimulator")" || return 1
 }
