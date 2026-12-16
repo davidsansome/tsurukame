@@ -1533,7 +1533,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "cd SwiftFormatTools\nSDKROOT=(xcrun --sdk macosx --show-sdk-path)\nswift run -c release swiftformat \"$SRCROOT\"\n";
+			shellScript = "if [ -n \"$CI\" ]; then exit 0; fi\ncd SwiftFormatTools\nSDKROOT=(xcrun --sdk macosx --show-sdk-path)\nswift run -c release swiftformat \"$SRCROOT\"\n";
 		};
 		63C4EA512C257E7F003D3C0B /* Run SwiftGen */ = {
 			isa = PBXShellScriptBuildPhase;

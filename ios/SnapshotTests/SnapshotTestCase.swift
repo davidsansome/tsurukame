@@ -185,6 +185,16 @@ class SnapshotTestCase: XCTestCase {
     UISwitch.appearance().onTintColor = TKMStyle.Color.accent
   }
 
+  private func hideScrollIndicators(in view: UIView) {
+    if let scrollView = view as? UIScrollView {
+      scrollView.showsVerticalScrollIndicator = false
+      scrollView.showsHorizontalScrollIndicator = false
+    }
+    for subview in view.subviews {
+      hideScrollIndicators(in: subview)
+    }
+  }
+
   // True when `SNAPSHOT_RECORD=1` is passed in the environment (e.g. via `snapshot-tests.sh
   // --record`) to regenerate checked-in golden PNGs instead of asserting against them.
   var isRecording: Bool {
@@ -242,10 +252,15 @@ class SnapshotTestCase: XCTestCase {
 
   private func defaultLayoutTraits() -> UITraitCollection {
     #if targetEnvironment(macCatalyst)
+      // Pin Mac Catalyst to 1x (`1120x760`) so `drawHierarchyInKeyWindow` matches headless CI
+      // runners (whose virtual display is 1x) when recorded on local 2x Retina Macs, and pin
+      // `activeAppearance: .active` so background local runs match foreground CI instead of
+      // dimming sidebar icons and prominent bar buttons.
       return UITraitCollection(traitsFrom: [
         UITraitCollection(horizontalSizeClass: .regular),
         UITraitCollection(verticalSizeClass: .regular),
-        UITraitCollection(displayScale: 2),
+        UITraitCollection(displayScale: 1),
+        UITraitCollection(activeAppearance: .active),
       ])
     #else
       let isPad = UIDevice.current.userInterfaceIdiom == .pad
@@ -309,15 +324,42 @@ class SnapshotTestCase: XCTestCase {
     }
     vc.overrideUserInterfaceStyle = style
     vc.view.tintColor = TKMStyle.Color.accent
+    vc.view.tintAdjustmentMode = .normal
+    #if targetEnvironment(macCatalyst)
+      // Disable macOS behind-window sidebar translucency during snapshots so windows/wallpaper
+      // behind the test host cannot bleed into the sidebar and differ from headless CI's black
+      // framebuffer (especially visible in dark mode).
+      if let splitVC = vc as? UISplitViewController {
+        splitVC.loadViewIfNeeded()
+        splitVC.primaryBackgroundStyle = .none
+        splitVC.viewController(for: .primary)?.view.backgroundColor = TKMStyle.Color.background
+      }
+      if #available(iOS 17.0, *) {
+        vc.traitOverrides.activeAppearance = .active
+        if useKeyWindow {
+          for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows {
+              window.traitOverrides.activeAppearance = .active
+            }
+          }
+        }
+      }
+    #endif
+    hideScrollIndicators(in: vc.view)
     let snapshotName = "\(platformTag)_\(named)"
+    // `drawHierarchyInKeyWindow` composites translucent Liquid Glass / vibrancy sidebars through
+    // Metal / AppKit, which has slight (1-3%) software-Metal blur variance between local GPUs and
+    // headless CI runners. Keep stricter tolerances for all non-split-view snapshots.
+    let precision: Float = useKeyWindow ? 0.96 : 0.99
+    let perceptualPrecision: Float = useKeyWindow ? 0.94 : 0.98
     // Pass `traits: resolvedConfig.traits` explicitly so `swift-snapshot-testing` uses the
-    // configured `displayScale` (2x on Mac Catalyst) instead of falling back to the host display's
-    // backing scale (1x on headless CI runners vs. 2x on local Retina Macs).
+    // configured `displayScale` (1x on Mac Catalyst) instead of falling back to the host display's
+    // backing scale.
     assertSnapshot(of: vc,
                    as: .image(on: resolvedConfig,
                               drawHierarchyInKeyWindow: useKeyWindow,
-                              precision: 0.99,
-                              perceptualPrecision: 0.98,
+                              precision: precision,
+                              perceptualPrecision: perceptualPrecision,
                               traits: resolvedConfig.traits),
                    named: snapshotName,
                    record: isRecording,
