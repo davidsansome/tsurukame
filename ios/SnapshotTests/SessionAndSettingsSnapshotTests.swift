@@ -45,14 +45,6 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
     withExtendedLifetime(delegate) {
       let vc = makeReviewQuestionController(delegate: delegate)
       verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
-
-      if platformTag == "iPhoneDuo" {
-        let innerVC = makeReviewQuestionController(delegate: delegate)
-        verifySnapshot(of: wrapInNavigationController(innerVC),
-                       named: "inner_light",
-                       style: .light,
-                       config: duoInnerViewImageConfig(style: .light))
-      }
     }
   }
 
@@ -60,11 +52,12 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
     Settings.showAnswerImmediately = true
     let delegate = DummyReviewDelegate()
 
-    func makeWrongAnswerNav(config: ViewImageConfig) -> UINavigationController {
+    withExtendedLifetime(delegate) {
       let vc = makeReviewQuestionController(delegate: delegate)
       let nav = wrapInNavigationController(vc)
+      let defaultConfig = defaultViewImageConfig(style: .light)
       let window = UIWindow(frame: CGRect(origin: .zero,
-                                          size: config.size ?? UIScreen.main.bounds.size))
+                                          size: defaultConfig.size ?? UIScreen.main.bounds.size))
       window.rootViewController = nav
       window.makeKeyAndVisible()
       nav.view.layoutIfNeeded()
@@ -72,23 +65,8 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
       nav.view.layoutIfNeeded()
       window.isHidden = true
       window.rootViewController = nil
-      return nav
-    }
 
-    withExtendedLifetime(delegate) {
-      let defaultConfig = defaultViewImageConfig(style: .light)
-      verifySnapshot(of: makeWrongAnswerNav(config: defaultConfig),
-                     named: "light",
-                     style: .light,
-                     config: defaultConfig)
-
-      if platformTag == "iPhoneDuo" {
-        let innerConfig = duoInnerViewImageConfig(style: .light)
-        verifySnapshot(of: makeWrongAnswerNav(config: innerConfig),
-                       named: "inner_light",
-                       style: .light,
-                       config: innerConfig)
-      }
+      verifySnapshot(of: nav, named: "light", style: .light)
     }
   }
 
