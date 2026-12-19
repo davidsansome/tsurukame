@@ -147,7 +147,7 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
 
       model.add(section: dayTitle)
       model.sections[model.sections.count - 1].headerDetail =
-        dayIndex == 0 ? "New / Total" : "+\(dayTotal) \(dayTotal == 1 ? "review" : "reviews")"
+        "+\(dayTotal) \(dayTotal == 1 ? "review" : "reviews")"
 
       for (rowIndex, raw) in dayHours.enumerated() {
         let position: TimelinePosition
@@ -277,7 +277,6 @@ class UpcomingReviewsViewController: UITableViewController, TKMViewController,
       popover.sourceView = sourceView
       popover.sourceRect = sourceView.bounds.insetBy(dx: 0, dy: 4)
       popover.permittedArrowDirections = [.up, .down]
-      popover.backgroundColor = TKMStyle.Color.cellBackground
     }
     present(popoverVC, animated: true)
   }
@@ -366,10 +365,17 @@ private class NowReviewsHeaderCard: UIControl {
 
     let contentStack = UIStackView(arrangedSubviews: [topRow, stackedBar])
     contentStack.axis = .vertical
-    contentStack.spacing = 10
+    contentStack.spacing = 7
     contentStack.isUserInteractionEnabled = false
     contentStack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(contentStack)
+
+    // `topRow` is sized by `countLabel`'s line height (which has empty ascender headroom above its
+    // cap height, and even more above the shorter left dot/title), while `stackedBar` is a solid
+    // edge-to-edge bar. Offset upward by half the count headroom plus 0.5pt for the left side so
+    // the visible content is optically centered inside the pill.
+    let countHeadroom = countLabel.font.ascender - countLabel.font.capHeight
+    let opticalCenterOffset = -((countHeadroom / 2) + 0.5)
 
     NSLayoutConstraint.activate([
       highlightView.topAnchor.constraint(equalTo: topAnchor),
@@ -377,7 +383,7 @@ private class NowReviewsHeaderCard: UIControl {
       highlightView.leadingAnchor.constraint(equalTo: leadingAnchor),
       highlightView.trailingAnchor.constraint(equalTo: trailingAnchor),
 
-      contentStack.centerYAnchor.constraint(equalTo: centerYAnchor),
+      contentStack.centerYAnchor.constraint(equalTo: centerYAnchor, constant: opticalCenterOffset),
       contentStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
       contentStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
     ])
@@ -467,7 +473,8 @@ private class UpcomingReviewTimelineCell: TableModelCell {
     totalLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
     totalLabel.textColor = TKMStyle.Color.grey66
     totalLabel.textAlignment = .right
-    totalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+    totalLabel.adjustsFontSizeToFitWidth = true
+    totalLabel.minimumScaleFactor = 0.8
 
     let countsStack = UIStackView(arrangedSubviews: [deltaLabel, totalLabel])
     countsStack.axis = .vertical
@@ -529,7 +536,7 @@ private class UpcomingReviewTimelineCell: TableModelCell {
       countsStack.leadingAnchor.constraint(equalTo: barContainer.trailingAnchor, constant: 12),
       countsStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
       countsStack.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-      countsStack.widthAnchor.constraint(equalToConstant: 56),
+      countsStack.widthAnchor.constraint(equalToConstant: 64),
     ])
 
     isAccessibilityElement = true
@@ -554,7 +561,7 @@ private class UpcomingReviewTimelineCell: TableModelCell {
     let entry = item.entry
     timeLabel.text = entry.hourLabel
     deltaLabel.text = "+\(entry.delta)"
-    totalLabel.text = "\(entry.cumulativeTotal)"
+    totalLabel.text = "\(entry.cumulativeTotal) total"
 
     switch entry.positionInDay {
     case .single:
@@ -684,7 +691,7 @@ private class UpcomingReviewBreakdownPopoverController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    view.backgroundColor = TKMStyle.Color.cellBackground
+    view.backgroundColor = .clear
 
     let headerTitle = UILabel()
     let headerText = entry.isNow
