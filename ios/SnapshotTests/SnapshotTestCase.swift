@@ -307,10 +307,12 @@ class SnapshotTestCase: XCTestCase {
   private static var didWarmUpKeyWindow = false
 
   // Renders `vc` with `style` and the current platform's `ViewImageConfig`, comparing against
-  // (or recording) the checked-in golden PNG. `UISplitViewController` is rendered in the host
-  // app's key window (`drawHierarchyInKeyWindow: true`) so `UIVisualEffectView`, vibrancy, Liquid
-  // Glass sidebars, and split-view columns composite accurately instead of falling back to
-  // `CALayer.render(in:)`. Call this at the end of every snapshot test.
+  // (or recording) the checked-in golden PNG. On `iPhoneDuo` (when `config` is nil), also
+  // captures the unfolded inner display (`iPhoneDuo_inner_<named>`). `UISplitViewController` is
+  // rendered in the host app's key window (`drawHierarchyInKeyWindow: true`) so
+  // `UIVisualEffectView`, vibrancy, Liquid Glass sidebars, and split-view columns composite
+  // accurately instead of falling back to `CALayer.render(in:)`. Call this at the end of every
+  // snapshot test.
   func verifySnapshot(of vc: UIViewController,
                       named: String,
                       style: UIUserInterfaceStyle = .light,
@@ -361,26 +363,34 @@ class SnapshotTestCase: XCTestCase {
       }
     #endif
     hideScrollIndicators(in: vc.view)
-    let snapshotName = "\(platformTag)_\(named)"
     // `drawHierarchyInKeyWindow` composites translucent Liquid Glass / vibrancy sidebars through
     // Metal / AppKit, which has slight (1-3%) software-Metal blur variance between local GPUs and
     // headless CI runners. Keep stricter tolerances for all non-split-view snapshots.
     let precision: Float = useKeyWindow ? 0.96 : 0.99
     let perceptualPrecision: Float = useKeyWindow ? 0.94 : 0.98
-    // Pass `traits: resolvedConfig.traits` explicitly so `swift-snapshot-testing` uses the
-    // configured `displayScale` (1x on Mac Catalyst) instead of falling back to the host display's
-    // backing scale.
-    assertSnapshot(of: vc,
-                   as: .image(on: resolvedConfig,
-                              drawHierarchyInKeyWindow: useKeyWindow,
-                              precision: precision,
-                              perceptualPrecision: perceptualPrecision,
-                              traits: resolvedConfig.traits),
-                   named: snapshotName,
-                   record: isRecording,
-                   file: file,
-                   testName: testName,
-                   line: line)
+
+    func assertSingle(config snapConfig: ViewImageConfig, suffix: String) {
+      // Pass `traits: snapConfig.traits` explicitly so `swift-snapshot-testing` uses the
+      // configured `displayScale` (1x on Mac Catalyst) instead of falling back to the host
+      // display's backing scale.
+      assertSnapshot(of: vc,
+                     as: .image(on: snapConfig,
+                                drawHierarchyInKeyWindow: useKeyWindow,
+                                precision: precision,
+                                perceptualPrecision: perceptualPrecision,
+                                traits: snapConfig.traits),
+                     named: "\(platformTag)_\(suffix)",
+                     record: isRecording,
+                     file: file,
+                     testName: testName,
+                     line: line)
+    }
+
+    assertSingle(config: resolvedConfig, suffix: named)
+
+    if config == nil, platformTag == "iPhoneDuo" {
+      assertSingle(config: duoInnerViewImageConfig(style: style), suffix: "inner_\(named)")
+    }
   }
 
   // Wraps `vc` in the app's `NavigationController` with the accent tint applied. Use this for any
