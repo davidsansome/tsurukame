@@ -184,6 +184,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return !inFocusSession && !hasModal &&
         (NavigationController.shared?.viewControllers.count ?? 0) > 1
     }
+    #if !targetEnvironment(macCatalyst)
+      if action == #selector(toggleSidebarCommand(_:)) {
+        return hasSplitShell && !(splitVC?.isCollapsed ?? true) && !inFocusSession && !hasModal
+      }
+    #endif
     return super.canPerformAction(action, withSender: sender)
   }
 
@@ -239,6 +244,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       nav.popViewController(animated: true)
     }
   }
+
+  #if !targetEnvironment(macCatalyst)
+    @objc func toggleSidebarCommand(_: Any) {
+      SceneDelegate.activeSplitViewController?.toggleSidebarVisibility()
+    }
+  #endif
 
   override func buildMenu(with builder: UIMenuBuilder) {
     super.buildMenu(with: builder)
@@ -302,6 +313,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       navigationChildren.append(practiceCommand)
     }
     navigationChildren.append(backCommand)
+    #if !targetEnvironment(macCatalyst)
+      // Remove the system Sidebar menu first so iPadOS 26 doesn't register a duplicate ⌃⌘S
+      // binding that bypasses our focus-session lockout.
+      builder.remove(menu: .sidebar)
+      let toggleSidebarCommand = UIKeyCommand(title: "Toggle Sidebar",
+                                              action: #selector(toggleSidebarCommand(_:)),
+                                              input: "s",
+                                              modifierFlags: [.command, .control])
+      navigationChildren.append(toggleSidebarCommand)
+    #endif
     let navigationMenu = UIMenu(title: "",
                                 image: nil,
                                 identifier: UIMenu.Identifier("app.tsurukame.menu.navigation"),
