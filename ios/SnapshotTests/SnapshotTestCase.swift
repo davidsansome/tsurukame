@@ -44,7 +44,7 @@ private struct StubImageLoader: ImageLoader {
 
 // Base class for visual snapshot tests. Subclasses get a deterministic `services` container
 // (fixed UTC clock, in-memory `FakeLocalCachingClient`, stubbed images, and offline network guard)
-// and should assert screens via `verifySnapshot(of:named:style:config:)`.
+// and should assert screens via `verifySnapshot(of:named:style:)`.
 class SnapshotTestCase: XCTestCase {
   // Fixed UTC timestamp (2025-06-15 14:30:00 UTC) injected into `services.dateProvider`.
   // Reference this when constructing relative fixture timestamps (e.g. vacation or review dates).
@@ -230,8 +230,7 @@ class SnapshotTestCase: XCTestCase {
   }
 
   // Builds a `ViewImageConfig` matching the current simulator's bounds, safe area, and traits
-  // (or the default 1120x760 Mac Catalyst window). Override `config` in `verifySnapshot` to test
-  // an explicit size or orientation.
+  // (or the default 1120x760 Mac Catalyst window).
   func defaultViewImageConfig(style: UIUserInterfaceStyle = .light) -> ViewImageConfig {
     let traits = UITraitCollection(traitsFrom: [
       UITraitCollection(userInterfaceStyle: style),
@@ -307,20 +306,18 @@ class SnapshotTestCase: XCTestCase {
   private static var didWarmUpKeyWindow = false
 
   // Renders `vc` with `style` and the current platform's `ViewImageConfig`, comparing against
-  // (or recording) the checked-in golden PNG. On `iPhoneDuo` (when `config` is nil), also
-  // captures the unfolded inner display (`iPhoneDuo_inner_<named>`). `UISplitViewController` is
-  // rendered in the host app's key window (`drawHierarchyInKeyWindow: true`) so
-  // `UIVisualEffectView`, vibrancy, Liquid Glass sidebars, and split-view columns composite
-  // accurately instead of falling back to `CALayer.render(in:)`. Call this at the end of every
-  // snapshot test.
+  // (or recording) the checked-in golden PNG. On `iPhoneDuo`, also captures the unfolded inner
+  // display (`iPhoneDuo_inner_<named>`). `UISplitViewController` is rendered in the host app's key
+  // window (`drawHierarchyInKeyWindow: true`) so `UIVisualEffectView`, vibrancy, Liquid Glass
+  // sidebars, and split-view columns composite accurately instead of falling back to
+  // `CALayer.render(in:)`. Call this at the end of every snapshot test.
   func verifySnapshot(of vc: UIViewController,
                       named: String,
                       style: UIUserInterfaceStyle = .light,
-                      config: ViewImageConfig? = nil,
                       file: StaticString = #filePath,
                       testName: String = #function,
                       line: UInt = #line) {
-    let resolvedConfig = config ?? defaultViewImageConfig(style: style)
+    let defaultConfig = defaultViewImageConfig(style: style)
     let useKeyWindow = vc is UISplitViewController
     if useKeyWindow, !Self.didWarmUpKeyWindow {
       let deadline = Date().addingTimeInterval(2.0)
@@ -386,9 +383,9 @@ class SnapshotTestCase: XCTestCase {
                      line: line)
     }
 
-    assertSingle(config: resolvedConfig, suffix: named)
+    assertSingle(config: defaultConfig, suffix: named)
 
-    if config == nil, platformTag == "iPhoneDuo" {
+    if platformTag == "iPhoneDuo" {
       assertSingle(config: duoInnerViewImageConfig(style: style), suffix: "inner_\(named)")
     }
   }
