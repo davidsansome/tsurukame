@@ -213,7 +213,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
     if isInFocusSession,
-       action == displayModeButtonItem.action || action == Selector(("toggleSidebar:")) {
+       action == displayModeButtonItem.action || action == NSSelectorFromString("toggleSidebar:") {
       return false
     }
     return super.canPerformAction(action, withSender: sender)
@@ -288,11 +288,14 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     return mainViewController.tabBarViewController?.waniKaniViewController
   }
 
-  func selectDestination(_ destination: SidebarDestination) {
+  private func dismissOverlaySidebarIfNeeded() {
+    if !isCollapsed, displayMode == .oneOverSecondary {
+      hide(.primary)
+    }
+  }
+
+  func selectDestination(_ destination: SidebarDestination, subjectCatalogueLevel: Int? = nil) {
     if destination == .settings {
-      if !isCollapsed, displayMode == .oneOverSecondary {
-        hide(.primary)
-      }
       presentSettings()
       // Keep the previously active content destination highlighted in the sidebar.
       sidebarViewController.selectDestination(selectedDestination, animated: false)
@@ -321,9 +324,12 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
       detailNavigationController.setViewControllers([mainViewController], animated: false)
 
     case .subjectCatalogue:
-      let level = Int(services.localCachingClient.getUserInfo()?.currentLevel ?? 1)
-      showSubjectCatalogue(level: level)
-      return
+      selectedDestination = .subjectCatalogue
+      let level = subjectCatalogueLevel ??
+        Int(services.localCachingClient.getUserInfo()?.currentLevel ?? 1)
+      let vc = StoryboardScene.SubjectCatalogue.initialScene.instantiate()
+      vc.setup(services: services, level: level)
+      detailNavigationController.setViewControllers([vc], animated: false)
 
     case .upcomingReviews:
       selectedDestination = .upcomingReviews
@@ -339,26 +345,12 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     }
 
     sidebarViewController.selectDestination(selectedDestination, animated: false)
-    if !isCollapsed, displayMode == .oneOverSecondary {
-      hide(.primary)
-    }
+    dismissOverlaySidebarIfNeeded()
     handleDetailNavigationStackChanged()
   }
 
   func showSubjectCatalogue(level: Int) {
-    guard !isInFocusSession else {
-      sidebarViewController.selectDestination(selectedDestination, animated: false)
-      return
-    }
-    selectedDestination = .subjectCatalogue
-    let vc = StoryboardScene.SubjectCatalogue.initialScene.instantiate()
-    vc.setup(services: services, level: level)
-    detailNavigationController.setViewControllers([vc], animated: false)
-    sidebarViewController.selectDestination(selectedDestination, animated: false)
-    if !isCollapsed, displayMode == .oneOverSecondary {
-      hide(.primary)
-    }
-    handleDetailNavigationStackChanged()
+    selectDestination(.subjectCatalogue, subjectCatalogueLevel: level)
   }
 
   // MARK: - Actions & Commands
@@ -464,9 +456,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   func presentSearch() {
     guard !isInFocusSession else { return }
-    if !isCollapsed, displayMode == .oneOverSecondary {
-      hide(.primary)
-    }
+    dismissOverlaySidebarIfNeeded()
     // Avoid stacking multiple search sheets.
     if let presented = presentedViewController as? UINavigationController,
        presented.viewControllers.first is SearchResultViewController {
@@ -491,6 +481,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   func presentSettings() {
     guard !isInFocusSession else { return }
+    dismissOverlaySidebarIfNeeded()
     if isCollapsed {
       let vc = StoryboardScene.Settings.initialScene.instantiate()
       vc.setup(services: services)
@@ -619,8 +610,6 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
     detailNavController.setViewControllers([vc], animated: false)
     if isCollapsed {
       show(.secondary)
-    } else if displayMode == .oneOverSecondary {
-      hide(.primary)
     }
   }
 
