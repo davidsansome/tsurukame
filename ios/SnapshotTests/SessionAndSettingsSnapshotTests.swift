@@ -26,10 +26,10 @@ private final class DummyReviewDelegate: NSObject, ReviewViewControllerDelegate 
 }
 
 final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
-  func testReviewQuestion() {
+  private func makeReviewQuestionController(delegate: DummyReviewDelegate)
+    -> ReviewViewController {
     Settings.groupMeaningReading = true
     Settings.meaningFirst = true
-    let delegate = DummyReviewDelegate()
     let items = [makeFixtureReviewItems()[0]]
     let vc = StoryboardScene.Review.initialScene.instantiate()
     vc.setup(services: services,
@@ -37,7 +37,59 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
              showMenuButton: true,
              showSubjectHistory: false,
              delegate: delegate)
-    verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
+    return vc
+  }
+
+  func testReviewQuestion() {
+    let delegate = DummyReviewDelegate()
+    withExtendedLifetime(delegate) {
+      let vc = makeReviewQuestionController(delegate: delegate)
+      verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
+
+      if platformTag == "iPhoneDuo" {
+        let innerVC = makeReviewQuestionController(delegate: delegate)
+        verifySnapshot(of: wrapInNavigationController(innerVC),
+                       named: "inner_light",
+                       style: .light,
+                       config: duoInnerViewImageConfig(style: .light))
+      }
+    }
+  }
+
+  func testReviewWrongAnswer() {
+    Settings.showAnswerImmediately = true
+    let delegate = DummyReviewDelegate()
+
+    func makeWrongAnswerNav(config: ViewImageConfig) -> UINavigationController {
+      let vc = makeReviewQuestionController(delegate: delegate)
+      let nav = wrapInNavigationController(vc)
+      let window = UIWindow(frame: CGRect(origin: .zero,
+                                          size: config.size ?? UIScreen.main.bounds.size))
+      window.rootViewController = nav
+      window.makeKeyAndVisible()
+      nav.view.layoutIfNeeded()
+      vc.submitAnswerForTesting("idk")
+      nav.view.layoutIfNeeded()
+      window.isHidden = true
+      window.rootViewController = nil
+      return nav
+    }
+
+    withExtendedLifetime(delegate) {
+      let defaultConfig = defaultViewImageConfig(style: .light)
+      verifySnapshot(of: makeWrongAnswerNav(config: defaultConfig),
+                     named: "light",
+                     style: .light,
+                     config: defaultConfig)
+
+      if platformTag == "iPhoneDuo" {
+        let innerConfig = duoInnerViewImageConfig(style: .light)
+        verifySnapshot(of: makeWrongAnswerNav(config: innerConfig),
+                       named: "inner_light",
+                       style: .light,
+                       config: innerConfig)
+      }
+    }
   }
 
   func testLessonsLearningMode() {
