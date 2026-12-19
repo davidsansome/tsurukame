@@ -197,10 +197,33 @@ pattern = re.compile(
     r".*:\d+:\s*error:|"
     r".*\bfailed\s*-)"
 )
+failure_start = re.compile(r"(:\d+:\s*error:|\bfailed\s*-)")
+failure_end = re.compile(
+    r"^(Test Suite \x27|Test Case \x27|\s+Executed \d+ test|\*\* TEST |"
+    r"Testing failed:|Failing tests:|\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})"
+)
+
+in_failure = False
+continuation_lines = 0
 for line in sys.stdin:
+    if in_failure:
+        if failure_end.search(line) or continuation_lines >= 40:
+            in_failure = False
+            continuation_lines = 0
+        else:
+            if failure_start.search(line):
+                continuation_lines = 0
+            else:
+                continuation_lines += 1
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            continue
     if pattern.search(line):
         sys.stdout.write(line)
         sys.stdout.flush()
+        if failure_start.search(line):
+            in_failure = True
+            continuation_lines = 0
 '
 }
 
