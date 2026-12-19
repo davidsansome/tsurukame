@@ -201,6 +201,24 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     setNeedsLayout()
   }
 
+  /// Computes the horizontal layout margins `(leading, trailing)` used to align cards within
+  /// `width` while respecting `safeAreaInsets` and centering to `kMaxReadableDetailWidth` on wide
+  /// screens.
+  func readableHorizontalMargins(forWidth width: CGFloat,
+                                 safeAreaInsets insets: UIEdgeInsets)
+    -> (leading: CGFloat, trailing: CGFloat) {
+    let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    let safeLeading = isRTL ? insets.right : insets.left
+    let safeTrailing = isRTL ? insets.left : insets.right
+    let minLeading = kDetailHorizontalMargin + safeLeading
+    let minTrailing = kDetailHorizontalMargin + safeTrailing
+    if width > kMaxReadableDetailWidth + minLeading + minTrailing {
+      let centered = floor((width - kMaxReadableDetailWidth) / 2)
+      return (max(minLeading, centered), max(minTrailing, centered))
+    }
+    return (minLeading, minTrailing)
+  }
+
   /// Updates horizontal layout margins using `kDetailHorizontalMargin` plus explicit
   /// `safeAreaInsets` (since `insetsLayoutMarginsFromSafeArea` is `false`), centering within
   /// `bounds.width` on wide screens and clamping each side to its safe-area minimum.
@@ -208,21 +226,8 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
   /// animation.
   private func updateReadableMargins() -> Bool {
     guard window != nil else { return false }
-    let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
-    let safeLeading = isRTL ? safeAreaInsets.right : safeAreaInsets.left
-    let safeTrailing = isRTL ? safeAreaInsets.left : safeAreaInsets.right
-    let minLeading = kDetailHorizontalMargin + safeLeading
-    let minTrailing = kDetailHorizontalMargin + safeTrailing
-    let leadingMargin: CGFloat
-    let trailingMargin: CGFloat
-    if bounds.width > kMaxReadableDetailWidth + minLeading + minTrailing {
-      let centered = floor((bounds.width - kMaxReadableDetailWidth) / 2)
-      leadingMargin = max(minLeading, centered)
-      trailingMargin = max(minTrailing, centered)
-    } else {
-      leadingMargin = minLeading
-      trailingMargin = minTrailing
-    }
+    let (leadingMargin, trailingMargin) = readableHorizontalMargins(forWidth: bounds.width,
+                                                                    safeAreaInsets: safeAreaInsets)
     if abs(directionalLayoutMargins.leading - leadingMargin) > 0.5 ||
       abs(directionalLayoutMargins.trailing - trailingMargin) > 0.5 {
       var margins = directionalLayoutMargins

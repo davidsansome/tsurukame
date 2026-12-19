@@ -387,7 +387,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     setUpHeader()
     setUpChips()
-    setUpWideLayoutConstraints()
     setUpShortcutHintBar()
     NSLayoutConstraint.activate([
       waves.leadingAnchor.constraint(equalTo: questionBackground.leadingAnchor),
@@ -594,41 +593,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     ])
   }
 
-  private func setUpWideLayoutConstraints() {
-    // Re-constrain the answer field so it stays centered with a comfortable max width on wide
-    // screens while remaining full-width on compact iPhone screens. Re-anchor the submit and
-    // cheats/reveal buttons to the answer field so they stay inside the input box.
-    for constraint in view.constraints {
-      let first = constraint.firstItem as? UIView
-      let second = constraint.secondItem as? UIView
-      if (first == answerField || second == answerField) &&
-        (constraint.firstAttribute == .leading || constraint.firstAttribute == .trailing ||
-          constraint.secondAttribute == .leading || constraint.secondAttribute == .trailing) {
-        constraint.isActive = false
-      } else if (first == submitButton || second == submitButton) &&
-        (constraint.firstAttribute == .trailing || constraint.secondAttribute == .trailing) {
-        constraint.isActive = false
-      } else if (first == addSynonymButton || second == addSynonymButton) &&
-        (constraint.firstAttribute == .leading || constraint.secondAttribute == .leading) &&
-        (first == view || second == view) {
-        constraint.isActive = false
-      }
-    }
-
-    let answerWidth = answerField.widthAnchor.constraint(equalTo: view.widthAnchor)
-    answerWidth.priority = .defaultHigh
-
-    NSLayoutConstraint.activate([
-      answerField.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-      answerField.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor),
-      answerField.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor),
-      answerWidth,
-      answerField.widthAnchor.constraint(lessThanOrEqualToConstant: kMaxAnswerWidth),
-      submitButton.trailingAnchor.constraint(equalTo: answerField.trailingAnchor, constant: -24),
-      addSynonymButton.leadingAnchor.constraint(equalTo: answerField.leadingAnchor, constant: 24),
-    ])
-  }
-
   private func setUpShortcutHintBar() {
     shortcutHintContainer.isUserInteractionEnabled = false
     shortcutHintContainer.layer.cornerRadius = kShortcutHintBarHeight / 2
@@ -678,7 +642,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       hints.append("Return Next")
       hints.append("Space All Info")
       hints.append("J Audio")
-      if let activeTask = session?.activeTask, delegate.allowsCheats(forReviewItem: activeTask) {
+      if let activeTask = session?.activeTask,
+         delegate?.allowsCheats(forReviewItem: activeTask) == true {
         hints.append("⌘C Correct")
         hints.append("⌘A Ask Later")
       }
@@ -809,6 +774,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
         if currentKeyboardInsetHeight == 0, answerFieldToBottomConstraint.isActive {
           answerFieldToBottomConstraint.constant = desktopAnswerBottomInset()
         }
+        updateHorizontalLayout(subjectDetailsShown: isSubjectDetailsShown)
         updateShortcutHintBar()
       }
       if previousTraitCollection.preferredContentSizeCategory != traitCollection
@@ -888,8 +854,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   }
 
   // Keeps the question label physically centred while clearing any side status bar symmetrically,
-  // and only insets the answer bar into an asymmetric side safe area (like iPhone Duo's top-right
-  // status bar) when the subject details view is shown and pulls the bar up beside it.
+  // caps the answer bar width on Mac/iPad desktop layouts, and on phones only insets the answer bar
+  // into an asymmetric side safe area (like iPhone Duo's top-right status bar) when the subject
+  // details view is shown and pulls the bar up beside it.
   private func updateHorizontalLayout(subjectDetailsShown: Bool) {
     let safeArea = view.safeAreaInsets
     let symmetricSafeInset = max(safeArea.left, safeArea.right)
@@ -901,25 +868,38 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       questionLabelTrailingConstraint.constant = symmetricSafeInset
     }
 
+    let isRTL = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+    let safeLeading = isRTL ? safeArea.right : safeArea.left
+    let safeTrailing = isRTL ? safeArea.left : safeArea.right
+
     let answerLeading: CGFloat
     let answerTrailing: CGFloat
-    if subjectDetailsShown {
+    if isWideDesktopLayout {
+      // On Mac and regular-width iPad, center the answer bar at up to kMaxAnswerWidth while
+      // respecting horizontal safe area insets.
+      let maxInset = floor(max(0, view.bounds.width - kMaxAnswerWidth) / 2)
+      answerLeading = max(safeLeading, maxInset)
+      answerTrailing = max(safeTrailing, maxInset)
+    } else if subjectDetailsShown {
       // Align the rounded answer box with the inset-grouped cards directly below it, while
       // guaranteeing it stays clear of any horizontal safe area inset.
-      let cardLeading = max(subjectDetailsView.layoutMargins.left, safeArea.left)
-      let cardTrailing = max(subjectDetailsView.layoutMargins.right, safeArea.right)
+      let cardMargins = subjectDetailsView.readableHorizontalMargins(forWidth: view.bounds.width,
+                                                                     safeAreaInsets: safeArea)
+      let cardLeading = max(cardMargins.leading, safeLeading)
+      let cardTrailing = max(cardMargins.trailing, safeTrailing)
       answerLeading = max(0, cardLeading - AnswerTextField.horizontalInset)
       answerTrailing = max(0, cardTrailing - AnswerTextField.horizontalInset)
-    } else if safeArea.left != safeArea.right {
-      // Asymmetric horizontal safe area (iPhone Duo): while typing, the answer bar sits below the
-      // top-right status bar pill, so keep it full-width and centred with the keyboard.
+    } else if safeLeading != safeTrailing {
+      // Asymmetric horizontal safe area (iPhone Duo outer & inner): while typing, the answer bar
+      // sits below the top-right status bar pill, so keep it full-width and centred with the
+      // keyboard.
       answerLeading = 0
       answerTrailing = 0
     } else {
       // Symmetric horizontal safe area (standard portrait or landscape notched iPhone): respect
       // safeAreaInsets so the bar stays centred and clear of any side notch / Dynamic Island.
-      answerLeading = safeArea.left
-      answerTrailing = safeArea.right
+      answerLeading = safeLeading
+      answerTrailing = safeTrailing
     }
 
     if answerFieldLeadingConstraint.constant != answerLeading {
@@ -1738,6 +1718,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     isShowingWrongAnswer = false
     answerField.tintColor = nil
   }
+
+  #if DEBUG
+    func submitAnswerForTesting(_ text: String) {
+      answerField.text = text
+      submit()
+    }
+  #endif
 
   func submit() {
     if isAnkiModeActiveForCurrentTask {

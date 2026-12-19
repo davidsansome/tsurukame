@@ -250,6 +250,21 @@ class SnapshotTestCase: XCTestCase {
     #endif
   }
 
+  // Builds a `ViewImageConfig` matching the unfolded iPhone Duo inner display (951x669pt with
+  // the Duo's asymmetric side safe area and `.phone` idiom / `.regular` horizontal size class).
+  func duoInnerViewImageConfig(style: UIUserInterfaceStyle = .light) -> ViewImageConfig {
+    let traits = UITraitCollection(traitsFrom: [
+      UITraitCollection(userInterfaceStyle: style),
+      UITraitCollection(userInterfaceIdiom: .phone),
+      UITraitCollection(horizontalSizeClass: .regular),
+      UITraitCollection(verticalSizeClass: .regular),
+      UITraitCollection(displayScale: UIScreen.main.scale),
+    ])
+    return ViewImageConfig(safeArea: currentDeviceSafeArea(),
+                           size: CGSize(width: 951, height: 669),
+                           traits: traits)
+  }
+
   private func defaultLayoutTraits() -> UITraitCollection {
     #if targetEnvironment(macCatalyst)
       // Pin Mac Catalyst to 1x (`1120x760`) so `drawHierarchyInKeyWindow` matches headless CI
