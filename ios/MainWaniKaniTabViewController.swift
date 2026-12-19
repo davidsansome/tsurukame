@@ -338,8 +338,12 @@ class MainWaniKaniTabViewController: UITableViewController {
                              subtitle: "",
                              accessoryType: .disclosureIndicator) { [weak self] in
         if let self = self {
-          self.selectedSubjectCatalogLevel = level
-          self.perform(segue: StoryboardSegue.Main.showAll, sender: self)
+          if let splitVC = self.visibleSidebarSplitViewController {
+            splitVC.showSubjectCatalogue(level: level)
+          } else {
+            self.selectedSubjectCatalogLevel = level
+            self.perform(segue: StoryboardSegue.Main.showAll, sender: self)
+          }
         }
       })
   }
@@ -522,8 +526,21 @@ class MainWaniKaniTabViewController: UITableViewController {
     navigationController?.pushViewController(vc, animated: true)
   }
 
+  private var visibleSidebarSplitViewController: MainSplitViewController? {
+    guard let splitVC = splitViewController as? MainSplitViewController,
+          !splitVC.isCollapsed,
+          splitVC.displayMode == .oneBesideSecondary else {
+      return nil
+    }
+    return splitVC
+  }
+
   @objc func showTableForecast() {
-    perform(segue: StoryboardSegue.Main.tableForecast, sender: self)
+    if let splitVC = visibleSidebarSplitViewController {
+      splitVC.selectDestination(.upcomingReviews)
+    } else {
+      perform(segue: StoryboardSegue.Main.tableForecast, sender: self)
+    }
   }
 
   @objc func startRecentMistakeReviews() {
@@ -543,7 +560,11 @@ class MainWaniKaniTabViewController: UITableViewController {
   }
 
   @objc func startBurnedItemReviews() {
-    perform(segue: StoryboardSegue.Main.startBurnedItemReviews, sender: self)
+    if let splitVC = visibleSidebarSplitViewController {
+      splitVC.selectDestination(.burnedReview)
+    } else {
+      perform(segue: StoryboardSegue.Main.startBurnedItemReviews, sender: self)
+    }
   }
 }
 

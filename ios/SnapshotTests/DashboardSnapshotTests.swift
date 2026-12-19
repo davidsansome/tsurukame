@@ -59,6 +59,29 @@ final class DashboardSnapshotTests: SnapshotTestCase {
     verifySnapshot(of: vc, named: "light", style: .light)
   }
 
+  #if !targetEnvironment(macCatalyst)
+    private func landscapeConfig(style: UIUserInterfaceStyle) -> ViewImageConfig {
+      var config = defaultViewImageConfig(style: style)
+      if let size = config.size {
+        config.size = CGSize(width: max(size.width, size.height),
+                             height: min(size.width, size.height))
+      }
+      return config
+    }
+
+    func testDashboardLandscapeSidebarLight() throws {
+      try XCTSkipUnless(isSplitViewPlatform, "iPad-only landscape sidebar test")
+      let vc = makeDashboardRoot()
+      verifySnapshot(of: vc, named: "light", style: .light, config: landscapeConfig(style: .light))
+    }
+
+    func testDashboardLandscapeSidebarDark() throws {
+      try XCTSkipUnless(isSplitViewPlatform, "iPad-only landscape sidebar test")
+      let vc = makeDashboardRoot()
+      verifySnapshot(of: vc, named: "dark", style: .dark, config: landscapeConfig(style: .dark))
+    }
+  #endif
+
   func testUpcomingReviewsLight() {
     let vc = StoryboardScene.UpcomingReviews.initialScene.instantiate()
     vc.setup(services: services)

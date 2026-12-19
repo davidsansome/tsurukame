@@ -38,6 +38,17 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   private(set) var selectedDestination: SidebarDestination = .dashboard
   private var sidebarHiddenForFocusSession = false
+  private var sidebarDisabledForFocusSession = false
+  private var focusSessionStartedCollapsed = false
+  private var savedPreferredDisplayMode: UISplitViewController.DisplayMode?
+
+  #if !targetEnvironment(macCatalyst)
+    // Use an overlay sidebar (hidden by default) on portrait iPads (e.g. iPad Mini 744pt,
+    // iPad 11" 820-834pt) and a tiled side-by-side sidebar on wider layouts (landscape iPads,
+    // iPad Pro 13").
+    private static let kOverlaySidebarMaxWidth: CGFloat = 900
+    private var lastAdaptiveLayoutWasOverlay: Bool?
+  #endif
 
   #if targetEnvironment(macCatalyst)
     weak var toolbarCoordinator: MacToolbarCoordinator?
@@ -68,17 +79,23 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
     delegate = self
     primaryBackgroundStyle = .sidebar
-    preferredSplitBehavior = .tile
-    preferredDisplayMode = .oneBesideSecondary
     presentsWithGesture = true
-    preferredPrimaryColumnWidth = 250
-    minimumPrimaryColumnWidth = 220
-    maximumPrimaryColumnWidth = 280
     #if targetEnvironment(macCatalyst)
+      preferredSplitBehavior = .tile
+      preferredDisplayMode = .oneBesideSecondary
+      preferredPrimaryColumnWidth = 250
+      minimumPrimaryColumnWidth = 220
+      maximumPrimaryColumnWidth = 280
       displayModeButtonVisibility = .never
       showsSecondaryOnlyButton = false
     #else
+      preferredSplitBehavior = .automatic
+      preferredDisplayMode = .automatic
+      preferredPrimaryColumnWidth = 270
+      minimumPrimaryColumnWidth = 220
+      maximumPrimaryColumnWidth = 300
       displayModeButtonVisibility = .automatic
+      showsSecondaryOnlyButton = true
     #endif
 
     sidebarViewController.onSelectDestination = { [weak self] destination in
@@ -89,7 +106,17 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     }
 
     let sidebarNav = UINavigationController(rootViewController: sidebarViewController)
-    sidebarNav.isNavigationBarHidden = true
+    #if targetEnvironment(macCatalyst)
+      sidebarNav.isNavigationBarHidden = true
+    #else
+      // Keep the primary navigation bar visible on iPadOS (transparent, no title) so UIKit
+      // renders its built-in Hide Sidebar button in the primary column.
+      let barAppearance = UINavigationBarAppearance()
+      barAppearance.configureWithTransparentBackground()
+      sidebarNav.navigationBar.standardAppearance = barAppearance
+      sidebarNav.navigationBar.scrollEdgeAppearance = barAppearance
+      sidebarNav.navigationBar.compactAppearance = barAppearance
+    #endif
 
     setViewController(sidebarNav, for: .primary)
     setViewController(detailNavigationController, for: .secondary)
@@ -102,11 +129,44 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     sidebarViewController.selectDestination(.dashboard, animated: false)
   }
 
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    #if !targetEnvironment(macCatalyst)
+      updateAdaptiveSplitBehavior(forWidth: view.bounds.width)
+    #endif
+  }
+
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    #if !targetEnvironment(macCatalyst)
+      updateAdaptiveSplitBehavior(forWidth: view.bounds.width)
+    #endif
+  }
+
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     NavigationController.shared = detailNavigationController
     mainViewController.updateSidebarMode()
   }
+
+  #if !targetEnvironment(macCatalyst)
+    private func updateAdaptiveSplitBehavior(forWidth width: CGFloat) {
+      guard width > 0, !isInFocusSession else { return }
+      let prefersOverlay = width < Self.kOverlaySidebarMaxWidth
+      guard prefersOverlay != lastAdaptiveLayoutWasOverlay else { return }
+      lastAdaptiveLayoutWasOverlay = prefersOverlay
+
+      if prefersOverlay {
+        preferredSplitBehavior = .overlay
+        preferredDisplayMode = .secondaryOnly
+        mainViewController.updateSidebarMode(pendingDisplayMode: .secondaryOnly)
+      } else {
+        preferredSplitBehavior = .tile
+        preferredDisplayMode = .oneBesideSecondary
+        mainViewController.updateSidebarMode(pendingDisplayMode: .oneBesideSecondary)
+      }
+    }
+  #endif
 
   // MARK: - UISplitViewControllerDelegate
 
@@ -131,6 +191,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
   func splitViewControllerDidExpand(_: UISplitViewController) {
     mainViewController.updateSidebarMode()
     sidebarViewController.selectDestination(selectedDestination, animated: false)
+    handleDetailNavigationStackChanged()
   }
 
   func splitViewController(_: UISplitViewController,
@@ -150,17 +211,69 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     !isInFocusSession && detailNavigationController.topViewController === mainViewController
   }
 
+  override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if isInFocusSession,
+       action == displayModeButtonItem.action || action == NSSelectorFromString("toggleSidebar:") {
+      return false
+    }
+    return super.canPerformAction(action, withSender: sender)
+  }
+
+  override func show(_ column: UISplitViewController.Column) {
+    if column == .primary, isInFocusSession {
+      return
+    }
+    super.show(column)
+  }
+
   private func handleDetailNavigationStackChanged() {
     let focusSessionActive = isInFocusSession
 
-    if !isCollapsed {
-      if focusSessionActive {
-        if displayMode != .secondaryOnly {
-          sidebarHiddenForFocusSession = true
-          hide(.primary)
+    if focusSessionActive {
+      if !sidebarDisabledForFocusSession {
+        sidebarDisabledForFocusSession = true
+        focusSessionStartedCollapsed = isCollapsed
+        savedPreferredDisplayMode = preferredDisplayMode
+        presentsWithGesture = false
+        preferredDisplayMode = .secondaryOnly
+        #if !targetEnvironment(macCatalyst)
+          displayModeButtonVisibility = .never
+          showsSecondaryOnlyButton = false
+        #endif
+      }
+      if !isCollapsed, displayMode != .secondaryOnly {
+        sidebarHiddenForFocusSession = true
+        hide(.primary)
+      }
+    } else {
+      let shouldRestoreSidebar = sidebarHiddenForFocusSession || focusSessionStartedCollapsed
+      sidebarHiddenForFocusSession = false
+      focusSessionStartedCollapsed = false
+
+      if sidebarDisabledForFocusSession {
+        sidebarDisabledForFocusSession = false
+        presentsWithGesture = true
+        var updatedForNewWidthClass = false
+        #if !targetEnvironment(macCatalyst)
+          displayModeButtonVisibility = .automatic
+          showsSecondaryOnlyButton = true
+          let width = view.bounds.width
+          if width > 0, (width < Self.kOverlaySidebarMaxWidth) != lastAdaptiveLayoutWasOverlay {
+            savedPreferredDisplayMode = nil
+            updateAdaptiveSplitBehavior(forWidth: width)
+            updatedForNewWidthClass = true
+          }
+        #endif
+        if !updatedForNewWidthClass {
+          if shouldRestoreSidebar, let savedMode = savedPreferredDisplayMode {
+            preferredDisplayMode = savedMode
+          }
+          savedPreferredDisplayMode = nil
         }
-      } else if sidebarHiddenForFocusSession {
-        sidebarHiddenForFocusSession = false
+      }
+      // Only re-open the sidebar if it was hidden by the focus session (or started collapsed and
+      // expanded into a tiled layout); don't pop an overlay sidebar over Dashboard on portrait.
+      if shouldRestoreSidebar, !isCollapsed, splitBehavior == .tile, displayMode == .secondaryOnly {
         show(.primary)
       }
     }
@@ -175,7 +288,13 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     return mainViewController.tabBarViewController?.waniKaniViewController
   }
 
-  func selectDestination(_ destination: SidebarDestination) {
+  private func dismissOverlaySidebarIfNeeded() {
+    if !isCollapsed, displayMode == .oneOverSecondary {
+      hide(.primary)
+    }
+  }
+
+  func selectDestination(_ destination: SidebarDestination, subjectCatalogueLevel: Int? = nil) {
     if destination == .settings {
       presentSettings()
       // Keep the previously active content destination highlighted in the sidebar.
@@ -206,7 +325,8 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
     case .subjectCatalogue:
       selectedDestination = .subjectCatalogue
-      let level = Int(services.localCachingClient.getUserInfo()?.currentLevel ?? 1)
+      let level = subjectCatalogueLevel ??
+        Int(services.localCachingClient.getUserInfo()?.currentLevel ?? 1)
       let vc = StoryboardScene.SubjectCatalogue.initialScene.instantiate()
       vc.setup(services: services, level: level)
       detailNavigationController.setViewControllers([vc], animated: false)
@@ -225,7 +345,12 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
     }
 
     sidebarViewController.selectDestination(selectedDestination, animated: false)
+    dismissOverlaySidebarIfNeeded()
     handleDetailNavigationStackChanged()
+  }
+
+  func showSubjectCatalogue(level: Int) {
+    selectDestination(.subjectCatalogue, subjectCatalogueLevel: level)
   }
 
   // MARK: - Actions & Commands
@@ -331,6 +456,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   func presentSearch() {
     guard !isInFocusSession else { return }
+    dismissOverlaySidebarIfNeeded()
     // Avoid stacking multiple search sheets.
     if let presented = presentedViewController as? UINavigationController,
        presented.viewControllers.first is SearchResultViewController {
@@ -355,6 +481,7 @@ class MainSplitViewController: UISplitViewController, UISplitViewControllerDeleg
 
   func presentSettings() {
     guard !isInFocusSession else { return }
+    dismissOverlaySidebarIfNeeded()
     if isCollapsed {
       let vc = StoryboardScene.Settings.initialScene.instantiate()
       vc.setup(services: services)
@@ -409,14 +536,24 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
 
     delegate = self
     primaryBackgroundStyle = .sidebar
-    preferredSplitBehavior = .tile
-    preferredDisplayMode = .oneBesideSecondary
-    preferredPrimaryColumnWidth = 300
-    minimumPrimaryColumnWidth = 260
-    maximumPrimaryColumnWidth = 340
     #if targetEnvironment(macCatalyst)
+      preferredSplitBehavior = .tile
+      preferredDisplayMode = .oneBesideSecondary
+      preferredPrimaryColumnWidth = 300
+      minimumPrimaryColumnWidth = 260
+      maximumPrimaryColumnWidth = 340
       displayModeButtonVisibility = .never
       showsSecondaryOnlyButton = false
+    #else
+      // Keep Settings categories tiled side-by-side in the form sheet so categories are
+      // immediately discoverable, using a narrower primary column than Catalyst so long section
+      // titles don't truncate on portrait iPad Mini.
+      preferredSplitBehavior = .tile
+      preferredDisplayMode = .oneBesideSecondary
+      preferredPrimaryColumnWidth = 260
+      minimumPrimaryColumnWidth = 220
+      maximumPrimaryColumnWidth = 300
+      showsSecondaryOnlyButton = true
     #endif
     view.backgroundColor = TKMStyle.Color.background
 
@@ -541,7 +678,17 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    view.backgroundColor = .clear
+    #if targetEnvironment(macCatalyst)
+      view.backgroundColor = .clear
+    #else
+      if #available(iOS 26.0, *) {
+        view.backgroundColor = .clear
+      } else {
+        // Pre-iOS 26 overlay sidebars do not supply an opaque backdrop when the primary view is
+        // clear, allowing detail content to bleed through.
+        view.backgroundColor = TKMStyle.Color.background
+      }
+    #endif
     setupHeader()
     setupSearchButton()
     setupCollectionView()
@@ -695,12 +842,14 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     NSLayoutConstraint.activate([
       headerContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor,
                                            constant: 4),
-      headerContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      headerContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      headerContainer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      headerContainer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
 
       searchButton.topAnchor.constraint(equalTo: headerContainer.bottomAnchor, constant: 6),
-      searchButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-      searchButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+      searchButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor,
+                                            constant: 16),
+      searchButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
+                                             constant: -16),
 
       collectionView.topAnchor.constraint(equalTo: searchButton.bottomAnchor, constant: 8),
       collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
