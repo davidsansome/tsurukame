@@ -76,12 +76,16 @@ class MainTitleView: UIView {
 
   private func updateTopConstraint() {
     // When the navigation bar is placed on a side rail (such as on iPhone Duo) and
-    // safeAreaInsets.top
-    // is small (<= 24pt without a top navigation bar), position the header so it sits 16pt below
-    // the top edge of the screen. On standard devices with a top navigation bar (where
-    // safeAreaInsets.top >= 32 in landscape or >= 64 in portrait), keep the original -48pt offset.
+    // safeAreaInsets.top is small (<= 24pt without a top navigation bar), position the header so
+    // it sits 16pt below the top edge of the screen. On devices with a top navigation bar, align
+    // the header's vertical center with the right navigation bar buttons: on iOS 26+ the navigation
+    // bar is 54pt tall with its 44pt Liquid Glass pill anchored at the top (midY 32pt above
+    // safeAreaInsets.top, 10pt higher than the pre-iOS 26 44pt bar).
     if safeAreaInsets.top <= 24 {
       topConstraint.constant = 16 - safeAreaInsets.top
+    } else if #available(iOS 26.0, *) {
+      // On iPad, stackView is horizontal (42pt tall vs ~52.67pt stacked vertically on iPhone).
+      topConstraint.constant = UIDevice.current.userInterfaceIdiom == .pad ? -53 : -58
     } else {
       topConstraint.constant = -48
     }
