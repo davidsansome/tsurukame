@@ -314,10 +314,11 @@ class SnapshotTestCase: XCTestCase {
   func verifySnapshot(of vc: UIViewController,
                       named: String,
                       style: UIUserInterfaceStyle = .light,
+                      config: ViewImageConfig? = nil,
                       file: StaticString = #filePath,
                       testName: String = #function,
                       line: UInt = #line) {
-    let defaultConfig = defaultViewImageConfig(style: style)
+    let resolvedConfig = config ?? defaultViewImageConfig(style: style)
     let useKeyWindow = vc is UISplitViewController
     if useKeyWindow, !Self.didWarmUpKeyWindow {
       let deadline = Date().addingTimeInterval(2.0)
@@ -383,9 +384,9 @@ class SnapshotTestCase: XCTestCase {
                      line: line)
     }
 
-    assertSingle(config: defaultConfig, suffix: named)
+    assertSingle(config: resolvedConfig, suffix: named)
 
-    if platformTag == "iPhoneDuo" {
+    if config == nil, platformTag == "iPhoneDuo" {
       assertSingle(config: duoInnerViewImageConfig(style: style), suffix: "inner_\(named)")
     }
   }
