@@ -396,31 +396,37 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     updateSelection()
   }
 
-  func collectionView(_ collectionView: UICollectionView,
-                      contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
-                      point: CGPoint) -> UIContextMenuConfiguration? {
-    guard let indexPath = (indexPaths.count == 1 ? indexPaths.first : nil) ??
-      collectionView.indexPathForItem(at: point),
-      indexPath.section < groups.count,
-      indexPath.item < groups[indexPath.section].items.count else {
+  func collectionView(_: UICollectionView,
+                      contextMenuConfigurationForItemAt indexPath: IndexPath,
+                      point _: CGPoint) -> UIContextMenuConfiguration? {
+    guard indexPath.section < groups.count,
+          indexPath.item < groups[indexPath.section].items.count else {
       return nil
     }
     let subject = groups[indexPath.section].items[indexPath.item].subject
-    return SubjectCatalogueHelpers.contextMenuConfiguration(for: subject) { [weak self] in
-      self?.openSubjectDetails(subject)
+    return SubjectCatalogueHelpers
+      .contextMenuConfiguration(for: subject,
+                                identifier: indexPath as NSIndexPath) { [weak self] in
+        self?.openSubjectDetails(subject)
+      }
+  }
+
+  func collectionView(_ collectionView: UICollectionView,
+                      previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration)
+    -> UITargetedPreview? {
+    guard let indexPath = configuration.identifier as? IndexPath else {
+      return nil
     }
+    return targetedPreview(in: collectionView, at: indexPath)
   }
 
   func collectionView(_ collectionView: UICollectionView,
-                      contextMenuConfiguration _: UIContextMenuConfiguration,
-                      highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
-    targetedPreview(in: collectionView, at: indexPath)
-  }
-
-  func collectionView(_ collectionView: UICollectionView,
-                      contextMenuConfiguration _: UIContextMenuConfiguration,
-                      dismissalPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
-    targetedPreview(in: collectionView, at: indexPath)
+                      previewForDismissingContextMenuWithConfiguration configuration: UIContextMenuConfiguration)
+    -> UITargetedPreview? {
+    guard let indexPath = configuration.identifier as? IndexPath else {
+      return nil
+    }
+    return targetedPreview(in: collectionView, at: indexPath)
   }
 
   private func targetedPreview(in collectionView: UICollectionView,
