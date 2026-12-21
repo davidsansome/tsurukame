@@ -45,9 +45,10 @@ enum SubjectCatalogueHelpers {
   }
 
   static func contextMenuConfiguration(for subject: TKMSubject,
+                                       identifier: NSCopying? = nil,
                                        openDetails: (() -> Void)? = nil)
     -> UIContextMenuConfiguration {
-    UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+    UIContextMenuConfiguration(identifier: identifier, previewProvider: nil) { _ in
       var actions = [UIAction]()
       if let openDetails = openDetails {
         actions.append(UIAction(title: "Open Details",

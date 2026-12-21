@@ -20,6 +20,11 @@ private let kColumns = 4
 private let kMaxReadableWidth: CGFloat = 740
 private let kTileHeight: CGFloat = 84
 private let kTileSpacing: CGFloat = 8
+private let kTileHorizontalPadding: CGFloat = 6
+private let kTileCornerRadius: CGFloat = 16
+private let kJapaneseFontSize: CGFloat = 26
+private let kJapaneseFont = UIFont(name: TKMStyle.japaneseFontName, size: kJapaneseFontSize) ??
+  UIFont.systemFont(ofSize: kJapaneseFontSize)
 private let kSectionHeaderKind = UICollectionView.elementKindSectionHeader
 
 // Lessons available to pick, as a grid of coloured tiles grouped by level and subject type. Tapping
@@ -290,9 +295,7 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
   // MARK: - Layout
 
   private func makeLayout() -> UICollectionViewLayout {
-    UICollectionViewCompositionalLayout { _, environment in
-      // Each tile is padded by half the spacing, so the section is inset by that much less.
-      let halfSpacing = kTileSpacing / 2
+    UICollectionViewCompositionalLayout { [weak self] sectionIndex, environment in
       let availableWidth = environment.container.effectiveContentSize.width
       let horizontalInset = max(16, floor((availableWidth - kMaxReadableWidth) / 2))
       let contentWidth = max(0, availableWidth - horizontalInset * 2)
@@ -300,18 +303,37 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
         ? max(kColumns, min(6, Int(floor(contentWidth / 110))))
         : kColumns
 
-      let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1 / CGFloat(columns)),
-                                            heightDimension: .fractionalHeight(1))
-      let item = NSCollectionLayoutItem(layoutSize: itemSize)
-      item.contentInsets = .init(top: halfSpacing, leading: halfSpacing, bottom: halfSpacing,
-                                 trailing: halfSpacing)
+      let columnWidth = max(0, (contentWidth - CGFloat(columns - 1) * kTileSpacing) /
+        CGFloat(columns))
+      let singleTileInnerWidth = max(0, columnWidth - kTileHorizontalPadding * 2)
+      let items = self.flatMap {
+        sectionIndex < $0.groups.count ? $0.groups[sectionIndex].items : nil
+      } ?? []
+      let spans = items.map { item -> Int in
+        let width = Self.japaneseDisplayWidth(for: item.subject)
+        return LessonPickerGridLayout.columnSpan(textWidth: width,
+                                                 singleTileInnerWidth: singleTileInnerWidth,
+                                                 columns: columns)
+      }
+      let layoutResult = LessonPickerGridLayout.pack(spans: spans, columns: columns)
+      let groupHeight = max(1, LessonPickerGridLayout.totalHeight(rowCount: layoutResult.rowCount,
+                                                                  tileHeight: kTileHeight,
+                                                                  spacing: kTileSpacing))
+
       let groupSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
-                                             heightDimension: .absolute(kTileHeight + kTileSpacing))
-      let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
+                                             heightDimension: .absolute(groupHeight))
+      let group = NSCollectionLayoutGroup.custom(layoutSize: groupSize) { _ in
+        layoutResult.placements.map { placement in
+          NSCollectionLayoutGroupCustomItem(frame: LessonPickerGridLayout.frame(for: placement,
+                                                                                columnWidth: columnWidth,
+                                                                                tileHeight: kTileHeight,
+                                                                                spacing: kTileSpacing))
+        }
+      }
       let section = NSCollectionLayoutSection(group: group)
-      section.contentInsets = .init(top: 0, leading: horizontalInset - halfSpacing,
-                                    bottom: 14 - halfSpacing,
-                                    trailing: horizontalInset - halfSpacing)
+      section.contentInsets = .init(top: 4, leading: horizontalInset,
+                                    bottom: 14,
+                                    trailing: horizontalInset)
       let headerSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
                                               heightDimension: .estimated(30))
       let header = NSCollectionLayoutBoundarySupplementaryItem(layoutSize: headerSize,
@@ -320,6 +342,16 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
       section.boundarySupplementaryItems = [header]
       return section
     }
+  }
+
+  private static func japaneseDisplayWidth(for subject: TKMSubject) -> CGFloat {
+    if subject.hasRadical, subject.radical.hasCharacterImageFile_p {
+      return kJapaneseFontSize
+    }
+    if subject.japanese.isEmpty {
+      return 0
+    }
+    return ceil((subject.japanese as NSString).size(withAttributes: [.font: kJapaneseFont]).width)
   }
 
   // MARK: - UICollectionViewDataSource
@@ -363,6 +395,57 @@ class LessonPickerViewController: UIViewController, UICollectionViewDataSource,
     selectedItems.removeValue(forKey: groups[indexPath.section].items[indexPath.item].subject.id)
     updateSelection()
   }
+
+  func collectionView(_: UICollectionView,
+                      contextMenuConfigurationForItemAt indexPath: IndexPath,
+                      point _: CGPoint) -> UIContextMenuConfiguration? {
+    guard indexPath.section < groups.count,
+          indexPath.item < groups[indexPath.section].items.count else {
+      return nil
+    }
+    let subject = groups[indexPath.section].items[indexPath.item].subject
+    return SubjectCatalogueHelpers
+      .contextMenuConfiguration(for: subject,
+                                identifier: indexPath as NSIndexPath) { [weak self] in
+        self?.openSubjectDetails(subject)
+      }
+  }
+
+  func collectionView(_ collectionView: UICollectionView,
+                      previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration)
+    -> UITargetedPreview? {
+    guard let indexPath = configuration.identifier as? IndexPath else {
+      return nil
+    }
+    return targetedPreview(in: collectionView, at: indexPath)
+  }
+
+  func collectionView(_ collectionView: UICollectionView,
+                      previewForDismissingContextMenuWithConfiguration configuration: UIContextMenuConfiguration)
+    -> UITargetedPreview? {
+    guard let indexPath = configuration.identifier as? IndexPath else {
+      return nil
+    }
+    return targetedPreview(in: collectionView, at: indexPath)
+  }
+
+  private func targetedPreview(in collectionView: UICollectionView,
+                               at indexPath: IndexPath) -> UITargetedPreview? {
+    guard let cell = collectionView.cellForItem(at: indexPath) else {
+      return nil
+    }
+    let parameters = UIPreviewParameters()
+    parameters.backgroundColor = .clear
+    parameters.visiblePath = UIBezierPath(roundedRect: cell.contentView.bounds,
+                                          cornerRadius: kTileCornerRadius)
+    return UITargetedPreview(view: cell.contentView, parameters: parameters)
+  }
+
+  private func openSubjectDetails(_ subject: TKMSubject) {
+    let vc = StoryboardScene.SubjectDetails.initialScene.instantiate()
+    vc.setup(services: services, subject: subject)
+    navigationController?.pushViewController(vc, animated: true)
+  }
 }
 
 // A subject in its type's colour, with its primary meaning underneath. When selected it gets an
@@ -389,31 +472,34 @@ private class LessonPickerTileCell: UICollectionViewCell, UIPointerInteractionDe
   override init(frame: CGRect) {
     super.init(frame: frame)
     isAccessibilityElement = true
-    contentView.layer.cornerRadius = 16
+    contentView.layer.cornerRadius = kTileCornerRadius
     contentView.layer.cornerCurve = .continuous
 
     // The ring sits outside the tile with a gap of paper between them.
-    ring.layer.cornerRadius = 21
+    ring.layer.cornerRadius = kTileCornerRadius + 5
     ring.layer.cornerCurve = .continuous
     ring.layer.borderWidth = 2
     ring.isUserInteractionEnabled = false
     ring.translatesAutoresizingMaskIntoConstraints = false
     insertSubview(ring, at: 0)
 
-    japaneseLabel.font = UIFont(name: TKMStyle.japaneseFontName, size: 26)
+    japaneseLabel.font = kJapaneseFont
     japaneseLabel.textColor = .white
     japaneseLabel.textAlignment = .center
     japaneseLabel.adjustsFontSizeToFitWidth = true
     japaneseLabel.minimumScaleFactor = 0.5
+    japaneseLabel.baselineAdjustment = .alignCenters
+    japaneseLabel.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(japaneseLabel)
+
     meaningLabel.font = UIFont.systemFont(ofSize: 11, weight: .medium)
     meaningLabel.textColor = .white
     meaningLabel.textAlignment = .center
+    meaningLabel.numberOfLines = 2
     meaningLabel.lineBreakMode = .byTruncatingTail
-    let stack = UIStackView(arrangedSubviews: [japaneseLabel, meaningLabel])
-    stack.axis = .vertical
-    stack.spacing = 4
-    stack.translatesAutoresizingMaskIntoConstraints = false
-    contentView.addSubview(stack)
+    meaningLabel.allowsDefaultTighteningForTruncation = true
+    meaningLabel.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(meaningLabel)
 
     badge.image = UIImage(systemName: "checkmark",
                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 10,
@@ -430,9 +516,19 @@ private class LessonPickerTileCell: UICollectionViewCell, UIPointerInteractionDe
       ring.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -5),
       ring.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 5),
       ring.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 5),
-      stack.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-      stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 4),
-      stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -4),
+      japaneseLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 14),
+      japaneseLabel.heightAnchor.constraint(equalToConstant: 30),
+      japaneseLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor,
+                                             constant: kTileHorizontalPadding),
+      japaneseLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor,
+                                              constant: -kTileHorizontalPadding),
+      meaningLabel.topAnchor.constraint(equalTo: japaneseLabel.bottomAnchor, constant: 4),
+      meaningLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor,
+                                            constant: kTileHorizontalPadding),
+      meaningLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor,
+                                             constant: -kTileHorizontalPadding),
+      meaningLabel.bottomAnchor.constraint(lessThanOrEqualTo: contentView.bottomAnchor,
+                                           constant: -6),
       badge.widthAnchor.constraint(equalToConstant: 22),
       badge.heightAnchor.constraint(equalToConstant: 22),
       badge.topAnchor.constraint(equalTo: topAnchor, constant: -4),
@@ -490,8 +586,8 @@ private class LessonPickerHeaderView: UICollectionReusableView {
     label.translatesAutoresizingMaskIntoConstraints = false
     addSubview(label)
     NSLayoutConstraint.activate([
-      label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+      label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
       label.topAnchor.constraint(equalTo: topAnchor, constant: 8),
       label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
     ])

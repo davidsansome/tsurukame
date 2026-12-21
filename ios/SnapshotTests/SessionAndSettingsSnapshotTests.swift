@@ -89,10 +89,34 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
   }
 
   func testLessonPicker() {
+    // Synthetic vocabulary exercising 2-line wrapped meanings, 2-line truncation, long Japanese
+    // 2-column spanning, and dense backfill on both 4-column (iPhone) and 6-column (iPad/Mac).
+    let extraVocab: [(id: Int64, japanese: String, meaning: String)] = [
+      (90001, "毎日", "Every Single Day"),
+      (90002, "一生懸命", "With All One's Might"),
+      (90003, "手紙", "Letter"),
+      (90004, "おはようございます", "Good Morning"),
+      (90005, "私自身", "Personally"),
+      (90006, "携帯電話", "Mobile Telephone Device"),
+      (90007, "図書館", "Very Long Public Reference Library"),
+    ]
+    for item in extraVocab {
+      var subject = TKMSubject()
+      subject.id = item.id
+      subject.level = 10
+      subject.japanese = item.japanese
+      var meaning = TKMMeaning()
+      meaning.meaning = item.meaning
+      meaning.type = .primary
+      subject.meanings = [meaning]
+      subject.vocabulary = TKMVocabulary()
+      fakeClient.subjectsById[item.id] = subject
+    }
+
     let subjectIds: [Int64] = [
+      3163, 3164, 90001, 90002, 90003, 90004, 90005, 90006, 90007, // vocabulary (level 10)
       293, 294, 295, 296, // radicals (level 24)
       1217, 1218, 1219, 1220, 1221, // kanji (level 24)
-      3163, 3164, 3864, // vocabulary
     ]
     fakeClient.assignments = subjectIds.compactMap { id -> TKMAssignment? in
       guard let subject = fakeClient.getSubject(id: id) else { return nil }
