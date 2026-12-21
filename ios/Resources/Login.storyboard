@@ -151,7 +151,6 @@
                             <constraint firstItem="5XY-Jr-SQY" firstAttribute="leading" secondItem="dX7-mn-Kqu" secondAttribute="leading" id="EP2-Ed-FHs"/>
                             <constraint firstItem="5XY-Jr-SQY" firstAttribute="top" secondItem="dX7-mn-Kqu" secondAttribute="top" id="GAv-il-7KY"/>
                             <constraint firstItem="d7n-s4-OyH" firstAttribute="centerX" secondItem="ALW-Xn-F7M" secondAttribute="centerX" id="HzV-nI-Nph"/>
-                            <constraint firstItem="ALW-Xn-F7M" firstAttribute="centerY" secondItem="Rp7-Cm-oWw" secondAttribute="centerY" priority="500" id="Oih-nr-rVO"/>
                             <constraint firstItem="5XY-Jr-SQY" firstAttribute="bottom" secondItem="dX7-mn-Kqu" secondAttribute="bottom" id="RrX-4Y-sRH"/>
                             <constraint firstItem="ALW-Xn-F7M" firstAttribute="centerX" secondItem="Rp7-Cm-oWw" secondAttribute="centerX" id="S46-jY-dQh"/>
                             <constraint firstItem="Rp7-Cm-oWw" firstAttribute="bottom" secondItem="Nzq-PL-tt3" secondAttribute="bottom" constant="16" id="SXf-im-eLH"/>
@@ -162,7 +161,6 @@
                             <constraint firstItem="Rp7-Cm-oWw" firstAttribute="trailing" secondItem="XQW-gv-i5e" secondAttribute="trailing" constant="16" id="jwX-SG-i0P"/>
                             <constraint firstItem="o8C-cK-v19" firstAttribute="top" secondItem="ALW-Xn-F7M" secondAttribute="bottom" constant="16" id="qUg-uh-6ye"/>
                             <constraint firstItem="o8C-cK-v19" firstAttribute="centerX" secondItem="ALW-Xn-F7M" secondAttribute="centerX" id="si1-qd-eM8"/>
-                            <constraint firstItem="XQW-gv-i5e" firstAttribute="top" relation="greaterThanOrEqual" secondItem="o8C-cK-v19" secondAttribute="bottom" priority="990" constant="12" id="tP8-kM-2vL"/>
                         </constraints>
                     </view>
                     <connections>
@@ -176,6 +174,7 @@
                         <outlet property="pasteButton" destination="VHN-DS-c9m" id="mPu-cc-qsm"/>
                         <outlet property="privacyPolicyButton" destination="Nzq-PL-tt3" id="umc-nD-OrM"/>
                         <outlet property="privacyPolicyLabel" destination="XQW-gv-i5e" id="Aj6-Po-mXd"/>
+                        <outlet property="secondaryButtonsStack" destination="o8C-cK-v19" id="fK2-rN-8qW"/>
                         <outlet property="signInButton" destination="RbB-6e-QL5" id="Oz7-Zv-7CC"/>
                         <outlet property="signInLabel" destination="d7n-s4-OyH" id="oRS-l3-TQp"/>
                         <outlet property="swapLoginMethodsButton" destination="ZdY-Fw-RIo" id="APk-UH-F4g"/>

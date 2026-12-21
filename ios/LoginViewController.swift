@@ -42,6 +42,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
   @IBOutlet private var apiTokenStack: UIStackView!
   @IBOutlet private var apiTokenField: UITextField!
   @IBOutlet private var pasteButton: UIButton!
+  @IBOutlet private var secondaryButtonsStack: UIStackView!
   @IBOutlet private var createApiTokenButton: UIButton!
   @IBOutlet private var swapLoginMethodsButton: UIButton!
   @IBOutlet private var privacyPolicyLabel: UILabel!
@@ -54,7 +55,6 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
 
     // The sign-in screen is always the night sea, whatever the system appearance.
     overrideUserInterfaceStyle = .dark
-    styleForNight()
 
     if let forcedEmail = forcedEmail {
       emailField.text = forcedEmail
@@ -65,6 +65,8 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
       swapLoginMethodsButton.isHidden = true
       privacyPolicyLabel.isHidden = true
     }
+
+    styleForNight()
 
     emailField.delegate = self
     passwordField.delegate = self
@@ -164,14 +166,29 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
     view.insertSubview(serverButton, belowSubview: activityIndicatorOverlay)
 
     // Never vertically compress the labels when space is tight (e.g. shorter displays or
-    // switching to email/password mode); let the form shift down (centerY priority 500) or the
-    // seal shrink (width priority 700) instead.
+    // switching to email/password mode); shrink the seal (width priority 700) instead.
     for label in [title, signInLabel!, privacyPolicyLabel!] {
       label.setContentCompressionResistancePriority(.required, for: .vertical)
     }
 
+    // Center the whole content block (seal through secondary buttons) vertically between the top
+    // safe area and the top-most visible footer element using equal-height spacer guides.
+    let topSpacer = UILayoutGuide()
+    let bottomSpacer = UILayoutGuide()
+    view.addLayoutGuide(topSpacer)
+    view.addLayoutGuide(bottomSpacer)
+
+    let equalSpacers = topSpacer.heightAnchor.constraint(equalTo: bottomSpacer.heightAnchor)
+    equalSpacers.priority = UILayoutPriority(500)
+    let minBottomSpacer = bottomSpacer.heightAnchor.constraint(greaterThanOrEqualToConstant: 12)
+    minBottomSpacer.priority = UILayoutPriority(990)
+
     let hankoPreferredWidth = hanko.widthAnchor.constraint(equalToConstant: 96)
     hankoPreferredWidth.priority = UILayoutPriority(700)
+
+    let footerTopAnchor = privacyPolicyLabel.isHidden
+      ? privacyPolicyButton.topAnchor
+      : privacyPolicyLabel.topAnchor
 
     NSLayoutConstraint.activate([
       serverButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -184,6 +201,15 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
       waves.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       waves.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       waves.heightAnchor.constraint(equalToConstant: 150),
+
+      topSpacer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      topSpacer.bottomAnchor.constraint(equalTo: hanko.topAnchor),
+      topSpacer.heightAnchor.constraint(greaterThanOrEqualToConstant: 12),
+
+      bottomSpacer.topAnchor.constraint(equalTo: secondaryButtonsStack.bottomAnchor),
+      bottomSpacer.bottomAnchor.constraint(equalTo: footerTopAnchor),
+      minBottomSpacer,
+      equalSpacers,
 
       title.centerXAnchor.constraint(equalTo: signInLabel.centerXAnchor),
       title.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor,
@@ -200,8 +226,6 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
       hankoPreferredWidth,
       hanko.heightAnchor.constraint(equalTo: hanko.widthAnchor,
                                     multiplier: HankoView.aspectRatio),
-      hanko.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor,
-                                 constant: 8),
     ])
 
     // The storyboard's text shadows were for legibility over the old photo background.
