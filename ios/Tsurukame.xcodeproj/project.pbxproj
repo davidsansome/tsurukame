@@ -218,6 +218,7 @@
 		B15A00152F00000100000001 /* DashboardSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15A00312F00000100000001 /* DashboardSnapshotTests.swift */; };
 		B15A00162F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15A00322F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift */; };
 		B15A00172F00000100000001 /* SessionAndSettingsSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15A00332F00000100000001 /* SessionAndSettingsSnapshotTests.swift */; };
+		B15A00182F00000100000001 /* LoginSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15A00352F00000100000001 /* LoginSnapshotTests.swift */; };
 		BB0F6B0C216698F800CB1306 /* TKMKanaInputTest.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */; };
 		BBE4E32E2172576B003A200E /* FontLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE4E32D2172576B003A200E /* FontLoader.swift */; };
 		BDB49A4C77A82BE725D09593 /* HomeHeroItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 277BB6E424992F8F2C53564B /* HomeHeroItem.swift */; };
@@ -545,6 +546,7 @@
 		B15A00312F00000100000001 /* DashboardSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00322F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectAndCatalogueSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00332F00000100000001 /* SessionAndSettingsSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAndSettingsSnapshotTests.swift; sourceTree = "<group>"; };
+		B15A00352F00000100000001 /* LoginSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00342F00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B3AF73F40E7066C7DF809A05 /* Pods-SnapshotTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SnapshotTests.debug.xcconfig"; path = "Target Support Files/Pods-SnapshotTests/Pods-SnapshotTests.debug.xcconfig"; sourceTree = "<group>"; };
 		BA5966861BBC2E16B9CC77EE /* Pods-SnapshotTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SnapshotTests.release.xcconfig"; path = "Target Support Files/Pods-SnapshotTests/Pods-SnapshotTests.release.xcconfig"; sourceTree = "<group>"; };
@@ -1024,6 +1026,7 @@
 				B15A00312F00000100000001 /* DashboardSnapshotTests.swift */,
 				B15A00322F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift */,
 				B15A00332F00000100000001 /* SessionAndSettingsSnapshotTests.swift */,
+				B15A00352F00000100000001 /* LoginSnapshotTests.swift */,
 				B15A00342F00000100000001 /* Info.plist */,
 			);
 			path = SnapshotTests;
@@ -1863,6 +1866,7 @@
 				B15A00152F00000100000001 /* DashboardSnapshotTests.swift in Sources */,
 				B15A00162F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift in Sources */,
 				B15A00172F00000100000001 /* SessionAndSettingsSnapshotTests.swift in Sources */,
+				B15A00182F00000100000001 /* LoginSnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

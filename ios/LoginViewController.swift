@@ -42,6 +42,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
   @IBOutlet private var apiTokenStack: UIStackView!
   @IBOutlet private var apiTokenField: UITextField!
   @IBOutlet private var pasteButton: UIButton!
+  @IBOutlet private var secondaryButtonsStack: UIStackView!
   @IBOutlet private var createApiTokenButton: UIButton!
   @IBOutlet private var swapLoginMethodsButton: UIButton!
   @IBOutlet private var privacyPolicyLabel: UILabel!
@@ -54,7 +55,6 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
 
     // The sign-in screen is always the night sea, whatever the system appearance.
     overrideUserInterfaceStyle = .dark
-    styleForNight()
 
     if let forcedEmail = forcedEmail {
       emailField.text = forcedEmail
@@ -65,6 +65,8 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
       swapLoginMethodsButton.isHidden = true
       privacyPolicyLabel.isHidden = true
     }
+
+    styleForNight()
 
     emailField.delegate = self
     passwordField.delegate = self
@@ -137,6 +139,9 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
     title.text = "Tsurukame"
     title.font = UIFont.systemFont(ofSize: 34, weight: .heavy)
     title.textColor = TKMStyle.Color.onNight
+    title.textAlignment = .center
+    title.adjustsFontSizeToFitWidth = true
+    title.minimumScaleFactor = 0.7
     title.accessibilityTraits = .header
 
     // The sea along the bottom.
@@ -159,6 +164,32 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
     view.addSubview(hanko)
     view.addSubview(title)
     view.insertSubview(serverButton, belowSubview: activityIndicatorOverlay)
+
+    // Never vertically compress the labels when space is tight (e.g. shorter displays or
+    // switching to email/password mode); shrink the seal (width priority 700) instead.
+    for label in [title, signInLabel!, privacyPolicyLabel!] {
+      label.setContentCompressionResistancePriority(.required, for: .vertical)
+    }
+
+    // Center the whole content block (seal through secondary buttons) vertically between the top
+    // safe area and the top-most visible footer element using equal-height spacer guides.
+    let topSpacer = UILayoutGuide()
+    let bottomSpacer = UILayoutGuide()
+    view.addLayoutGuide(topSpacer)
+    view.addLayoutGuide(bottomSpacer)
+
+    let equalSpacers = topSpacer.heightAnchor.constraint(equalTo: bottomSpacer.heightAnchor)
+    equalSpacers.priority = UILayoutPriority(500)
+    let minBottomSpacer = bottomSpacer.heightAnchor.constraint(greaterThanOrEqualToConstant: 12)
+    minBottomSpacer.priority = UILayoutPriority(990)
+
+    let hankoPreferredWidth = hanko.widthAnchor.constraint(equalToConstant: 96)
+    hankoPreferredWidth.priority = UILayoutPriority(700)
+
+    let footerTopAnchor = privacyPolicyLabel.isHidden
+      ? privacyPolicyButton.topAnchor
+      : privacyPolicyLabel.topAnchor
+
     NSLayoutConstraint.activate([
       serverButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       serverButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
@@ -171,15 +202,30 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
       waves.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       waves.heightAnchor.constraint(equalToConstant: 150),
 
+      topSpacer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      topSpacer.bottomAnchor.constraint(equalTo: hanko.topAnchor),
+      topSpacer.heightAnchor.constraint(greaterThanOrEqualToConstant: 12),
+
+      bottomSpacer.topAnchor.constraint(equalTo: secondaryButtonsStack.bottomAnchor),
+      bottomSpacer.bottomAnchor.constraint(equalTo: footerTopAnchor),
+      minBottomSpacer,
+      equalSpacers,
+
       title.centerXAnchor.constraint(equalTo: signInLabel.centerXAnchor),
+      title.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor,
+                                     constant: 16),
+      title.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor,
+                                      constant: -16),
       title.bottomAnchor.constraint(equalTo: signInLabel.topAnchor, constant: -10),
+      signInLabel.leadingAnchor
+        .constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+      signInLabel.trailingAnchor
+        .constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
       hanko.centerXAnchor.constraint(equalTo: signInLabel.centerXAnchor),
       hanko.bottomAnchor.constraint(equalTo: title.topAnchor, constant: -24),
-      hanko.widthAnchor.constraint(equalToConstant: 96),
+      hankoPreferredWidth,
       hanko.heightAnchor.constraint(equalTo: hanko.widthAnchor,
                                     multiplier: HankoView.aspectRatio),
-      hanko.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor,
-                                 constant: 8),
     ])
 
     // The storyboard's text shadows were for legibility over the old photo background.
@@ -281,24 +327,37 @@ class LoginViewController: UIViewController, UITextFieldDelegate {
   }
 
   @IBAction func didTapSwapLoginMethods() {
-    UIView.animate(withDuration: 0.1,
-                   delay: 0.0,
-                   options: [.curveLinear],
-                   animations: {
-                     let animatingInUserPass = self.emailField.isHidden
-                     self.emailField.isHidden = !animatingInUserPass
-                     self.passwordField.isHidden = !animatingInUserPass
+    swapLoginMethods(animated: true)
+  }
 
-                     self.apiTokenStack.isHidden = animatingInUserPass
-                     self.createApiTokenButton.isHidden = animatingInUserPass
+  func swapLoginMethods(animated: Bool) {
+    let apply = {
+      let animatingInUserPass = self.emailField.isHidden
+      self.emailField.isHidden = !animatingInUserPass
+      self.passwordField.isHidden = !animatingInUserPass
 
-                     self.emailField.alpha = animatingInUserPass ? 1 : 0
-                     self.passwordField.alpha = animatingInUserPass ? 1 : 0
-                     self.apiTokenStack.alpha = animatingInUserPass ? 0 : 1
-                   }) { _ in
+      self.apiTokenStack.isHidden = animatingInUserPass
+      self.createApiTokenButton.isHidden = animatingInUserPass
+
+      self.emailField.alpha = animatingInUserPass ? 1 : 0
+      self.passwordField.alpha = animatingInUserPass ? 1 : 0
+      self.apiTokenStack.alpha = animatingInUserPass ? 0 : 1
+    }
+    let finish = {
       let title = self.emailField.isHidden ? "Use email and password" : "Use API token"
       self.swapLoginMethodsButton.setTitle(title, for: .normal)
       self.updateSignInButtonState()
+    }
+    if animated {
+      UIView.animate(withDuration: 0.1,
+                     delay: 0.0,
+                     options: [.curveLinear],
+                     animations: apply) { _ in
+        finish()
+      }
+    } else {
+      apply()
+      finish()
     }
   }
 
