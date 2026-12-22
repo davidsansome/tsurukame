@@ -130,6 +130,21 @@ class NavigationController: UINavigationController, UINavigationControllerDelega
     }
   }
 
+  // Before iOS 26 a navigation bar loaded from a storyboard has no side margins, which puts large
+  // titles right against the edge of the screen. Give it the system's standard margins instead.
+  override func viewLayoutMarginsDidChange() {
+    super.viewLayoutMarginsDidChange()
+    if #available(iOS 26.0, *) {
+      return
+    }
+    var margins = navigationBar.directionalLayoutMargins
+    margins.leading = systemMinimumLayoutMargins.leading
+    margins.trailing = systemMinimumLayoutMargins.trailing
+    if navigationBar.directionalLayoutMargins != margins {
+      navigationBar.directionalLayoutMargins = margins
+    }
+  }
+
   override var childForStatusBarStyle: UIViewController? {
     topViewController?.childForStatusBarStyle ?? topViewController
   }
