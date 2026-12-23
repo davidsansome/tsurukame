@@ -500,6 +500,11 @@ private class LessonPickerTileCell: UICollectionViewCell, UIPointerInteractionDe
     meaningLabel.allowsDefaultTighteningForTruncation = true
     meaningLabel.translatesAutoresizingMaskIntoConstraints = false
     contentView.addSubview(meaningLabel)
+    // Always make the label two lines tall, so that it vertically centers a one-line meaning in the
+    // space. Measured, because on Mac two lines are taller than twice the font's lineHeight.
+    meaningLabel.text = "A\nA"
+    let twoLineHeight = ceil(meaningLabel.intrinsicContentSize.height)
+    meaningLabel.text = nil
 
     badge.image = UIImage(systemName: "checkmark",
                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 10,
@@ -527,8 +532,7 @@ private class LessonPickerTileCell: UICollectionViewCell, UIPointerInteractionDe
                                             constant: kTileHorizontalPadding),
       meaningLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor,
                                              constant: -kTileHorizontalPadding),
-      meaningLabel.bottomAnchor.constraint(lessThanOrEqualTo: contentView.bottomAnchor,
-                                           constant: -6),
+      meaningLabel.heightAnchor.constraint(equalToConstant: twoLineHeight),
       badge.widthAnchor.constraint(equalToConstant: 22),
       badge.heightAnchor.constraint(equalToConstant: 22),
       badge.topAnchor.constraint(equalTo: topAnchor, constant: -4),
