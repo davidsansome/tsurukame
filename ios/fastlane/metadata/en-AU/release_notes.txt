@@ -1,6 +1,23 @@
+Improvements:
+- A visual refresh of the whole app.
+- Redesign the upcoming reviews screen.
+- Better layouts on iPad, Mac and iPhone Duo.
+- Show how common each vocabulary word is.
+- Add filters to burned item reviews.
+- Add a lesson picker filter for vocabulary that uses kanji readings you've learned.
+- Add WaniKani's radical mnemonic artwork, and allow zooming in on artwork.
+- Add an optional Live Activity showing review progress.
+- Add a setting for how soon incorrect answers are repeated.
+- Add a choice of SRS colors, including a colorblind-safe palette.
+- Various other new settings.
+
 Bugfixes:
-- Smoother transition between English and Japanese keyboards.
-- Better search bar appearance (especially on iPad).
+- Fix a crash at the end of a review session in Anki mode.
+- Fix a bug where items could appear several times in level lists.
+- Fix the home screen freezing for a moment after a sync.
+- Keep the keyboard open after a wrong answer.
+- Show the review summary when ending a session early.
+- Show WaniKani's new parts of speech.
 
 Other changes:
-- Remove username/password login at Wanikani's request.
+- Tsurukame now requires iOS 15 or later.
