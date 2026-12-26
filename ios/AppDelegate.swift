@@ -29,7 +29,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                    didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil)
     -> Bool {
     Settings.migrate()
-    Screenshotter.setUp()
 
     if #available(iOS 16.2, *) {
       ReviewLiveActivityManager.shared.end()

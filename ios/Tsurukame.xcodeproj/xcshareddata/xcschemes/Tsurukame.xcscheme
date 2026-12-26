@@ -51,16 +51,6 @@
                referenceType = "1">
             </LocationScenarioReference>
          </TestableReference>
-         <TestableReference
-            skipped = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6335B46123CF0C820071671E"
-               BuildableName = "AppStoreScreenshots.xctest"
-               BlueprintName = "AppStoreScreenshots"
-               ReferencedContainer = "container:Tsurukame.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

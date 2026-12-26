@@ -22,7 +22,8 @@ enum FeatureFlags {
   static let dumpSubjectTextproto = (config == .DeveloperDebug)
 
   // Whether to show an extra Developer Options section at the bottom of the SubjectDetailsView.
-  static let showSubjectDeveloperOptions = (config == .DeveloperDebug)
+  // This is a var so App Store screenshots can hide it.
+  static var showSubjectDeveloperOptions = (config == .DeveloperDebug)
 
   // Whether to show subjects from all levels, regardless of whether the user has an active
   // subscription.

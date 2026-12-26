@@ -140,22 +140,93 @@ lane :release do
     build_configuration: "Release",
   )
 
-  build_app(
+  # Build both apps before uploading either, so a broken build doesn't leave only one of them
+  # submitted for review.
+  ipa_path = build_app(
     scheme: "Tsurukame",
+    output_directory: "build/release-ios",
   )
+  pkg_path = build_mac_app_store_pkg
 
-  upload_to_app_store(
-    app_icon: "Resources/appicon1024.png",
+  # upload_to_app_store picks up the outputs of every previous build_app, but rejects or confuses an
+  # ipa and a pkg in the same upload. Forget them and pass the right one explicitly.
+  [SharedValues::IPA_OUTPUT_PATH, SharedValues::PKG_OUTPUT_PATH].each do |key|
+    lane_context.delete(key)
+    ENV.delete(key.to_s)
+  end
+
+  upload_options = {
     submit_for_review: true,
     automatic_release: true,
     phased_release: true,
     api_key_path: "fastlane/app_store_api_key.json",
     precheck_include_in_app_purchases: false,
+    # Replace the previous version's screenshots instead of adding to them.
+    overwrite_screenshots: true,
     submission_information: {
       add_id_info_uses_idfa: false
     }
-  )
+  }
+  platform_options = {
+    "iOS" => {
+      platform: "ios",
+      ipa: ipa_path,
+      screenshots_path: "fastlane/screenshots",
+      app_icon: "Resources/appicon1024.png",
+    },
+    "macOS" => {
+      platform: "osx",
+      pkg: pkg_path,
+      screenshots_path: "fastlane/screenshots_mac",
+    },
+  }
+
+  # Submission can fail after a successful upload, when details have to be filled in by hand. Don't
+  # let that stop the other platform from being uploaded.
+  failures = []
+  platform_options.each do |name, options|
+    upload_to_app_store(**upload_options, **options)
+  rescue => e
+    UI.error("#{name} release failed: #{e.message}")
+    failures << name
+  end
+  UI.user_error!("Finish these in App Store Connect: #{failures.join(', ')}") unless failures.empty?
+
   tag_release
+end
+
+# Builds the Mac Catalyst app and returns the path to its installer package. This points the Release
+# configuration at the Mac provisioning profile, so it must run after the iOS app has been built.
+private_lane :build_mac_app_store_pkg do
+  # The watch app and Live Activity aren't included in the Mac app.
+  match(
+    type: "appstore",
+    platform: "catalyst",
+    app_identifier: "com.davidsansome.wanikani",
+    additional_cert_types: ["mac_installer_distribution"],
+    api_key_path: "fastlane/app_store_api_key.json",
+  )
+
+  update_code_signing_settings(
+    targets: ["Tsurukame"],
+    build_configurations: ["Release"],
+    code_sign_identity: "Apple Distribution",
+  )
+
+  update_project_provisioning(
+    xcodeproj: "Tsurukame.xcodeproj",
+    target_filter: "^Tsurukame$",
+    profile: ENV["sigh_com.davidsansome.wanikani_appstore_catalyst_profile-path"],
+    build_configuration: "Release",
+  )
+
+  build_app(
+    scheme: "Tsurukame",
+    catalyst_platform: "macos",
+    destination: "generic/platform=macOS,variant=Mac Catalyst",
+    installer_cert_name: "Mac Installer Distribution",
+    output_directory: "build/release-mac",
+  )
 end
 
 lane :tag_release do

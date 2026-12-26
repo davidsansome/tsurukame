@@ -216,16 +216,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   private func setMainViewControllerAnimated(animated: Bool, clearUserData: Bool) {
     services.client = WaniKaniAPIClient(apiToken: Settings.userApiToken,
                                         baseUrl: Settings.apiBaseUrl)
-    services.localCachingClient = Screenshotter.createLocalCachingClient(client: services.client,
-                                                                         reachability: services
-                                                                           .reachability)
+    services.localCachingClient = LocalCachingClient(client: services.client,
+                                                     reachability: services.reachability)
     services.client.subjectLevelGetter = services.localCachingClient
 
-    if !Screenshotter.isActive {
-      // Ask for notification permissions.
-      let unc = UNUserNotificationCenter.current()
-      unc.requestAuthorization(options: [.badge, .alert, .sound]) { _, _ in }
-    }
+    // Ask for notification permissions.
+    let unc = UNUserNotificationCenter.current()
+    unc.requestAuthorization(options: [.badge, .alert, .sound]) { _, _ in }
 
     let pushMainViewController = { () in
       let useSplitShell: Bool

@@ -1,5 +1,8 @@
 # Publish to the App Store
 
+The iPhone, iPad, Apple Watch and Mac apps are released together from the same App Store Connect
+record. Run these commands from the `ios` directory, in a checkout with no uncommitted changes.
+
 ## First time setup
 
 1. Install fastlane
@@ -29,10 +32,21 @@
     gcloud auth application-default login
     ```
 
+1.  Set up the Mac App Store version. The app record needs a macOS platform before
+    `fastlane release` can upload the Mac build.
+
+    1. Go to https://appstoreconnect.apple.com/apps/1367114761
+    2. Click "Add Platform" and choose macOS. This can't be undone once a Mac build has been
+       uploaded.
+
 ## Renew certificates after they expire
 
 1.  Delete expired certificates: `fastlane match nuke distribution`
 2.  Make new certificates: `fastlane match appstore`
+
+`fastlane release` makes the Mac installer certificate if it's missing, but the commands above
+don't replace it when it expires. Revoke it in the developer portal and delete it from the
+certificates bucket first.
 
 ## Make release notes
 
@@ -41,12 +55,34 @@
 3.  Summarise them into the `fastlane/metadata/en-AU/release_notes.txt` file
 4.  Commit them: `jj commit -m "Update release notes for $VERSION"`
 
+## Update the screenshots
+
+Do this when the app's appearance has changed. `fastlane release` doesn't take screenshots: it
+replaces the ones in App Store Connect with whatever is committed.
+
+1.  `scripts/snapshot-tests.sh --app-store`. This takes about 3 minutes, and renders:
+    - iPhone 6.9" and iPad 13" screenshots into `fastlane/screenshots/en-AU`
+    - Mac screenshots into `fastlane/screenshots_mac/en-AU`
+
+    Add `--platform iphone`, `ipad` or `mac` to only render one of them.
+2.  Look at them all, then commit them: `jj commit -m "Update App Store screenshots"`
+
+They're rendered by the snapshot tests using fake data, so they don't need a WaniKani account. To
+change which screens are shown, edit `SnapshotTests/AppStoreScreenshotTests.swift`. If App Store
+Connect starts requiring different sizes, change the simulators in `scripts/snapshot-tests.sh` and
+`expectedPixelSizes` in that file. It needs the iOS simulator runtime that's pinned in
+`scripts/snapshot-tests.sh`.
+
 ## Make a new release
 
-1.  `fastlane release`
-2.  Go to https://appstoreconnect.apple.com/apps/1367114761/distribution/ios/version/inflight
+1.  `fastlane release`. This builds the iOS and Mac apps, then uploads each one with its release
+    notes and screenshots and submits it for review. If one fails, the other is still uploaded.
+    Approved versions are released automatically, in phases.
+2.  Go to https://appstoreconnect.apple.com/apps/1367114761/distribution/ios/version/inflight,
+    and do the same for the macOS version:
     1.  Check "Sign-in required" and enter the test account credentials
     2.  Click "Add for review" and then "Ready for review"
-3.  `fastlane tag_release`
+3.  If `fastlane release` failed at the submission step, discard its signing changes with
+    `git restore .`, then run `fastlane tag_release`. Otherwise it has already made the tag.
 4.  `git push --tags`
 5.  `fastlane new_version`

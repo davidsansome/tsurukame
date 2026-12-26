@@ -7,6 +7,8 @@ set -euo pipefail
 #   ./ios/scripts/snapshot-tests.sh [--record] [--platform all|ios|iphone|duo|ipad|mac] \
 #     [--only-testing <TestClass[/testMethod]>]... [--derived-data PATH] [--result-dir PATH] \
 #     [--cloned-source-packages PATH] [--no-template] [--verbose]
+#   ./ios/scripts/snapshot-tests.sh --app-store [--platform all|ios|iphone|ipad|mac]
+#     Renders the App Store screenshots into ios/fastlane instead of running the tests.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -20,6 +22,7 @@ IOS_RUNTIME="${SNAPSHOT_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2
 DUO_RUNTIME="${SNAPSHOT_DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4}"
 
 RECORD=0
+APP_STORE=0
 VERBOSE=0
 PLATFORM="all"
 DERIVED_DATA="${DERIVED_DATA:-$REPO_ROOT/.build/SnapshotDerivedData}"
@@ -38,6 +41,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --record)
       RECORD=1
+      shift
+      ;;
+    --app-store)
+      APP_STORE=1
       shift
       ;;
     --platform)
@@ -78,7 +85,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      sed -n '4,9p' "$0"
+      sed -n '4,11p' "$0"
       exit 0
       ;;
     *)
@@ -87,6 +94,21 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# Simulators for each platform. App Store screenshots need the largest screens.
+IPHONE_DEVICE='SimDeviceType\.iPhone-18-Pro$'
+IPAD_DEVICE='SimDeviceType\.iPad-Pro-11-inch-M5'
+IOS_SCREENSHOT_DIR="$REPO_ROOT/ios/fastlane/screenshots/en-AU"
+MAC_SCREENSHOT_DIR="$REPO_ROOT/ios/fastlane/screenshots_mac/en-AU"
+if [[ "$APP_STORE" == "1" ]]; then
+  if [[ "$RECORD" == "1" || ${#ONLY_TESTING[@]} -gt 0 || "$PLATFORM" == "duo" ]]; then
+    echo "--app-store can't be used with --record, --only-testing or --platform duo" >&2
+    exit 1
+  fi
+  ONLY_TESTING=("-only-testing:$SCHEME/AppStoreScreenshotTests")
+  IPHONE_DEVICE='SimDeviceType\.iPhone-17-Pro-Max$'
+  IPAD_DEVICE='SimDeviceType\.iPad-Pro-13-inch-M5-12GB$'
+fi
 
 if [[ ${#ONLY_TESTING[@]} -eq 0 ]]; then
   ONLY_TESTING=("-only-testing:$SCHEME")
@@ -261,6 +283,12 @@ run_xcodebuild_test() {
   local tag="$1"
   shift
 
+  local screenshot_dir=""
+  if [[ "$APP_STORE" == "1" ]]; then
+    screenshot_dir="$IOS_SCREENSHOT_DIR"
+    [[ "$tag" == "MacCatalyst" ]] && screenshot_dir="$MAC_SCREENSHOT_DIR"
+  fi
+
   echo "==> Running SnapshotTests for $tag (record=$RECORD, filter=${ONLY_TESTING[*]})"
   local had_errexit=0
   [[ $- == *e* ]] && had_errexit=1
@@ -268,6 +296,7 @@ run_xcodebuild_test() {
     set +e
     TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
     TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
+    TEST_RUNNER_APP_STORE_SCREENSHOT_DIR="$screenshot_dir" \
     xcodebuild test-without-building "$@"
     local status=$?
     (( had_errexit )) && set -e
@@ -278,6 +307,7 @@ run_xcodebuild_test() {
   set +e
   TEST_RUNNER_SNAPSHOT_RECORD="$RECORD" \
   TEST_RUNNER_SNAPSHOT_DEVICE_TAG="$tag" \
+  TEST_RUNNER_APP_STORE_SCREENSHOT_DIR="$screenshot_dir" \
   xcodebuild test-without-building "$@" 2>&1 | tee "$test_log" | filter_test_output
   local status="${PIPESTATUS[0]}"
   (( had_errexit )) && set -e
@@ -553,9 +583,11 @@ run_ios_all() {
   # Build once with 0 simulators booted, then boot -> test -> delete one simulator at a time
   # to avoid memory pressure and swap thrashing on GitHub Actions macOS VMs.
   build_ios_sim || return 1
-  run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME" || status=1
-  run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || status=1
-  run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME" || status=1
+  run_sim_platform "iPhone" "$IPHONE_DEVICE" "$IOS_RUNTIME" || status=1
+  if [[ "$APP_STORE" == "0" ]]; then
+    run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME" || status=1
+  fi
+  run_sim_platform "iPad" "$IPAD_DEVICE" "$IOS_RUNTIME" || status=1
   return "$status"
 }
 
@@ -564,13 +596,13 @@ case "$PLATFORM" in
     run_ios_all
     ;;
   iphone)
-    run_sim_platform "iPhone" 'SimDeviceType\.iPhone-18-Pro$' "$IOS_RUNTIME"
+    run_sim_platform "iPhone" "$IPHONE_DEVICE" "$IOS_RUNTIME"
     ;;
   duo)
     run_sim_platform "iPhoneDuo" 'SimDeviceType\.iPhone-Duo$' "$DUO_RUNTIME"
     ;;
   ipad)
-    run_sim_platform "iPad" 'SimDeviceType\.iPad-Pro-11-inch-M5' "$IOS_RUNTIME"
+    run_sim_platform "iPad" "$IPAD_DEVICE" "$IOS_RUNTIME"
     ;;
   mac)
     run_mac_platform

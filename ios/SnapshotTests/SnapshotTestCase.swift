@@ -305,21 +305,10 @@ class SnapshotTestCase: XCTestCase {
 
   private static var didWarmUpKeyWindow = false
 
-  // Renders `vc` with `style` and the current platform's `ViewImageConfig`, comparing against
-  // (or recording) the checked-in golden PNG. On `iPhoneDuo`, also captures the unfolded inner
-  // display (`iPhoneDuo_inner_<named>`). `UISplitViewController` is rendered in the host app's key
-  // window (`drawHierarchyInKeyWindow: true`) so `UIVisualEffectView`, vibrancy, Liquid Glass
-  // sidebars, and split-view columns composite accurately instead of falling back to
-  // `CALayer.render(in:)`. Call this at the end of every snapshot test.
-  func verifySnapshot(of vc: UIViewController,
-                      named: String,
-                      style: UIUserInterfaceStyle = .light,
-                      config: ViewImageConfig? = nil,
-                      file: StaticString = #filePath,
-                      testName: String = #function,
-                      line: UInt = #line) {
-    let resolvedConfig = config ?? defaultViewImageConfig(style: style)
-    let useKeyWindow = vc is UISplitViewController
+  // Applies the appearance overrides that make `vc` render the same way everywhere. Set
+  // `useKeyWindow` when it will be rendered with `drawHierarchyInKeyWindow`, to wait for the host
+  // app's window first.
+  func prepareForSnapshot(_ vc: UIViewController, style: UIUserInterfaceStyle, useKeyWindow: Bool) {
     if useKeyWindow, !Self.didWarmUpKeyWindow {
       let deadline = Date().addingTimeInterval(2.0)
       while Date() < deadline {
@@ -361,6 +350,25 @@ class SnapshotTestCase: XCTestCase {
       }
     #endif
     hideScrollIndicators(in: vc.view)
+  }
+
+  // Renders `vc` with `style` and the current platform's `ViewImageConfig`, comparing against
+  // (or recording) the checked-in golden PNG. On `iPhoneDuo`, also captures the unfolded inner
+  // display (`iPhoneDuo_inner_<named>`). `UISplitViewController` is rendered in the host app's key
+  // window (`drawHierarchyInKeyWindow: true`) so `UIVisualEffectView`, vibrancy, Liquid Glass
+  // sidebars, and split-view columns composite accurately instead of falling back to
+  // `CALayer.render(in:)`. Call this at the end of every snapshot test.
+  func verifySnapshot(of vc: UIViewController,
+                      named: String,
+                      style: UIUserInterfaceStyle = .light,
+                      config: ViewImageConfig? = nil,
+                      file: StaticString = #filePath,
+                      testName: String = #function,
+                      line: UInt = #line) {
+    let resolvedConfig = config ?? defaultViewImageConfig(style: style)
+    let useKeyWindow = vc is UISplitViewController
+    prepareForSnapshot(vc, style: style, useKeyWindow: useKeyWindow)
+
     // `drawHierarchyInKeyWindow` composites translucent Liquid Glass / vibrancy sidebars through
     // Metal / AppKit, which has slight (1-3%) software-Metal blur variance between local GPUs and
     // headless CI runners. Keep stricter tolerances for all non-split-view snapshots.
