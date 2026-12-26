@@ -228,7 +228,8 @@ private_lane :build_mac_app_store_pkg do
     scheme: "Tsurukame",
     catalyst_platform: "macos",
     destination: "generic/platform=macOS,variant=Mac Catalyst",
-    installer_cert_name: "Mac Installer Distribution",
+    # The certificate's name in the keychain. The developer portal calls it "Mac Installer Distribution".
+    installer_cert_name: "3rd Party Mac Developer Installer",
     output_directory: "build/release-mac",
   )
 end
