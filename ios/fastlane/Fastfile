@@ -15,6 +15,10 @@
 
 default_platform(:ios)
 
+# fastlane needs this to create provisioning profiles, but can't work it out from an API key. We're a
+# normal App Store team, not an Enterprise one.
+ENV["SPACESHIP_CONNECT_API_IN_HOUSE"] = "false"
+
 before_all do
   setup_circle_ci
   ensure_git_status_clean
