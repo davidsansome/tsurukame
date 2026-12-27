@@ -26,6 +26,7 @@ private enum SettingsSidebarCategory: Hashable {
 
 class SettingsViewController: SettingsTableViewController, TKMViewController {
   private var services: TKMServices!
+  private let nd = NotificationDispatcher()
   private var model: TableModel?
   private var versionIndexPath: IndexPath?
   private var notificationHandler: ((Bool) -> Void)?
@@ -41,6 +42,17 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
   var canSwipeToGoBack: Bool { true }
 
   // MARK: - UIViewController
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    let refreshIfVisible: (Notification) -> Void = { [weak self] _ in
+      guard let self = self, self.services?.localCachingClient != nil,
+            self.view.window != nil else { return }
+      self.rerender()
+    }
+    nd.add(name: .lccUserInfoChanged, using: refreshIfVisible)
+    nd.add(name: .lccSRSCategoryCountsChanged, using: refreshIfVisible)
+  }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
@@ -91,8 +103,10 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     let user = services.localCachingClient.getUserInfo()
     let hasUser = user != nil
     if let user = user {
+      let guruKanji = services.localCachingClient.guruKanjiCount
       model.addSection()
       model.add(SettingsAccountItem(username: user.username, level: Int(user.level),
+                                    guruKanji: guruKanji,
                                     imageURL: currentUserProfileImageURL(),
                                     imageLoader: services.imageLoader))
     }
@@ -283,12 +297,14 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 private class SettingsAccountItem: TableModelItem {
   let username: String
   let level: Int
+  let guruKanji: Int
   let imageURL: URL
   let imageLoader: ImageLoader
 
-  init(username: String, level: Int, imageURL: URL, imageLoader: ImageLoader) {
+  init(username: String, level: Int, guruKanji: Int, imageURL: URL, imageLoader: ImageLoader) {
     self.username = username
     self.level = level
+    self.guruKanji = guruKanji
     self.imageURL = imageURL
     self.imageLoader = imageLoader
   }
@@ -321,6 +337,7 @@ private class SettingsAccountCell: TableModelCell {
     detailLabel.font = UIFontMetrics(forTextStyle: .subheadline)
       .scaledFont(for: UIFont.systemFont(ofSize: 13))
     detailLabel.textColor = TKMStyle.Color.grey33
+    detailLabel.numberOfLines = 0
     for label in [nameLabel, detailLabel] {
       label.adjustsFontForContentSizeCategory = true
     }
@@ -351,7 +368,7 @@ private class SettingsAccountCell: TableModelCell {
 
   override func update() {
     nameLabel.text = item.username
-    detailLabel.text = "Level \(item.level) · WaniKani"
+    detailLabel.text = userLevelSummaryText(level: item.level, guruKanji: item.guruKanji)
     item.imageLoader.load(url: item.imageURL, into: avatar)
   }
 }

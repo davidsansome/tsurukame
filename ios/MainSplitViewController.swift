@@ -862,7 +862,7 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     guard let user = services.localCachingClient?.getUserInfo() else { return }
     let guruKanji = services.localCachingClient?.guruKanjiCount ?? 0
     usernameLabel.text = user.username
-    levelLabel.text = "Level \(user.level) · \(guruKanji) kanji learned"
+    levelLabel.text = userLevelSummaryText(level: Int(user.level), guruKanji: guruKanji)
     services.imageLoader.load(url: currentUserProfileImageURL(), into: avatarView)
   }
 

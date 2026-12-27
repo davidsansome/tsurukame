@@ -30,6 +30,10 @@ func currentUserProfileImageURL() -> URL {
     : userProfileImageURL(emailAddress: email)
 }
 
+func userLevelSummaryText(level: Int, guruKanji: Int) -> String {
+  "Level \(level) · \(guruKanji) kanji learned"
+}
+
 private func userProfileImageURL(emailAddress: String) -> URL {
   let address = emailAddress.trimmingCharacters(in: .whitespaces).lowercased()
   // Gravatar asks for an SHA-256 hash: https://docs.gravatar.com/general/hash/
