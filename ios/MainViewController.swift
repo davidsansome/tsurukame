@@ -405,7 +405,9 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
 
   func refresh(quick: Bool) {
     let progress = Progress(totalUnitCount: 0)
-    let syncFuture = services.localCachingClient.sync(quick: quick, progress: progress)
+    let stageTracker = quick ? nil : SyncStageTracker()
+    let syncFuture = services.localCachingClient.sync(quick: quick, progress: progress,
+                                                      stageTracker: stageTracker)
 
     setProgress(progress)
 
@@ -413,8 +415,9 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
       scheduleTableModelUpdate()
     } else {
       if !progress.isFinished,
-         let window = view.window,
-         let overlay = FullRefreshOverlayView(window: window) {
+         let window = view.window {
+        let overlay = FullRefreshOverlayView(window: window, progress: progress,
+                                             stageTracker: stageTracker)
         syncFuture.finally {
           overlay.hide()
         }
