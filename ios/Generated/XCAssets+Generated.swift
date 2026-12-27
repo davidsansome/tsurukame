@@ -49,6 +49,7 @@ internal enum Asset {
     internal static let hosofuwafont = ImageAsset(name: "Hosofuwafont")
     internal static let notoSerifJP = ImageAsset(name: "Noto Serif JP")
     internal static let sawarabiMincho = ImageAsset(name: "Sawarabi Mincho")
+    internal static let yuKyoYokoMedium = ImageAsset(name: "YuKyo_Yoko-Medium")
     internal static let dartsFont = ImageAsset(name: "darts font")
     internal static let nagayamaKai = ImageAsset(name: "nagayama_kai")
     internal static let santyoumeFont = ImageAsset(name: "santyoume-font")

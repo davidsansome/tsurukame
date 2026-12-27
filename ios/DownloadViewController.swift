@@ -89,7 +89,7 @@ class DownloadViewControllerClass: UITableViewController,
     }
   }
 
-  private func startDownload(_ downloadItem: DownloadModelItem) {
+  func startDownload(_ downloadItem: DownloadModelItem) {
     let controller = self as! DownloadViewController
     let url = controller.urlForFilename(downloadItem.filename)
     let task = urlSession.downloadTask(with: url)
@@ -99,7 +99,7 @@ class DownloadViewControllerClass: UITableViewController,
     rerender()
   }
 
-  private func cancelDownload(_ downloadItem: DownloadModelItem) {
+  func cancelDownload(_ downloadItem: DownloadModelItem) {
     guard let task = downloads[downloadItem.filename] else {
       return
     }
@@ -126,8 +126,8 @@ class DownloadViewControllerClass: UITableViewController,
     controller.didFinishDownload(filename: filename, url: location)
   }
 
-  private func updateProgressOnMainThread(filename: String,
-                                          fn: @escaping (_: DownloadModelItem) -> Void) {
+  func updateProgressOnMainThread(filename: String,
+                                  fn: @escaping (_: DownloadModelItem) -> Void) {
     DispatchQueue.main.async {
       // Try to update the visible cell without reloading the whole table.  This is a bit of a hack.
       if let indexPath = self.indexPaths[filename],

@@ -41,6 +41,7 @@ class DownloadModelItem: TableModelItem {
 
   var state: State = .notInstalled
   var downloadingProgressBytes: Int64 = 0
+  var downloadingProgressPercent: Int?
   var installingProgress: Float = 0.0
 
   init(filename: String, title: String, totalSizeBytes: Int64, delegate: DownloadModelDelegate?) {
@@ -76,7 +77,11 @@ class DownloadModelView: TableModelCell {
 
     switch item.state {
     case .notInstalled:
-      subtitle.text = "not installed - \(friendlySize(bytes: item.totalSizeBytes))"
+      if item.totalSizeBytes > 0 {
+        subtitle.text = "not installed - \(friendlySize(bytes: item.totalSizeBytes))"
+      } else {
+        subtitle.text = "not installed"
+      }
       icon.image = Asset.baselineCloudDownloadBlack24pt.image
       icon.tintColor = TKMStyle.defaultTintColor
     case .downloading, .installing:
@@ -120,8 +125,14 @@ class DownloadModelView: TableModelCell {
     guard let item = $item else { return }
     switch item.state {
     case .downloading:
-      let percent = item.downloadingProgressBytes * 100 / item.totalSizeBytes
-      subtitle.text = "downloading \(percent)%"
+      if let percent = item.downloadingProgressPercent {
+        subtitle.text = "downloading \(percent)%"
+      } else if item.totalSizeBytes > 0 {
+        let percent = item.downloadingProgressBytes * 100 / item.totalSizeBytes
+        subtitle.text = "downloading \(percent)%"
+      } else {
+        subtitle.text = "downloading..."
+      }
     case .installing:
       let percent = Int(item.installingProgress * 100)
       subtitle.text = "installing \(percent)%"

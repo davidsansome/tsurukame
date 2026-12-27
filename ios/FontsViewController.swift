@@ -18,6 +18,7 @@ import UIKit
 class FontsViewController: DownloadViewController {
   let fileManager = FileManager()
   var services: TKMServices!
+  private var systemFontDownloads = [String: SystemFontDownload]()
 
   func setup(services: TKMServices) {
     self.services = services
@@ -49,7 +50,8 @@ class FontsViewController: DownloadViewController {
       let item = StyledFontDownloadItem(filename: font.fileName, title: font.displayName,
                                         totalSizeBytes: font.sizeBytes, delegate: self)
 
-      if activeDownload(filename: font.fileName) != nil {
+      if activeDownload(filename: font.fileName) != nil ||
+        systemFontDownloads[font.fileName] != nil {
         item.previewImage = font.loadScreenshot()
         item.state = .downloading
       } else if font.available {
@@ -76,6 +78,54 @@ class FontsViewController: DownloadViewController {
       deleteItem.textColor = TKMStyle.Color.accent
       model.add(deleteItem)
     }
+  }
+
+  override func startDownload(_ downloadItem: DownloadModelItem) {
+    guard let font = services.fontLoader.font(fileName: downloadItem.filename),
+          font.isSystemFont else {
+      super.startDownload(downloadItem)
+      return
+    }
+
+    let filename = font.fileName
+    let handle = font.downloadSystemFont(progress: { [weak self] percent in
+                                           self?
+                                             .updateProgressOnMainThread(filename: filename) { item in
+                                               item.state = .downloading
+                                               item.downloadingProgressPercent = percent
+                                             }
+                                         },
+                                         completion: { [weak self] error in
+                                           if let error = error {
+                                             self?.systemFontDownloads.removeValue(forKey: filename)
+                                             self?.reportErrorOnMainThread(filename: filename,
+                                                                           title: "Error downloading font",
+                                                                           message: error
+                                                                             .localizedDescription)
+                                             return
+                                           }
+
+                                           self?.systemFontDownloads.removeValue(forKey: filename)
+                                           if let self = self {
+                                             self.toggleItem(filename: filename, selected: true)
+                                             self.markDownloadComplete(filename: filename)
+                                           } else {
+                                             var selectedFonts = Settings.selectedFonts
+                                             selectedFonts.insert(filename)
+                                             Settings.selectedFonts = selectedFonts
+                                           }
+                                         })
+    systemFontDownloads[filename] = handle
+    rerender()
+  }
+
+  override func cancelDownload(_ downloadItem: DownloadModelItem) {
+    if let handle = systemFontDownloads.removeValue(forKey: downloadItem.filename) {
+      handle.cancel()
+      rerender()
+      return
+    }
+    super.cancelDownload(downloadItem)
   }
 
   func urlForFilename(_ filename: String) -> URL {
@@ -139,7 +189,9 @@ class FontsViewController: DownloadViewController {
       return
     }
 
-    Settings.selectedFonts = Set<String>()
+    Settings.selectedFonts = Settings.selectedFonts.filter {
+      services.fontLoader.font(fileName: $0)?.isSystemFont == true
+    }
     for font in services.fontLoader.allFonts {
       font.didDelete()
     }
