@@ -194,12 +194,15 @@ class AppSettingsViewController: SettingsTableViewController, TKMViewController 
   }
 }
 
+func makeInterfaceStyleChoiceList() -> SettingChoiceList<EnumSetting<InterfaceStyle>> {
+  let list = SettingChoiceList(setting: Settings.$interfaceStyle, title: "Interface Style")
+  list.addChoicesFromEnum()
+  list.saveFn = { value, vc in vc.view.window?.setInterfaceStyle(value) }
+  return list
+}
+
 func makeInterfaceStyleViewController() -> UIViewController {
-  let vc = SettingChoiceListViewController(setting: Settings.$interfaceStyle,
-                                           title: "Interface Style")
-  vc.addChoicesFromEnum()
-  vc.saveFn = { [unowned vc] in vc.view.window!.setInterfaceStyle($0) }
-  return vc
+  SettingChoiceListViewController(choiceList: makeInterfaceStyleChoiceList())
 }
 
 class SRSColorPaletteViewController: SettingsTableViewController, TKMViewController {

@@ -496,21 +496,29 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
   }
 }
 
+func makeSRSLevelIndicatorChoiceList() -> SettingChoiceList<EnumSetting<SRSLevelIndicatorStyle>> {
+  let list = SettingChoiceList(setting: Settings.$srsLevelIndicatorStyle,
+                               title: "SRS Level Indicator",
+                               helpText: "Shows the SRS stage of each item during reviews, either as a labelled bubble or as coloured dots.")
+  list.addChoicesFromEnum()
+  return list
+}
+
 func makeSRSLevelIndicatorViewController() -> UIViewController {
-  let vc = SettingChoiceListViewController(setting: Settings.$srsLevelIndicatorStyle,
-                                           title: "SRS Level Indicator",
-                                           helpText: "Shows the SRS stage of each item during reviews, either as a labelled bubble or as coloured dots.")
-  vc.addChoicesFromEnum()
-  return vc
+  SettingChoiceListViewController(choiceList: makeSRSLevelIndicatorChoiceList())
+}
+
+func makeFontSizeChoiceList() -> SettingChoiceList<Setting<Float>> {
+  let list = SettingChoiceList(setting: Settings.$fontSize, title: "Font Size")
+  for size in stride(from: 1.0, through: 2.5, by: 0.25) {
+    let percent = Int((size * 100).rounded())
+    list.addChoice(name: "\(percent)%", value: Float(size))
+  }
+  return list
 }
 
 func makeFontSizeViewController() -> UIViewController {
-  let vc = SettingChoiceListViewController(setting: Settings.$fontSize, title: "Font Size")
-  for size in stride(from: 1.0, through: 2.5, by: 0.25) {
-    let percent = Int((size * 100).rounded())
-    vc.addChoice(name: "\(percent)%", value: Float(size))
-  }
-  return vc
+  SettingChoiceListViewController(choiceList: makeFontSizeChoiceList())
 }
 
 func makeReviewBatchSizeViewController() -> UIViewController {

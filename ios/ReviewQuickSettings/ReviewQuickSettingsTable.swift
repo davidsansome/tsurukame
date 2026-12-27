@@ -69,10 +69,25 @@ class ReviewQuickSettingsTable: UIViewController, UITableViewDelegate {
     }
   }
 
+  func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView,
+                 forSection section: Int) {
+    if let footer = view as? UITableViewHeaderFooterView,
+       let title = tableView.dataSource?.tableView?(tableView, titleForFooterInSection: section) {
+      var config = footer.defaultContentConfiguration()
+      config.text = title
+      config.textProperties.color = TKMStyle.Color.onNightSecondary
+      footer.contentConfiguration = config
+    }
+  }
+
   func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell,
                  forRowAt _: IndexPath) {
     cell.backgroundColor = tableView.backgroundColor
-    cell.textLabel?.textColor = TKMStyle.Color.onNight
+    if let basicCell = cell as? BasicModelCell, let customColor = basicCell.item.textColor {
+      cell.textLabel?.textColor = customColor
+    } else {
+      cell.textLabel?.textColor = TKMStyle.Color.onNight
+    }
     cell.detailTextLabel?.textColor = TKMStyle.Color.onNightSecondary
     cell.imageView?.tintColor = TKMStyle.Color.onNight
     cell.tintColor = TKMStyle.Color.onNight
@@ -91,5 +106,55 @@ class ReviewQuickSettingsTable: UIViewController, UITableViewDelegate {
         }
       }
     }
+  }
+}
+
+class ReviewQuickSettingsChoiceMenu<T: SettingProtocol>: ReviewQuickSettingsTable
+  where T.ValueType: Equatable {
+  private let choiceList: SettingChoiceList<T>
+
+  init(choiceList: SettingChoiceList<T>,
+       services: TKMServices,
+       delegate: ReviewQuickSettingsMenuDelegate?) {
+    self.choiceList = choiceList
+    super.init(services: services, delegate: delegate)
+  }
+
+  override func rerender() {
+    let model = MutableTableModel(tableView: tableView, delegate: self)
+    choiceList.populate(model, sectionTitle: choiceList.title) { [weak self] value in
+      guard let self else { return }
+      self.choiceList.saveFn?(value, self)
+      self.delegate?.quickSettingsChanged()
+      self.rerender()
+    }
+    self.model = model
+    model.reloadTable()
+  }
+}
+
+class ReviewQuickSettingsFontsMenu: ReviewQuickSettingsTable {
+  private var fontsController: FontsListController?
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    fontsController = FontsListController(services: services,
+                                          tableView: tableView,
+                                          presentingViewController: self,
+                                          appearance: .quickSettings,
+                                          onSelectionChanged: { [weak self] in
+                                            self?.delegate?.quickSettingsChanged()
+                                          },
+                                          onRerender: { [weak self] in
+                                            self?.rerender()
+                                          })
+  }
+
+  override func rerender() {
+    guard let fontsController else { return }
+    let model = MutableTableModel(tableView: tableView, delegate: self)
+    fontsController.populate(model)
+    self.model = model
+    model.reloadTable()
   }
 }

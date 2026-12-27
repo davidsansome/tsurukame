@@ -13,40 +13,28 @@
 // limitations under the License.
 
 import Foundation
+import UIKit
 
-// A view controller that shows a list of possible choices for a single Setting.
-// The current value of the Setting is checked, and the default value is given a "(default)" suffix.
-class SettingChoiceListViewController<T: SettingProtocol>: SettingsTableViewController,
-  TKMViewController
-  where T.ValueType: Equatable {
-  private var setting: T
-  private var model: MutableTableModel!
+// Describes a list of possible choices for a single Setting, independent of the container view
+// controller presenting it (either main Settings or the Review Quick Settings menu).
+class SettingChoiceList<T: SettingProtocol> where T.ValueType: Equatable {
+  struct Choice {
+    let name: String
+    let value: T.ValueType
+  }
 
-  // An optional function that's called when the user taps a choice, after the setting is saved and
-  // before the view controller is popped.
-  var saveFn: ((_ newValue: T.ValueType) -> Void)?
+  var setting: T
+  let title: String
+  let helpText: String?
+  private(set) var choices = [Choice]()
 
-  var canSwipeToGoBack: Bool { true }
+  // An optional function called when the user taps a choice, after the setting is saved.
+  var saveFn: ((_ newValue: T.ValueType, _ viewController: UIViewController) -> Void)?
 
   init(setting: T, title: String, helpText: String? = nil) {
     self.setting = setting
-
-    if #available(iOS 13.0, *) {
-      super.init(style: .insetGrouped)
-    } else {
-      super.init(style: .grouped)
-    }
-
     self.title = title
-    model = MutableTableModel(tableView: tableView)
-    model.add(section: nil, footer: helpText)
-
-    tableView.backgroundColor = TKMStyle.Color.background
-  }
-
-  @available(*, unavailable)
-  required init?(coder _: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.helpText = helpText
   }
 
   // Adds a choice for each possible enum value. The Setting must be an EnumSetting.
@@ -71,21 +59,89 @@ class SettingChoiceListViewController<T: SettingProtocol>: SettingsTableViewCont
   }
 
   func addChoice(name: String, value: T.ValueType) {
-    let isSelected = value == setting.wrappedValue
-    let isDefault = value == setting.defaultValue
-    let defaultText = isDefault ? " (default)" : ""
+    choices.append(Choice(name: name, value: value))
+  }
 
-    model.add(BasicModelItem(style: .default, title: "\(name)\(defaultText)",
-                             accessoryType: isSelected ? .checkmark : .none) {
-        self.setting.wrappedValue = value
-        self.saveFn?(value)
-        self.navigationController?.popViewController(animated: true)
-      })
+  func populate(_ model: MutableTableModel,
+                sectionTitle: String? = nil,
+                onSelect: @escaping (_ newValue: T.ValueType) -> Void) {
+    model.add(section: sectionTitle, footer: helpText)
+
+    let currentValue = setting.wrappedValue
+    let defaultValue = setting.defaultValue
+    for choice in choices {
+      let isSelected = choice.value == currentValue
+      let defaultText = choice.value == defaultValue ? " (default)" : ""
+
+      model.add(BasicModelItem(style: .default, title: "\(choice.name)\(defaultText)",
+                               accessoryType: isSelected ? .checkmark : .none) { [weak self] in
+          guard let self else { return }
+          self.setting.wrappedValue = choice.value
+          onSelect(choice.value)
+        })
+    }
+  }
+}
+
+// A view controller that shows a list of possible choices for a single Setting.
+// The current value of the Setting is checked, and the default value is given a "(default)" suffix.
+class SettingChoiceListViewController<T: SettingProtocol>: SettingsTableViewController,
+  TKMViewController
+  where T.ValueType: Equatable {
+  let choiceList: SettingChoiceList<T>
+  private var model: MutableTableModel!
+
+  var canSwipeToGoBack: Bool { true }
+
+  init(choiceList: SettingChoiceList<T>) {
+    self.choiceList = choiceList
+
+    if #available(iOS 13.0, *) {
+      super.init(style: .insetGrouped)
+    } else {
+      super.init(style: .grouped)
+    }
+
+    title = choiceList.title
+    tableView.backgroundColor = TKMStyle.Color.background
+  }
+
+  convenience init(setting: T, title: String, helpText: String? = nil) {
+    self.init(choiceList: SettingChoiceList(setting: setting, title: title, helpText: helpText))
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func addChoicesFromEnum() where T.ValueType: SettingEnum {
+    choiceList.addChoicesFromEnum()
+  }
+
+  func addChoicesFromRange<S>(_ range: S, suffix: String) where S: Sequence,
+    S.Element == T.ValueType {
+    choiceList.addChoicesFromRange(range, suffix: suffix)
+  }
+
+  func addChoices(_ choices: KeyValuePairs<String, T.ValueType>) {
+    choiceList.addChoices(choices)
+  }
+
+  func addChoice(name: String, value: T.ValueType) {
+    choiceList.addChoice(name: name, value: value)
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
+    let model = MutableTableModel(tableView: tableView)
+    choiceList.populate(model) { [weak self] value in
+      guard let self else { return }
+      self.choiceList.saveFn?(value, self)
+      self.navigationController?.popViewController(animated: true)
+    }
+    self.model = model
     styleRows(model)
     model.reloadTable()
   }

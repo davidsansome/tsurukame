@@ -15,42 +15,81 @@
 import Foundation
 import UIKit
 
-class FontsViewController: DownloadViewController {
-  let fileManager = FileManager()
-  var services: TKMServices!
+struct FontsListAppearance {
+  let sectionTitle: String?
+  let backgroundColor: UIColor?
+  let titleColor: UIColor
+  let subtitleColor: UIColor
+  let previewColor: UIColor
+  let activeIconColor: UIColor
+  let inactiveIconColor: UIColor
+  let deleteTextColor: UIColor
+
+  static let settings = FontsListAppearance(sectionTitle: "",
+                                            backgroundColor: nil,
+                                            titleColor: TKMStyle.Color.label,
+                                            subtitleColor: TKMStyle.Color.grey33,
+                                            previewColor: TKMStyle.Color.label,
+                                            activeIconColor: TKMStyle.defaultTintColor,
+                                            inactiveIconColor: TKMStyle.Color.grey66,
+                                            deleteTextColor: TKMStyle.Color.accent)
+
+  static let quickSettings = FontsListAppearance(sectionTitle: "Fonts",
+                                                 backgroundColor: TKMStyle.Color.night,
+                                                 titleColor: TKMStyle.Color.onNight,
+                                                 subtitleColor: TKMStyle.Color.onNightSecondary,
+                                                 previewColor: TKMStyle.Color.onNight,
+                                                 activeIconColor: TKMStyle.Color.onNight,
+                                                 inactiveIconColor: TKMStyle.Color.onNightSecondary
+                                                   .withAlphaComponent(0.45),
+                                                 deleteTextColor: TKMStyle.Color.accent
+                                                   .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+}
+
+// Populates and manages the font selection & download list, shared between main Settings
+// (FontsViewController) and the Review Quick Settings menu (ReviewQuickSettingsFontsMenu).
+class FontsListController: DownloadTableDelegate {
+  private let fileManager = FileManager()
+  private let services: TKMServices
+  private let appearance: FontsListAppearance
+  private let downloadController: DownloadTableController
   private var systemFontDownloads = [String: SystemFontDownload]()
+  private let onSelectionChanged: (() -> Void)?
+  private let onRerender: () -> Void
 
-  func setup(services: TKMServices) {
+  init(services: TKMServices,
+       tableView: UITableView,
+       presentingViewController: UIViewController,
+       appearance: FontsListAppearance,
+       onSelectionChanged: (() -> Void)? = nil,
+       onRerender: @escaping () -> Void) {
     self.services = services
+    self.appearance = appearance
+    self.onSelectionChanged = onSelectionChanged
+    self.onRerender = onRerender
+    downloadController = DownloadTableController(tableView: tableView,
+                                                 presentingViewController: presentingViewController)
+    downloadController.delegate = self
   }
 
-  override func viewDidLoad() {
-    super.viewDidLoad()
-    TKMStyle.Metrics.configureAdaptiveTable(tableView)
-  }
-
-  override func viewWillAppear(_ animated: Bool) {
-    super.viewWillAppear(animated)
-    navigationController?.isNavigationBarHidden = false
-  }
-
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-    TKMStyle.Metrics.updateReadableMargins(for: tableView)
-  }
-
-  func populateModel(_ model: MutableTableModel) {
-    model.add(section: "",
+  func populate(_ model: MutableTableModel) {
+    model.add(section: appearance.sectionTitle,
               footer: "Choose the fonts you want to use while doing reviews. " +
                 "Tsurukame will pick a random font from the ones you've selected for every new " +
                 "word.")
     model.addSection()
 
     for font in services.fontLoader.allFonts {
-      let item = StyledFontDownloadItem(filename: font.fileName, title: font.displayName,
-                                        totalSizeBytes: font.sizeBytes, delegate: self)
+      let item = DownloadModelItem(filename: font.fileName, title: font.displayName,
+                                   totalSizeBytes: font.sizeBytes, delegate: downloadController)
+      item.backgroundColor = appearance.backgroundColor
+      item.titleColor = appearance.titleColor
+      item.subtitleColor = appearance.subtitleColor
+      item.previewColor = appearance.previewColor
+      item.activeIconColor = appearance.activeIconColor
+      item.inactiveIconColor = appearance.inactiveIconColor
 
-      if activeDownload(filename: font.fileName) != nil ||
+      if downloadController.activeDownload(filename: font.fileName) != nil ||
         systemFontDownloads[font.fileName] != nil {
         item.previewImage = font.loadScreenshot()
         item.state = .downloading
@@ -72,24 +111,29 @@ class FontsViewController: DownloadViewController {
     if fileManager.fileExists(atPath: FontLoader.cacheDirectoryPath) {
       model.addSection()
       let deleteItem = BasicModelItem(style: .default, title: "Delete all downloaded fonts") {
-        [unowned self] in
-        self.didTapDeleteAllFonts()
+        [weak self] in
+        self?.didTapDeleteAllFonts()
       }
-      deleteItem.textColor = TKMStyle.Color.accent
+      deleteItem.textColor = appearance.deleteTextColor
       model.add(deleteItem)
     }
+
+    downloadController.indexItems(in: model)
   }
 
-  override func startDownload(_ downloadItem: DownloadModelItem) {
+  func rerender() {
+    onRerender()
+  }
+
+  func startCustomDownload(_ downloadItem: DownloadModelItem) -> Bool {
     guard let font = services.fontLoader.font(fileName: downloadItem.filename),
           font.isSystemFont else {
-      super.startDownload(downloadItem)
-      return
+      return false
     }
 
     let filename = font.fileName
     let handle = font.downloadSystemFont(progress: { [weak self] percent in
-                                           self?
+                                           self?.downloadController
                                              .updateProgressOnMainThread(filename: filename) { item in
                                                item.state = .downloading
                                                item.downloadingProgressPercent = percent
@@ -98,17 +142,19 @@ class FontsViewController: DownloadViewController {
                                          completion: { [weak self] error in
                                            if let error = error {
                                              self?.systemFontDownloads.removeValue(forKey: filename)
-                                             self?.reportErrorOnMainThread(filename: filename,
-                                                                           title: "Error downloading font",
-                                                                           message: error
-                                                                             .localizedDescription)
+                                             self?.downloadController
+                                               .reportErrorOnMainThread(filename: filename,
+                                                                        title: "Error downloading font",
+                                                                        message: error
+                                                                          .localizedDescription)
                                              return
                                            }
 
                                            self?.systemFontDownloads.removeValue(forKey: filename)
                                            if let self = self {
                                              self.toggleItem(filename: filename, selected: true)
-                                             self.markDownloadComplete(filename: filename)
+                                             self.downloadController
+                                               .markDownloadComplete(filename: filename)
                                            } else {
                                              var selectedFonts = Settings.selectedFonts
                                              selectedFonts.insert(filename)
@@ -117,15 +163,16 @@ class FontsViewController: DownloadViewController {
                                          })
     systemFontDownloads[filename] = handle
     rerender()
+    return true
   }
 
-  override func cancelDownload(_ downloadItem: DownloadModelItem) {
-    if let handle = systemFontDownloads.removeValue(forKey: downloadItem.filename) {
-      handle.cancel()
-      rerender()
-      return
+  func cancelCustomDownload(_ downloadItem: DownloadModelItem) -> Bool {
+    guard let handle = systemFontDownloads.removeValue(forKey: downloadItem.filename) else {
+      return false
     }
-    super.cancelDownload(downloadItem)
+    handle.cancel()
+    rerender()
+    return true
   }
 
   func urlForFilename(_ filename: String) -> URL {
@@ -139,8 +186,9 @@ class FontsViewController: DownloadViewController {
                                       withIntermediateDirectories: true,
                                       attributes: nil)
     } catch {
-      reportErrorOnMainThread(filename: filename, title: "Error creating directory",
-                              message: error.localizedDescription)
+      downloadController.reportErrorOnMainThread(filename: filename,
+                                                 title: "Error creating directory",
+                                                 message: error.localizedDescription)
       return
     }
 
@@ -149,14 +197,17 @@ class FontsViewController: DownloadViewController {
     do {
       try fileManager.moveItem(at: url, to: destination)
     } catch {
-      reportErrorOnMainThread(filename: filename, title: "Error moving downloaded file",
-                              message: error.localizedDescription)
+      downloadController.reportErrorOnMainThread(filename: filename,
+                                                 title: "Error moving downloaded file",
+                                                 message: error.localizedDescription)
+      return
     }
 
-    DispatchQueue.main.async {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
       self.services.fontLoader.font(fileName: filename)?.reload()
       self.toggleItem(filename: filename, selected: true)
-      self.markDownloadComplete(filename: filename)
+      self.downloadController.markDownloadComplete(filename: filename)
     }
   }
 
@@ -168,24 +219,28 @@ class FontsViewController: DownloadViewController {
       selectedFonts.remove(filename)
     }
     Settings.selectedFonts = selectedFonts
+    onSelectionChanged?()
   }
 
   private func didTapDeleteAllFonts() {
+    guard let presentingViewController = downloadController.presentingViewController else {
+      return
+    }
     let ac = UIAlertController(title: "Delete all downloaded fonts", message: "Are you sure?",
                                preferredStyle: .alert)
-    ac.addAction(UIAlertAction(title: "Delete", style: .destructive, handler: { [unowned self] _ in
-      self.deleteAllFonts()
+    ac.addAction(UIAlertAction(title: "Delete", style: .destructive, handler: { [weak self] _ in
+      self?.deleteAllFonts()
     }))
     ac.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-    present(ac, animated: true, completion: nil)
+    presentingViewController.present(ac, animated: true, completion: nil)
   }
 
   private func deleteAllFonts() {
     do {
       try fileManager.removeItem(atPath: FontLoader.cacheDirectoryPath)
     } catch {
-      reportErrorOnMainThread(filename: nil, title: "Error deleting files",
-                              message: error.localizedDescription)
+      downloadController.reportErrorOnMainThread(filename: nil, title: "Error deleting files",
+                                                 message: error.localizedDescription)
       return
     }
 
@@ -195,18 +250,46 @@ class FontsViewController: DownloadViewController {
     for font in services.fontLoader.allFonts {
       font.didDelete()
     }
+    onSelectionChanged?()
     rerender()
   }
 }
 
-private class StyledFontDownloadItem: DownloadModelItem {
-  override var cellFactory: TableModelCellFactory {
-    .fromFunction {
-      let nib = UINib(nibName: "DownloadModelItem", bundle: nil)
-      let cell = nib.instantiate(withOwner: nil, options: nil).first as! DownloadModelView
-      cell.title.textColor = TKMStyle.Color.label
-      cell.subtitle.textColor = TKMStyle.Color.grey33
-      return cell
+class FontsViewController: UITableViewController {
+  var services: TKMServices!
+  private var fontsController: FontsListController!
+  private var model: TableModel!
+
+  func setup(services: TKMServices) {
+    self.services = services
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    TKMStyle.Metrics.configureAdaptiveTable(tableView)
+    fontsController = FontsListController(services: services,
+                                          tableView: tableView,
+                                          presentingViewController: self,
+                                          appearance: .settings) { [weak self] in
+      self?.rerender()
     }
+  }
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    navigationController?.isNavigationBarHidden = false
+    rerender()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    TKMStyle.Metrics.updateReadableMargins(for: tableView)
+  }
+
+  private func rerender() {
+    let model = MutableTableModel(tableView: tableView)
+    fontsController.populate(model)
+    self.model = model
+    model.reloadTable()
   }
 }

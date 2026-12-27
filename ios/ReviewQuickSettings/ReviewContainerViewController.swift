@@ -43,6 +43,8 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
 
     let menuVC = ReviewQuickSettingsMenu(services: services, delegate: self)
     let menuNavigationVC = UINavigationController(rootViewController: menuVC)
+    menuNavigationVC.overrideUserInterfaceStyle = .dark
+    menuNavigationVC.view.backgroundColor = TKMStyle.Color.night
     menuNavigationVC.navigationBar.tintColor = .white
 
     centerViewController = reviewVC
@@ -58,6 +60,7 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
     // The drawer disables interaction while it animates, which makes the answer field resign and
     // hides the keyboard, so the review screen has to know the menu is opening before then.
     if animatingDrawer, openSide == .none {
+      alignDrawerNavigationBar()
       reviewVC.quickSettingsMenuWillOpen()
     }
     super.setAnimatingDrawer(animatingDrawer)
@@ -87,15 +90,43 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
     }
   }
 
-  override func viewWillAppear(_ animated: Bool) {
-    if isInSettingsVc {
-      isInSettingsVc = false
-      if openSide != .none {
-        closeDrawer(animated: false, completion: nil)
-      }
-      reviewVC.quickSettingsChanged()
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    alignDrawerNavigationBar()
+  }
+
+  override func viewSafeAreaInsetsDidChange() {
+    super.viewSafeAreaInsetsDidChange()
+    alignDrawerNavigationBar()
+  }
+
+  override func open(_ drawerSide: MMDrawerSide, animated: Bool,
+                     completion: ((Bool) -> Void)? = nil) {
+    alignDrawerNavigationBar()
+    super.open(drawerSide, animated: animated, completion: completion)
+  }
+
+  private func alignDrawerNavigationBar() {
+    guard !usesPopoverQuickSettings,
+          let menuNav = rightDrawerViewController as? UINavigationController,
+          let reviewVC,
+          reviewVC.isViewLoaded,
+          reviewVC.view.window != nil else {
+      return
     }
-    super.viewWillAppear(animated)
+    reviewVC.view.layoutIfNeeded()
+    let targetCenterY = reviewVC.settingsButtonCenterY(in: view)
+    guard targetCenterY > 0 else { return }
+
+    // On iOS 15-18 the 44pt bar (32pt in compact landscape) centers its back button vertically.
+    // On iOS 26+ the 54pt bar anchors its 44pt Liquid Glass back pill at the top (midY 22pt below
+    // the bar's top edge).
+    let navBarHeight = menuNav.isViewLoaded ? menuNav.navigationBar.bounds.height : 0
+    let backButtonOffset: CGFloat = navBarHeight > 0 ? min(navBarHeight / 2, 22) : 22
+    let desiredAdditionalTop = max(0, targetCenterY - view.safeAreaInsets.top - backButtonOffset)
+    if abs(desiredAdditionalTop - menuNav.additionalSafeAreaInsets.top) > 0.5 {
+      menuNav.additionalSafeAreaInsets.top = desiredAdditionalTop
+    }
   }
 
   // MARK: - ReviewViewControllerDelegate
@@ -189,22 +220,7 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
     true
   }
 
-  // MARK: - ReviewMenuDelegate
-
-  // Set to true when another settings view controller is pushed. Upon returning to
-  // this view controller, the ReviewViewController will reload its display.
-  var isInSettingsVc = false
-
-  func closeMenuAndPush(viewController: UIViewController) {
-    isInSettingsVc = true
-    if presentedViewController != nil {
-      dismiss(animated: false) { [weak self] in
-        self?.navigationController?.pushViewController(viewController, animated: true)
-      }
-    } else {
-      navigationController?.pushViewController(viewController, animated: true)
-    }
-  }
+  // MARK: - ReviewQuickSettingsMenuDelegate
 
   func quickSettingsChanged() {
     reviewVC.quickSettingsChanged()
