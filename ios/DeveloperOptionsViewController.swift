@@ -65,10 +65,6 @@ class DeveloperOptionsViewController: SettingsTableViewController, TKMViewContro
                              accessoryType: .disclosureIndicator) { [unowned self] in
         didTapExportDatabase()
       })
-    model.add(BasicModelItem(style: .subtitle,
-                             title: "Clear avatar image cache",
-                             subtitle: "If your avatar isn't loading, try clearing the image cache.",
-                             accessoryType: .none) { [unowned self] in didTapClearImageCache() })
 
     self.model = model
     styleRows(model)
@@ -87,13 +83,6 @@ class DeveloperOptionsViewController: SettingsTableViewController, TKMViewContro
   private func didTapExportDatabase() {
     let c = UIActivityViewController(activityItems: [LocalCachingClient.databaseUrl()],
                                      applicationActivities: nil)
-    present(c, animated: true, completion: nil)
-  }
-
-  private func didTapClearImageCache() {
-    HNKCache.shared().removeAllImages()
-    let c = UIAlertController(title: "Image cache cleared", message: nil, preferredStyle: .alert)
-    c.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
     present(c, animated: true, completion: nil)
   }
 }

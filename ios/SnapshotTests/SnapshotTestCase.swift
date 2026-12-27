@@ -34,14 +34,6 @@ private final class OfflineURLProtocol: URLProtocol {
   override func stopLoading() {}
 }
 
-private struct StubImageLoader: ImageLoader {
-  let image: UIImage
-
-  func load(url _: URL, into imageView: UIImageView) {
-    imageView.image = image
-  }
-}
-
 // Base class for visual snapshot tests. Subclasses get a deterministic `services` container
 // (fixed UTC clock, in-memory `FakeLocalCachingClient`, stubbed images, and offline network guard)
 // and should assert screens via `verifySnapshot(of:named:style:)`.
@@ -53,26 +45,6 @@ class SnapshotTestCase: XCTestCase {
   var services: TKMServices!
   var fakeClient: FakeLocalCachingClient!
   private var savedSettings: [String: Any?] = [:]
-
-  // Deterministic avatar image installed on `services.imageLoader` so profile headers never hit
-  // Gravatar or Haneke's disk cache.
-  static let stubAvatarImage: UIImage = {
-    let size = CGSize(width: 96, height: 96)
-    let renderer = UIGraphicsImageRenderer(size: size)
-    return renderer.image { ctx in
-      UIColor(red: 0.14, green: 0.24, blue: 0.42, alpha: 1).setFill()
-      ctx.fill(CGRect(origin: .zero, size: size))
-      let attrs: [NSAttributedString.Key: Any] = [
-        .font: UIFont.systemFont(ofSize: 44, weight: .bold),
-        .foregroundColor: UIColor.white,
-      ]
-      let text = "F" as NSString
-      let textSize = text.size(withAttributes: attrs)
-      text.draw(at: CGPoint(x: (size.width - textSize.width) / 2,
-                            y: (size.height - textSize.height) / 2),
-                withAttributes: attrs)
-    }
-  }()
 
   // Deterministic template image for image-only radicals. Assign it into
   // `RadicalCharacterImages.stubbedImages[subjectId]` in tests that render image-based radicals.
@@ -105,7 +77,8 @@ class SnapshotTestCase: XCTestCase {
     fakeClient = FakeLocalCachingClient()
     services.localCachingClient = fakeClient
     services.dateProvider = FixedDateProvider(now: Self.fixedNow)
-    services.imageLoader = StubImageLoader(image: Self.stubAvatarImage)
+    services.userAvatar = UserAvatarStore(customPhotoURL: FileManager.default.temporaryDirectory
+      .appendingPathComponent("snapshot-nonexistent-avatar.jpg"))
     RadicalCharacterImages.stubbedImages = [:]
   }
 
@@ -120,7 +93,7 @@ class SnapshotTestCase: XCTestCase {
   private static let managedSettingsKeys = [
     #keyPath(Settings.userApiToken),
     #keyPath(Settings.userEmailAddress),
-    #keyPath(Settings.gravatarCustomEmail),
+    #keyPath(Settings.userAvatar),
     #keyPath(Settings.interfaceStyle),
     #keyPath(Settings.srsLevelIndicatorStyle),
     #keyPath(Settings.showStatsSection),
@@ -147,7 +120,7 @@ class SnapshotTestCase: XCTestCase {
 
     Settings.userApiToken = "dummy"
     Settings.userEmailAddress = "fred@example.com"
-    Settings.gravatarCustomEmail = ""
+    Settings.userAvatar = ""
     Settings.interfaceStyle = .system
     Settings.srsLevelIndicatorStyle = .bubble
     Settings.showStatsSection = true

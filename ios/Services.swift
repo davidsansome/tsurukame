@@ -20,7 +20,7 @@ class TKMServices {
   let reachability: Reachability = .forInternetConnection()
   let fontLoader: FontLoader = .init()
   var dateProvider: DateProvider = SystemDateProvider()
-  var imageLoader: ImageLoader = HanekeImageLoader()
+  var userAvatar: UserAvatarStore = .shared
 
   private(set) var offlineAudio: OfflineAudio!
   private(set) var audio: Audio!

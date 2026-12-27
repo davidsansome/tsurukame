@@ -29,7 +29,8 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
   private var model: TableModel?
   private var versionIndexPath: IndexPath?
   private var notificationHandler: ((Bool) -> Void)?
-  private var selectedCategory: SettingsSidebarCategory = .appearance
+  private var selectedCategory: SettingsSidebarCategory? = .appearance
+  private let nd = NotificationDispatcher()
   var onSelectDetail: ((UIViewController) -> Void)?
 
   func setup(services: TKMServices) {
@@ -41,6 +42,13 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
   var canSwipeToGoBack: Bool { true }
 
   // MARK: - UIViewController
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    nd.add(name: .userAvatarChanged) { [weak self] _ in
+      self?.rerender()
+    }
+  }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
@@ -93,8 +101,17 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     if let user = user {
       model.addSection()
       model.add(SettingsAccountItem(username: user.username, level: Int(user.level),
-                                    imageURL: currentUserProfileImageURL(),
-                                    imageLoader: services.imageLoader))
+                                    avatarImage: services.userAvatar.currentImage()) {
+          [unowned self] in
+          let vc = AvatarPickerViewController(avatarStore: self.services.userAvatar)
+          if let onSelectDetail = self.onSelectDetail {
+            self.selectedCategory = nil
+            self.rerender()
+            onSelectDetail(vc)
+          } else {
+            self.navigationController?.pushViewController(vc, animated: true)
+          }
+        })
     }
 
     if onSelectDetail != nil {
@@ -109,9 +126,9 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
                                        isSelected: showSelection && selectedCategory ==
                                          .appearance) {
           [unowned self] in
-          self.selectSidebarCategory(.appearance,
-                                     detailVC: StoryboardScene.AppSettings.initialScene
-                                       .instantiate())
+          let vc = StoryboardScene.AppSettings.initialScene.instantiate()
+          vc.avatarStore = self.services.userAvatar
+          self.selectSidebarCategory(.appearance, detailVC: vc)
         })
       model.add(SettingsSidebarRowItem(title: "Lessons",
                                        systemImage: "book",
@@ -235,6 +252,10 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 
   override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
     switch StoryboardSegue.Settings(segue) {
+    case .appSettings:
+      let vc = segue.destination as! AppSettingsViewController
+      vc.avatarStore = services.userAvatar
+
     case .reviewSettings:
       let vc = segue.destination as! ReviewSettingsViewController
       vc.setup(services: services)
@@ -283,14 +304,14 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 private class SettingsAccountItem: TableModelItem {
   let username: String
   let level: Int
-  let imageURL: URL
-  let imageLoader: ImageLoader
+  let avatarImage: UIImage
+  let tapHandler: (() -> Void)?
 
-  init(username: String, level: Int, imageURL: URL, imageLoader: ImageLoader) {
+  init(username: String, level: Int, avatarImage: UIImage, tapHandler: (() -> Void)? = nil) {
     self.username = username
     self.level = level
-    self.imageURL = imageURL
-    self.imageLoader = imageLoader
+    self.avatarImage = avatarImage
+    self.tapHandler = tapHandler
   }
 
   var cellFactory: TableModelCellFactory {
@@ -301,14 +322,14 @@ private class SettingsAccountItem: TableModelItem {
 private class SettingsAccountCell: TableModelCell {
   @TypedModelItem var item: SettingsAccountItem
 
-  // Haneke needs a size to pick its cache format before the first layout.
   private let avatar = UIImageView(frame: CGRect(x: 0, y: 0, width: 52, height: 52))
   private let nameLabel = UILabel()
   private let detailLabel = UILabel()
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
-    selectionStyle = .none
+    selectionStyle = .default
+    accessoryType = .disclosureIndicator
 
     avatar.backgroundColor = TKMStyle.Color.grey80
     avatar.contentMode = .scaleAspectFill
@@ -352,7 +373,12 @@ private class SettingsAccountCell: TableModelCell {
   override func update() {
     nameLabel.text = item.username
     detailLabel.text = "Level \(item.level) · WaniKani"
-    item.imageLoader.load(url: item.imageURL, into: avatar)
+    avatar.image = item.avatarImage
+    accessibilityIdentifier = "settings.account"
+  }
+
+  override func didSelect() {
+    item.tapHandler?()
   }
 }
 

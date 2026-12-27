@@ -180,9 +180,6 @@
 		791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B8B5D2D6584C9000C8142 /* RecentMistakeHandler.swift */; };
 		79661CC22BAC117D003F8764 /* LessonPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79661CC12BAC117D003F8764 /* LessonPickerViewController.swift */; };
 		796706282B3BE71000CAF09B /* SubjectsByCategoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796706272B3BE71000CAF09B /* SubjectsByCategoryViewController.swift */; };
-		79D887452B41949F003D8F99 /* String+SHA256.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D887442B41949F003D8F99 /* String+SHA256.swift */; };
-		79D887472B419609003D8F99 /* String+SHA256Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D887462B419609003D8F99 /* String+SHA256Test.swift */; };
-		79D887482B419672003D8F99 /* String+SHA256.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D887442B41949F003D8F99 /* String+SHA256.swift */; };
 		7CE83359729B91FC7B1C8BDA /* SessionCompleteItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DCB1C322531CAD495E7E543 /* SessionCompleteItem.swift */; };
 		85A8A502A74E08D93DD9682D /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C48CF5ADDC56D1A96EDE8C /* SceneDelegate.swift */; };
 		93B59B2A2367AF130097533C /* UpcomingReviewsChartItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93B59B292367AF130097533C /* UpcomingReviewsChartItem.swift */; };
@@ -203,7 +200,10 @@
 		A1D47E022F00000100000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E012F00000100000001 /* DateProvider.swift */; };
 		A1D47E042F00000100000001 /* DateProviderAndFakeClientTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E032F00000100000001 /* DateProviderAndFakeClientTest.swift */; };
 		A1D47E052F00000100000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E012F00000100000001 /* DateProvider.swift */; };
-		A1D47E082F00000100000001 /* ImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E072F00000100000001 /* ImageLoader.swift */; };
+		A1D47E102F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
+		A1D47E112F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
+		A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E122F00000100000001 /* AvatarPickerViewController.swift */; };
+		A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E142F00000100000001 /* UserAvatarTest.swift */; };
 		A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A1D47E0B2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A8C37490C70EB24EEC4C6AE8 /* PracticeCardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3565A0DBD16020ADBFAB194 /* PracticeCardItem.swift */; };
@@ -504,8 +504,6 @@
 		791B8B602D659106000C8142 /* RecentMistakesTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentMistakesTest.swift; sourceTree = "<group>"; };
 		79661CC12BAC117D003F8764 /* LessonPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPickerViewController.swift; sourceTree = "<group>"; };
 		796706272B3BE71000CAF09B /* SubjectsByCategoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectsByCategoryViewController.swift; sourceTree = "<group>"; };
-		79D887442B41949F003D8F99 /* String+SHA256.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+SHA256.swift"; sourceTree = "<group>"; };
-		79D887462B419609003D8F99 /* String+SHA256Test.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+SHA256Test.swift"; sourceTree = "<group>"; };
 		7E3A3B65C3A0B280B5FF32D3 /* Pods-Tsurukame (App Store screenshots).debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tsurukame (App Store screenshots).debug.xcconfig"; path = "Target Support Files/Pods-Tsurukame (App Store screenshots)/Pods-Tsurukame (App Store screenshots).debug.xcconfig"; sourceTree = "<group>"; };
 		82721E7B5A9C5562CC8D3B9B /* Pods-FontScreenshotter.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-FontScreenshotter.release.xcconfig"; path = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter.release.xcconfig"; sourceTree = "<group>"; };
 		9078E9E682BE8FBAFF052596 /* UndoBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UndoBanner.swift; sourceTree = "<group>"; };
@@ -525,7 +523,9 @@
 		A1B2C3D42F010003006A31FB /* MacToolbarCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacToolbarCoordinator.swift; sourceTree = "<group>"; };
 		A1D47E012F00000100000001 /* DateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProvider.swift; sourceTree = "<group>"; };
 		A1D47E032F00000100000001 /* DateProviderAndFakeClientTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProviderAndFakeClientTest.swift; sourceTree = "<group>"; };
-		A1D47E072F00000100000001 /* ImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLoader.swift; sourceTree = "<group>"; };
+		A1D47E0F2F00000100000001 /* UserAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatar.swift; sourceTree = "<group>"; };
+		A1D47E122F00000100000001 /* AvatarPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarPickerViewController.swift; sourceTree = "<group>"; };
+		A1D47E142F00000100000001 /* UserAvatarTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatarTest.swift; sourceTree = "<group>"; };
 		A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLocalCachingClient.swift; sourceTree = "<group>"; };
 		B15A00022F00000100000001 /* SnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B15A00302F00000100000001 /* SnapshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestCase.swift; sourceTree = "<group>"; };
@@ -701,7 +701,6 @@
 				63CAAB081FD2C66100E09DA1 /* NSString+LevenshteinDistance.m */,
 				63D2DAED275C5D4100D5F6FF /* UIControl+addAction.swift */,
 				63D1026823D7ED3200838F7C /* UIWindow+InterfaceStyle.swift */,
-				79D887442B41949F003D8F99 /* String+SHA256.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -792,7 +791,8 @@
 				63BEBF9625C57D4000123147 /* SearchResultViewController.swift */,
 				63F7F52B23D43DF6006A31FB /* Services.swift */,
 				A1D47E012F00000100000001 /* DateProvider.swift */,
-				A1D47E072F00000100000001 /* ImageLoader.swift */,
+				A1D47E0F2F00000100000001 /* UserAvatar.swift */,
+				A1D47E122F00000100000001 /* AvatarPickerViewController.swift */,
 				A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */,
 				63E1386927E6C12500AC4706 /* SettingChoiceListViewController.swift */,
 				C2ED175C0000000000000001 /* CreditsViewController.swift */,
@@ -950,7 +950,7 @@
 				63DB065A25A055D70071DC1C /* TestingAppDelegate.swift */,
 				BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */,
 				63CAB3FA2604A1450057E1C2 /* URLRequest+SetBodyTest.swift */,
-				79D887462B419609003D8F99 /* String+SHA256Test.swift */,
+				A1D47E142F00000100000001 /* UserAvatarTest.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -1652,7 +1652,6 @@
 				93B59B2A2367AF130097533C /* UpcomingReviewsChartItem.swift in Sources */,
 				63358EA227366D720013A2AC /* CheckmarkModelItem.swift in Sources */,
 				63391B572779B7FC005CDA72 /* AppSettingsViewController.swift in Sources */,
-				79D887452B41949F003D8F99 /* String+SHA256.swift in Sources */,
 				63344E8A2D291CAA002A4FED /* ReviewContainerViewController.swift in Sources */,
 				63344E8B2D291CAA002A4FED /* ReviewQuickSettingsAnswersMenu.swift in Sources */,
 				791B8B5C2D657E2A000C8142 /* CommonErrors.swift in Sources */,
@@ -1684,7 +1683,8 @@
 				633252882727E8A700ABBA04 /* SubjectCatalogueViewController.swift in Sources */,
 				63F7F52C23D43DF6006A31FB /* Services.swift in Sources */,
 				A1D47E022F00000100000001 /* DateProvider.swift in Sources */,
-				A1D47E082F00000100000001 /* ImageLoader.swift in Sources */,
+				A1D47E102F00000100000001 /* UserAvatar.swift in Sources */,
+				A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */,
 				A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */,
 				630EB12125C5652400783E54 /* LessonsPageControl.swift in Sources */,
 				63C74C9F25C9858D004F6C99 /* SubjectDetailsViewController.swift in Sources */,
@@ -1751,12 +1751,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				79D887482B419672003D8F99 /* String+SHA256.swift in Sources */,
+				A1D47E112F00000100000001 /* UserAvatar.swift in Sources */,
+				A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */,
 				791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */,
 				63DB065B25A055D70071DC1C /* TestingAppDelegate.swift in Sources */,
 				791B8B612D659106000C8142 /* RecentMistakesTest.swift in Sources */,
 				BB0F6B0C216698F800CB1306 /* TKMKanaInputTest.m in Sources */,
-				79D887472B419609003D8F99 /* String+SHA256Test.swift in Sources */,
 				631CAD67234AF962008CEA73 /* AnswerCheckerTest.swift in Sources */,
 				A1D47E042F00000100000001 /* DateProviderAndFakeClientTest.swift in Sources */,
 				A1D47E052F00000100000001 /* DateProvider.swift in Sources */,

@@ -22,7 +22,6 @@
 #import "Extensions/NSString+LevenshteinDistance.h"
 #import "TKMKanaInput.h"
 
-#import <Haneke/Haneke.h>
 #import <WatchConnectivity/WatchConnectivity.h>
 
 #endif /* Tsurukame_Bridging_Header_h */

@@ -24,6 +24,31 @@ internal typealias AssetImageTypeAlias = ImageAsset.Image
 
 // swiftlint:disable identifier_name line_length nesting type_body_length type_name
 internal enum Asset {
+  internal enum Avatars {
+    internal static let avatarBonsaiPine = ImageAsset(name: "avatar_bonsai-pine")
+    internal static let avatarChochin = ImageAsset(name: "avatar_chochin")
+    internal static let avatarDaruma = ImageAsset(name: "avatar_daruma")
+    internal static let avatarGreatWave = ImageAsset(name: "avatar_great-wave")
+    internal static let avatarKameEatsWani = ImageAsset(name: "avatar_kame-eats-wani")
+    internal static let avatarKame = ImageAsset(name: "avatar_kame")
+    internal static let avatarKitsune = ImageAsset(name: "avatar_kitsune")
+    internal static let avatarManekiNeko = ImageAsset(name: "avatar_maneki-neko")
+    internal static let avatarMatcha = ImageAsset(name: "avatar_matcha")
+    internal static let avatarMinogame = ImageAsset(name: "avatar_minogame")
+    internal static let avatarMountFuji = ImageAsset(name: "avatar_mount-fuji")
+    internal static let avatarNigiriSushi = ImageAsset(name: "avatar_nigiri-sushi")
+    internal static let avatarNishikigoi = ImageAsset(name: "avatar_nishikigoi")
+    internal static let avatarOnigiri = ImageAsset(name: "avatar_onigiri")
+    internal static let avatarOrigamiShiba = ImageAsset(name: "avatar_origami-shiba")
+    internal static let avatarOrigamiTurtle = ImageAsset(name: "avatar_origami-turtle")
+    internal static let avatarOrizuru = ImageAsset(name: "avatar_orizuru")
+    internal static let avatarRamenBowl = ImageAsset(name: "avatar_ramen-bowl")
+    internal static let avatarSakura = ImageAsset(name: "avatar_sakura")
+    internal static let avatarTancho = ImageAsset(name: "avatar_tancho")
+    internal static let avatarTanuki = ImageAsset(name: "avatar_tanuki")
+    internal static let avatarToriiGate = ImageAsset(name: "avatar_torii-gate")
+    internal static let avatarWaniEatsKame = ImageAsset(name: "avatar_wani-eats-kame")
+  }
   internal static let paper = ColorAsset(name: "Paper")
   internal enum SRSStages {
     internal static let apprentice = ImageAsset(name: "Apprentice")

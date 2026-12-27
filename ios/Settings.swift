@@ -283,7 +283,7 @@ protocol SettingProtocol {
   @Setting(false, #keyPath(offlineAudioCellular)) static var offlineAudioCellular: Bool
   @Setting([], #keyPath(offlineAudioVoiceActors)) static var offlineAudioVoiceActors: Set<Int64>
 
-  @Setting("", #keyPath(gravatarCustomEmail)) static var gravatarCustomEmail: String
+  @Setting("", #keyPath(userAvatar)) static var userAvatar: String
 
   @Setting(true, #keyPath(animateParticleExplosion)) static var animateParticleExplosion: Bool
   @Setting(true, #keyPath(animateLevelUpPopup)) static var animateLevelUpPopup: Bool
@@ -303,6 +303,12 @@ protocol SettingProtocol {
         srsLevelIndicatorStyle = .bubble
       }
       UserDefaults.standard.removeObject(forKey: legacyKey)
+    }
+
+    // Gravatar support has been replaced with local avatars.
+    let legacyGravatarKey = "gravatarCustomEmail"
+    if UserDefaults.standard.object(forKey: legacyGravatarKey) != nil {
+      UserDefaults.standard.removeObject(forKey: legacyGravatarKey)
     }
   }
 }

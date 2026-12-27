@@ -143,4 +143,9 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
       verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
     }
   }
+
+  func testAvatarPicker() {
+    let vc = AvatarPickerViewController(avatarStore: services.userAvatar)
+    verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
+  }
 }

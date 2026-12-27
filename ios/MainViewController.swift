@@ -16,29 +16,7 @@ import Foundation
 import PromiseKit
 import WaniKaniAPI
 
-private let kDefaultProfileImageURL =
-  "https://cdn.wanikani.com/default-avatar-300x300-20121121.png"
-private let kProfileImageSize: CGFloat = 80
-
 private let kUpcomingReviewsSection = 1
-
-// The user's Gravatar, or WaniKani's default avatar if they haven't given an email address.
-func currentUserProfileImageURL() -> URL {
-  let email = Settings.gravatarCustomEmail.isEmpty
-    ? Settings.userEmailAddress : Settings.gravatarCustomEmail
-  return email.isEmpty ? URL(string: kDefaultProfileImageURL)!
-    : userProfileImageURL(emailAddress: email)
-}
-
-private func userProfileImageURL(emailAddress: String) -> URL {
-  let address = emailAddress.trimmingCharacters(in: .whitespaces).lowercased()
-  // Gravatar asks for an SHA-256 hash: https://docs.gravatar.com/general/hash/
-  let hash = address.sha256()
-
-  let size = kProfileImageSize * UIScreen.main.scale
-
-  return URL(string: "https://www.gravatar.com/avatar/\(hash).jpg?s=\(size)&d=\(kDefaultProfileImageURL)")!
-}
 
 class MainViewController: UIViewController, LoginViewControllerDelegate,
   SearchResultViewControllerDelegate,
@@ -141,6 +119,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     nd.add(name: .lccAvailableItemsChanged) { [weak self] _ in self?.availableItemsChanged() }
     nd.add(name: .lccRecentMistakesCountChanged) { [weak self] _ in self?.availableItemsChanged() }
     nd.add(name: .lccUserInfoChanged) { [weak self] _ in self?.userInfoChanged() }
+    nd.add(name: .userAvatarChanged) { [weak self] _ in self?.updateUserInfo() }
     nd.add(name: .lccSRSCategoryCountsChanged) { [weak self] _ in self?.srsLevelCountsChanged() }
     nd.add(name: .srsColorPaletteChanged) { [weak self] _ in self?.recreateTableModel() }
     nd.add(name: .lccUnauthorized) { [weak self] _ in self?.clientIsUnauthorized() }
@@ -463,8 +442,7 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     titleView.update(username: user.username,
                      level: Int(user.level),
                      guruKanji: Int(guruKanji),
-                     imageURL: currentUserProfileImageURL(),
-                     imageLoader: services.imageLoader)
+                     avatarImage: services.userAvatar.currentImage())
 
     updateVacationBanner(animated: true)
   }

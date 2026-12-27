@@ -17,13 +17,10 @@ import UIKit
 import WaniKaniAPI
 
 class AppSettingsViewController: SettingsTableViewController, TKMViewController {
+  var avatarStore: UserAvatarStore = .shared
   private var model: TableModel?
   private var notificationHandler: ((Bool) -> Void)?
-
-  private let kFontSize: CGFloat = {
-    let bodyFontDescriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .body)
-    return bodyFontDescriptor.pointSize
-  }()
+  private let nd = NotificationDispatcher()
 
   // MARK: - TKMViewController
 
@@ -37,6 +34,9 @@ class AppSettingsViewController: SettingsTableViewController, TKMViewController 
                                            selector: #selector(applicationDidBecomeActive(_:)),
                                            name: UIApplication.didBecomeActiveNotification,
                                            object: nil)
+    nd.add(name: .userAvatarChanged) { [weak self] _ in
+      self?.rerender()
+    }
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -65,26 +65,19 @@ class AppSettingsViewController: SettingsTableViewController, TKMViewController 
         [unowned self] in
         self.didTapSRSColorPalette()
       })
+    model.add(BasicModelItem(style: .value1,
+                             title: "Profile picture",
+                             subtitle: avatarStore.selection.displayName,
+                             accessoryType: .disclosureIndicator) {
+        [unowned self] in
+        self.didTapProfilePicture()
+      })
     model.add(SwitchModelItem(style: .subtitle,
                               title: "Wave pattern background",
                               subtitle: "Behind the subject in reviews, lessons and subject details",
                               on: Settings.showWavesBackground) { switchView in
         Settings.showWavesBackground = switchView.isOn
       })
-
-    model.add(section: "Custom Gravatar email address")
-    let gravatarItem =
-      EditableTextModelItem(text: NSAttributedString(string: Settings.gravatarCustomEmail),
-                            placeholderText: "Email address",
-                            rightButtonImage: nil,
-                            font: UIFont.systemFont(ofSize: kFontSize),
-                            autoCapitalizationType: .none,
-                            maximumNumberOfLines: 1)
-    gravatarItem.becomeFirstResponderImmediately = false
-    gravatarItem.textChangedCallback = { (text: String) in
-      Settings.gravatarCustomEmail = text
-    }
-    model.add(gravatarItem)
 
     model.add(section: "Notifications")
     model.add(SwitchModelItem(style: .default,
@@ -115,6 +108,11 @@ class AppSettingsViewController: SettingsTableViewController, TKMViewController 
 
   private func didTapSRSColorPalette() {
     navigationController?.pushViewController(SRSColorPaletteViewController(), animated: true)
+  }
+
+  private func didTapProfilePicture() {
+    navigationController?.pushViewController(AvatarPickerViewController(avatarStore: avatarStore),
+                                             animated: true)
   }
 
   private func allReviewsSwitchChanged(_ switchView: UISwitch) {
