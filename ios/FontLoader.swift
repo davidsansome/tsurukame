@@ -14,17 +14,46 @@
 
 import CoreText
 import Foundation
+import UIKit
 
 struct FontDefinition {
+  enum Source {
+    case bundledOrRemote
+    case appleSystemFont
+  }
+
   var fontName: String
   var fileName: String
   var displayName: String
   var sizeBytes: Int64
-  init(_ fontName: String, _ fileName: String, _ displayName: String, _ sizeBytes: Int64) {
+  var source: Source
+  init(_ fontName: String,
+       _ fileName: String,
+       _ displayName: String,
+       _ sizeBytes: Int64,
+       source: Source = .bundledOrRemote) {
     self.fontName = fontName
     self.fileName = fileName
     self.displayName = displayName
     self.sizeBytes = sizeBytes
+    self.source = source
+  }
+}
+
+final class SystemFontDownload {
+  private let lock = NSLock()
+  private var cancelled = false
+
+  var isCancelled: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return cancelled
+  }
+
+  func cancel() {
+    lock.lock()
+    cancelled = true
+    lock.unlock()
   }
 }
 
@@ -39,6 +68,8 @@ class Font: NSObject {
     FontDefinition("Noto Serif JP", "noto-serif-jp.ttf", "Noto Serif", 13_512_012),
     FontDefinition("santyoume-font", "san-chou-me.ttf", "San Chou Me", 4_428_896),
     FontDefinition("Sawarabi Mincho", "sawarabi-mincho.ttf", "Sawarabi Mincho", 1_082_324),
+    FontDefinition("YuKyo_Yoko-Medium", "YuKyo_Yoko-Medium", "YuKyokasho Yoko", 0,
+                   source: .appleSystemFont),
   ]
   static func loadFont(path: String) -> Bool {
     guard let data = FileManager.default.contents(atPath: path) else { return false }
@@ -52,6 +83,7 @@ class Font: NSObject {
   var fileName: String { definition.fileName }
   var displayName: String { definition.displayName }
   var sizeBytes: Int64 { definition.sizeBytes }
+  var isSystemFont: Bool { definition.source == .appleSystemFont }
   var available: Bool = false
 
   init(definition: FontDefinition) {
@@ -61,9 +93,12 @@ class Font: NSObject {
   }
 
   func canRender(_ text: String) -> Bool {
+    guard available else { return false }
     let fontRef = CTFontCreateWithName(NSString(string: fontName), 0.0, nil)
-    let count = text.count, characters = text.utf16.map { $0 }
+    let characters = Array(text.utf16)
+    let count = characters.count
     let glyphs = UnsafeMutablePointer<CGGlyph>.allocate(capacity: count)
+    defer { glyphs.deallocate() }
     let canRender = CTFontGetGlyphsForCharacters(fontRef, characters, glyphs, count)
     if canRender {
       // Check every glyph has a path.
@@ -76,8 +111,13 @@ class Font: NSObject {
 
   func reload() {
     if available { return }
-    if UIFont.fontNames(forFamilyName: fontName).count > 0 {
+    if UIFont(name: fontName, size: 12) != nil ||
+      !UIFont.fontNames(forFamilyName: fontName).isEmpty {
       available = true
+      return
+    }
+
+    if isSystemFont {
       return
     }
 
@@ -98,7 +138,104 @@ class Font: NSObject {
     }
   }
 
-  func didDelete() { available = false }
+  @discardableResult
+  func downloadSystemFont(progress: ((_ percent: Int) -> Void)? = nil,
+                          completion: @escaping (_ error: Error?) -> Void) -> SystemFontDownload {
+    let handle = SystemFontDownload()
+    let attributes = [kCTFontNameAttribute: fontName] as CFDictionary
+    let descriptor = CTFontDescriptorCreateWithAttributes(attributes)
+    let descriptors = [descriptor] as CFArray
+
+    var didMatch = false
+    var lastError: Error?
+
+    let started = CTFontDescriptorMatchFontDescriptorsWithProgressHandler(descriptors,
+                                                                          nil) { [
+      weak self
+    ] state, progressParameter in
+      if handle.isCancelled {
+        return false
+      }
+
+      let params = progressParameter as NSDictionary
+      switch state {
+      case .didBegin, .willBeginQuerying, .stalled, .willBeginDownloading, .didFinishDownloading:
+        break
+      case .downloading:
+        if let percent = params[kCTFontDescriptorMatchingPercentage as String] as? Double {
+          let clamped = min(100, max(0, Int(percent.rounded())))
+          DispatchQueue.main.async {
+            guard !handle.isCancelled else { return }
+            progress?(clamped)
+          }
+        }
+      case .didMatch:
+        didMatch = true
+      case .didFailWithError:
+        if let error = params[kCTFontDescriptorMatchingError as String] as? Error {
+          lastError = error
+        } else {
+          lastError = NSError(domain: "Tsurukame.SystemFontDownload",
+                              code: -1,
+                              userInfo: [
+                                NSLocalizedDescriptionKey: "Failed to download system font.",
+                              ])
+        }
+      case .didFinish:
+        let matched = didMatch
+        let capturedError = lastError
+        DispatchQueue.main.async {
+          guard !handle.isCancelled else { return }
+          if let self = self {
+            self.reload()
+            if self.available {
+              completion(nil)
+              return
+            }
+          }
+          if let capturedError = capturedError {
+            completion(capturedError)
+          } else if !matched {
+            let message = "Font is not available for download on this device."
+            completion(NSError(domain: "Tsurukame.SystemFontDownload",
+                               code: -2,
+                               userInfo: [NSLocalizedDescriptionKey: message]))
+          } else {
+            let message = "Font downloaded but could not be loaded."
+            completion(NSError(domain: "Tsurukame.SystemFontDownload",
+                               code: -3,
+                               userInfo: [NSLocalizedDescriptionKey: message]))
+          }
+        }
+      @unknown default:
+        break
+      }
+
+      return !handle.isCancelled
+    }
+
+    if !started {
+      DispatchQueue.main.async {
+        guard !handle.isCancelled else { return }
+        completion(NSError(domain: "Tsurukame.SystemFontDownload",
+                           code: -4,
+                           userInfo: [
+                             NSLocalizedDescriptionKey: "Could not start system font download.",
+                           ]))
+      }
+    }
+
+    return handle
+  }
+
+  func didDelete() {
+    if isSystemFont {
+      available = UIFont(name: fontName, size: 12) != nil
+    } else {
+      available = false
+    }
+  }
+
   func loadScreenshot() -> UIImage! { UIImage(named: fontName) }
 }
 
@@ -116,6 +253,12 @@ class FontLoader: NSObject {
     }
     self.allFonts = allFonts
     super.init()
+
+    let selectedFonts = Settings.selectedFonts
+    for font in allFonts where font.isSystemFont && !font.available &&
+      selectedFonts.contains(font.fileName) {
+      font.downloadSystemFont { _ in }
+    }
   }
 
   func font(fileName: String) -> Font? {
