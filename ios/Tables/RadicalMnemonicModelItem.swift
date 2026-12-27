@@ -61,11 +61,18 @@ class RadicalMnemonicModelCell: TableModelCell {
     .environment(\.colorScheme, .light)
     .clipShape(RoundedRectangle(cornerRadius: 10))
     .shadow(radius: 5)
+    .ignoresSafeArea()
 
     if hostingController == nil {
-      hostingController = UIHostingController(rootView: AnyView(artworkView))
+      let controller = UIHostingController(rootView: AnyView(artworkView))
+      if #available(iOS 16.4, *) {
+        // Prevent UIKit safe area insets (e.g. crossing the bottom home indicator while scrolling)
+        // from shrinking the hosted SwiftUI card and artwork.
+        controller.safeAreaRegions = []
+      }
+      hostingController = controller
 
-      if let hostedView = hostingController?.view {
+      if let hostedView = controller.view {
         hostedView.backgroundColor = .clear
         hostedView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(hostedView)
