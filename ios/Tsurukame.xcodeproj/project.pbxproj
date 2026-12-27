@@ -93,7 +93,6 @@
 		63A16775253AD8AE00B5BCD6 /* FMDatabase+Assert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A16770253AD8AD00B5BCD6 /* FMDatabase+Assert.swift */; };
 		63A16786253AD8D200B5BCD6 /* LocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A16785253AD8D200B5BCD6 /* LocalCachingClient.swift */; };
 		63A5598527E433E000E7BBCB /* NavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A5598427E433DF00E7BBCB /* NavigationController.swift */; };
-		63A5598727E5947300E7BBCB /* FullRefreshOverlayView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 63A5598627E5947300E7BBCB /* FullRefreshOverlayView.xib */; };
 		63A702152C2920D500AB0504 /* WaniKaniAPI in Frameworks */ = {isa = PBXBuildFile; productRef = 63A702142C2920D500AB0504 /* WaniKaniAPI */; };
 		63A702172C2DB97D00AB0504 /* MainWaniKaniTabViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A702162C2DB97D00AB0504 /* MainWaniKaniTabViewController.swift */; };
 		63A7021B2C2DBD0D00AB0504 /* MainTabBarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A702192C2DBD0D00AB0504 /* MainTabBarViewController.swift */; };
@@ -415,7 +414,6 @@
 		63A16770253AD8AD00B5BCD6 /* FMDatabase+Assert.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "FMDatabase+Assert.swift"; sourceTree = "<group>"; };
 		63A16785253AD8D200B5BCD6 /* LocalCachingClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalCachingClient.swift; sourceTree = "<group>"; };
 		63A5598427E433DF00E7BBCB /* NavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationController.swift; sourceTree = "<group>"; };
-		63A5598627E5947300E7BBCB /* FullRefreshOverlayView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = FullRefreshOverlayView.xib; sourceTree = "<group>"; };
 		63A702162C2DB97D00AB0504 /* MainWaniKaniTabViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainWaniKaniTabViewController.swift; sourceTree = "<group>"; };
 		63A702192C2DBD0D00AB0504 /* MainTabBarViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainTabBarViewController.swift; sourceTree = "<group>"; };
 		63A711E32BBBF6C40047436A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -753,7 +751,6 @@
 				63CBFF28277327920086BA5F /* FontsViewController.swift */,
 				63CAAB0F1FD7FAC500E09DA1 /* Frameworks */,
 				63E1386727E59F4100AC4706 /* FullRefreshOverlayView.swift */,
-				63A5598627E5947300E7BBCB /* FullRefreshOverlayView.xib */,
 				63C4EA542C257F57003D3C0B /* Generated */,
 				639E750327E9CFB3006E36EA /* GradientView.swift */,
 				63EEFEC21FC45CB10070C05F /* Info.plist */,
@@ -1283,7 +1280,6 @@
 			files = (
 				636A63E4238A5D6B00902269 /* VacationModeView.xib in Resources */,
 				63C4EA602C258817003D3C0B /* SubjectsByCategory.storyboard in Resources */,
-				63A5598727E5947300E7BBCB /* FullRefreshOverlayView.xib in Resources */,
 				63C4EA5E2C25880A003D3C0B /* SubjectDetails.storyboard in Resources */,
 				6392DBA420D130FB003019EB /* SubjectModelItem.xib in Resources */,
 				63C4EA812C269AA3003D3C0B /* ListSeparatorItem.xib in Resources */,

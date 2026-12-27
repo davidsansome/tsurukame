@@ -93,4 +93,37 @@ final class DashboardSnapshotTests: SnapshotTestCase {
     vc.setup(services: services)
     verifySnapshot(of: wrapInNavigationController(vc), named: "dark", style: .dark)
   }
+
+  private func makeDashboardWithFullRefreshOverlay() -> UIViewController {
+    let vc = makeDashboardRoot()
+    vc.loadViewIfNeeded()
+
+    let progress = Progress(totalUnitCount: 100)
+    progress.completedUnitCount = 58
+    let tracker = SyncStageTracker()
+    tracker.setState(.completed, for: .pendingProgress)
+    tracker.setState(.inProgress, for: .subjects)
+    tracker.setState(.pending, for: .assignmentsAndStats)
+
+    let overlay = FullRefreshOverlayView(progress: progress, stageTracker: tracker)
+    overlay.translatesAutoresizingMaskIntoConstraints = false
+    vc.view.addSubview(overlay)
+    NSLayoutConstraint.activate([
+      overlay.topAnchor.constraint(equalTo: vc.view.topAnchor),
+      overlay.bottomAnchor.constraint(equalTo: vc.view.bottomAnchor),
+      overlay.leadingAnchor.constraint(equalTo: vc.view.leadingAnchor),
+      overlay.trailingAnchor.constraint(equalTo: vc.view.trailingAnchor),
+    ])
+    return vc
+  }
+
+  func testFullRefreshOverlayLight() {
+    let vc = makeDashboardWithFullRefreshOverlay()
+    verifySnapshot(of: vc, named: "light", style: .light)
+  }
+
+  func testFullRefreshOverlayDark() {
+    let vc = makeDashboardWithFullRefreshOverlay()
+    verifySnapshot(of: vc, named: "dark", style: .dark)
+  }
 }
