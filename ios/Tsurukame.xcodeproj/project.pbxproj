@@ -194,6 +194,8 @@
 		9A9940132F00000100000013 /* LessonPickerGridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9940112F00000100000011 /* LessonPickerGridLayout.swift */; };
 		9A9940142F00000100000014 /* LessonPickerGridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9940112F00000100000011 /* LessonPickerGridLayout.swift */; };
 		9A9940152F00000100000015 /* LessonPickerGridLayoutTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9940122F00000100000012 /* LessonPickerGridLayoutTest.swift */; };
+		9A9940242F00000100000024 /* FontLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE4E32D2172576B003A200E /* FontLoader.swift */; };
+		9A9940252F00000100000025 /* SystemFontDownloadErrorTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9940222F00000100000022 /* SystemFontDownloadErrorTest.swift */; };
 		A1B2C3D42F010002006A31FB /* MainSplitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F010001006A31FB /* MainSplitViewController.swift */; };
 		A1B2C3D42F010004006A31FB /* MacToolbarCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F010003006A31FB /* MacToolbarCoordinator.swift */; };
 		A1D47E022F00000100000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E012F00000100000001 /* DateProvider.swift */; };
@@ -516,6 +518,7 @@
 		9A9940022F00000100000002 /* VocabularyReadingFilterTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyReadingFilterTest.swift; sourceTree = "<group>"; };
 		9A9940112F00000100000011 /* LessonPickerGridLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPickerGridLayout.swift; sourceTree = "<group>"; };
 		9A9940122F00000100000012 /* LessonPickerGridLayoutTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPickerGridLayoutTest.swift; sourceTree = "<group>"; };
+		9A9940222F00000100000022 /* SystemFontDownloadErrorTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemFontDownloadErrorTest.swift; sourceTree = "<group>"; };
 		9CFD97ACE7ABC2C904715D83 /* Pods-Tsurukame-Tsurukame Complication Extension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tsurukame-Tsurukame Complication Extension.debug.xcconfig"; path = "Target Support Files/Pods-Tsurukame-Tsurukame Complication Extension/Pods-Tsurukame-Tsurukame Complication Extension.debug.xcconfig"; sourceTree = "<group>"; };
 		A1B2C3D42F010001006A31FB /* MainSplitViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSplitViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D42F010003006A31FB /* MacToolbarCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacToolbarCoordinator.swift; sourceTree = "<group>"; };
@@ -943,6 +946,7 @@
 				791B8B602D659106000C8142 /* RecentMistakesTest.swift */,
 				9A9940022F00000100000002 /* VocabularyReadingFilterTest.swift */,
 				9A9940122F00000100000012 /* LessonPickerGridLayoutTest.swift */,
+				9A9940222F00000100000022 /* SystemFontDownloadErrorTest.swift */,
 				63E9A8E621199C8500418CE1 /* Info.plist */,
 				63DB065A25A055D70071DC1C /* TestingAppDelegate.swift */,
 				BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */,
@@ -1768,6 +1772,8 @@
 				9A9940052F00000100000005 /* VocabularyReadingFilterTest.swift in Sources */,
 				9A9940142F00000100000014 /* LessonPickerGridLayout.swift in Sources */,
 				9A9940152F00000100000015 /* LessonPickerGridLayoutTest.swift in Sources */,
+				9A9940242F00000100000024 /* FontLoader.swift in Sources */,
+				9A9940252F00000100000025 /* SystemFontDownloadErrorTest.swift in Sources */,
 				63996B44259438C400149414 /* FMDatabase+Assert.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

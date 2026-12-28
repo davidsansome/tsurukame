@@ -14,6 +14,7 @@
 
 import CoreText
 import Foundation
+import Reachability
 import UIKit
 
 struct FontDefinition {
@@ -54,6 +55,53 @@ final class SystemFontDownload {
     lock.lock()
     cancelled = true
     lock.unlock()
+  }
+}
+
+enum SystemFontDownloadError: LocalizedError, Equatable {
+  case cellularNotSupported
+  case offline
+  case catalogOrServerFailure(underlyingDescription: String?)
+  case fontUnavailableOnDevice
+  case activationPending
+  case couldNotStart
+
+  var alertTitle: String {
+    switch self {
+    case .cellularNotSupported:
+      return "Wi-Fi Required"
+    case .offline:
+      return "No Internet Connection"
+    case .activationPending:
+      return "Font Activation Pending"
+    case .catalogOrServerFailure, .fontUnavailableOnDevice, .couldNotStart:
+      return "Error downloading font"
+    }
+  }
+
+  var errorDescription: String? {
+    switch self {
+    case .cellularNotSupported:
+      return "Apple system fonts can only be downloaded over Wi-Fi. " +
+        "Connect to Wi-Fi and try again."
+    case .offline:
+      return "Connect to Wi-Fi to download Apple system fonts and try again."
+    case let .catalogOrServerFailure(underlyingDescription):
+      let base = "Couldn't download this Apple system font from Apple's servers. " +
+        "Check your Wi-Fi connection and try again."
+      if let details = underlyingDescription, !details.isEmpty {
+        return "\(base)\n\n(\(details))"
+      }
+      return base
+    case .fontUnavailableOnDevice:
+      return "This Apple system font isn't currently available to download. " +
+        "Check your Wi-Fi connection and try again."
+    case .activationPending:
+      return "The font finished downloading, but iOS hasn't finished activating it yet. " +
+        "Tap it again or restart Tsurukame."
+    case .couldNotStart:
+      return "Couldn't start the Apple system font download. Please try again."
+    }
   }
 }
 
@@ -138,10 +186,44 @@ class Font: NSObject {
     }
   }
 
+  static func classifySystemFontError(underlyingError: Error?,
+                                      reachabilityStatus: NetworkStatus)
+    -> SystemFontDownloadError {
+    switch reachabilityStatus {
+    case .NotReachable:
+      return .offline
+    case .ReachableViaWWAN:
+      return .cellularNotSupported
+    case .ReachableViaWiFi:
+      fallthrough
+    @unknown default:
+      if let underlyingError = underlyingError {
+        return .catalogOrServerFailure(underlyingDescription: underlyingError.localizedDescription)
+      }
+      return .fontUnavailableOnDevice
+    }
+  }
+
   @discardableResult
-  func downloadSystemFont(progress: ((_ percent: Int) -> Void)? = nil,
-                          completion: @escaping (_ error: Error?) -> Void) -> SystemFontDownload {
+  func downloadSystemFont(reachability: Reachability = .forInternetConnection(),
+                          progress: ((_ percent: Int) -> Void)? = nil,
+                          completion: @escaping (_ error: SystemFontDownloadError?) -> Void)
+    -> SystemFontDownload {
     let handle = SystemFontDownload()
+    startSystemFontDownloadAttempt(handle: handle,
+                                   reachability: reachability,
+                                   remainingRetries: 1,
+                                   progress: progress,
+                                   completion: completion)
+    return handle
+  }
+
+  private func startSystemFontDownloadAttempt(handle: SystemFontDownload,
+                                              reachability: Reachability,
+                                              remainingRetries: Int,
+                                              progress: ((_ percent: Int) -> Void)?,
+                                              completion: @escaping (_ error: SystemFontDownloadError?)
+                                                -> Void) {
     let attributes = [kCTFontNameAttribute: fontName] as CFDictionary
     let descriptor = CTFontDescriptorCreateWithAttributes(attributes)
     let descriptors = [descriptor] as CFArray
@@ -171,6 +253,12 @@ class Font: NSObject {
         }
       case .didMatch:
         didMatch = true
+        if let matchedDescriptors =
+          params[kCTFontDescriptorMatchingResult as String] as? [CTFontDescriptor] {
+          for matchedDescriptor in matchedDescriptors {
+            _ = CTFontCreateWithFontDescriptor(matchedDescriptor, 12.0, nil)
+          }
+        }
       case .didFailWithError:
         if let error = params[kCTFontDescriptorMatchingError as String] as? Error {
           lastError = error
@@ -185,27 +273,39 @@ class Font: NSObject {
         let matched = didMatch
         let capturedError = lastError
         DispatchQueue.main.async {
-          guard !handle.isCancelled else { return }
-          if let self = self {
-            self.reload()
-            if self.available {
-              completion(nil)
-              return
+          guard !handle.isCancelled, let self = self else { return }
+          self.reload()
+          if self.available {
+            completion(nil)
+            return
+          }
+
+          if matched {
+            // On physical devices, UIKit's font cache can lag slightly behind CoreText's
+            // completion callback on the very first download of an Apple system font.
+            self.waitForSystemFontActivation(handle: handle,
+                                             remainingPolls: 3,
+                                             completion: completion)
+            return
+          }
+
+          let status = reachability.currentReachabilityStatus()
+          if status == .ReachableViaWiFi, remainingRetries > 0 {
+            // MobileAsset queries run with zero daemon retries, so a first-time catalog fetch
+            // (MAQueryCatalogNotDownloaded) or transient CDN hiccup can fail on the first attempt.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+              guard !handle.isCancelled, let self = self else { return }
+              self.startSystemFontDownloadAttempt(handle: handle,
+                                                  reachability: reachability,
+                                                  remainingRetries: remainingRetries - 1,
+                                                  progress: progress,
+                                                  completion: completion)
             }
+            return
           }
-          if let capturedError = capturedError {
-            completion(capturedError)
-          } else if !matched {
-            let message = "Font is not available for download on this device."
-            completion(NSError(domain: "Tsurukame.SystemFontDownload",
-                               code: -2,
-                               userInfo: [NSLocalizedDescriptionKey: message]))
-          } else {
-            let message = "Font downloaded but could not be loaded."
-            completion(NSError(domain: "Tsurukame.SystemFontDownload",
-                               code: -3,
-                               userInfo: [NSLocalizedDescriptionKey: message]))
-          }
+
+          completion(Font.classifySystemFontError(underlyingError: capturedError,
+                                                  reachabilityStatus: status))
         }
       @unknown default:
         break
@@ -217,15 +317,28 @@ class Font: NSObject {
     if !started {
       DispatchQueue.main.async {
         guard !handle.isCancelled else { return }
-        completion(NSError(domain: "Tsurukame.SystemFontDownload",
-                           code: -4,
-                           userInfo: [
-                             NSLocalizedDescriptionKey: "Could not start system font download.",
-                           ]))
+        completion(.couldNotStart)
       }
     }
+  }
 
-    return handle
+  private func waitForSystemFontActivation(handle: SystemFontDownload,
+                                           remainingPolls: Int,
+                                           completion: @escaping (_ error: SystemFontDownloadError?)
+                                             -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+      guard !handle.isCancelled, let self = self else { return }
+      self.reload()
+      if self.available {
+        completion(nil)
+      } else if remainingPolls > 1 {
+        self.waitForSystemFontActivation(handle: handle,
+                                         remainingPolls: remainingPolls - 1,
+                                         completion: completion)
+      } else {
+        completion(.activationPending)
+      }
+    }
   }
 
   func didDelete() {
