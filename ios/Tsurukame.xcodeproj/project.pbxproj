@@ -201,12 +201,12 @@
 		A1D47E022F00000100000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E012F00000100000001 /* DateProvider.swift */; };
 		A1D47E042F00000100000001 /* DateProviderAndFakeClientTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E032F00000100000001 /* DateProviderAndFakeClientTest.swift */; };
 		A1D47E052F00000100000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E012F00000100000001 /* DateProvider.swift */; };
+		A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
+		A1D47E0B2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A1D47E102F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
 		A1D47E112F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
 		A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E122F00000100000001 /* AvatarPickerViewController.swift */; };
 		A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E142F00000100000001 /* UserAvatarTest.swift */; };
-		A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
-		A1D47E0B2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A8C37490C70EB24EEC4C6AE8 /* PracticeCardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3565A0DBD16020ADBFAB194 /* PracticeCardItem.swift */; };
 		B15A00102F00000100000001 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00202F00000100000001 /* SnapshotTesting */; };
 		B15A00112F00000100000001 /* WaniKaniAPI in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00212F00000100000001 /* WaniKaniAPI */; };
@@ -524,18 +524,18 @@
 		A1B2C3D42F010003006A31FB /* MacToolbarCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacToolbarCoordinator.swift; sourceTree = "<group>"; };
 		A1D47E012F00000100000001 /* DateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProvider.swift; sourceTree = "<group>"; };
 		A1D47E032F00000100000001 /* DateProviderAndFakeClientTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProviderAndFakeClientTest.swift; sourceTree = "<group>"; };
+		A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLocalCachingClient.swift; sourceTree = "<group>"; };
 		A1D47E0F2F00000100000001 /* UserAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatar.swift; sourceTree = "<group>"; };
 		A1D47E122F00000100000001 /* AvatarPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarPickerViewController.swift; sourceTree = "<group>"; };
 		A1D47E142F00000100000001 /* UserAvatarTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatarTest.swift; sourceTree = "<group>"; };
-		A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLocalCachingClient.swift; sourceTree = "<group>"; };
 		B15A00022F00000100000001 /* SnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B15A00302F00000100000001 /* SnapshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestCase.swift; sourceTree = "<group>"; };
 		B15A00312F00000100000001 /* DashboardSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00322F00000100000001 /* SubjectAndCatalogueSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectAndCatalogueSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00332F00000100000001 /* SessionAndSettingsSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAndSettingsSnapshotTests.swift; sourceTree = "<group>"; };
+		B15A00342F00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B15A00352F00000100000001 /* LoginSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginSnapshotTests.swift; sourceTree = "<group>"; };
 		B15A00362F00000100000001 /* AppStoreScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreScreenshotTests.swift; sourceTree = "<group>"; };
-		B15A00342F00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B3AF73F40E7066C7DF809A05 /* Pods-SnapshotTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SnapshotTests.debug.xcconfig"; path = "Target Support Files/Pods-SnapshotTests/Pods-SnapshotTests.debug.xcconfig"; sourceTree = "<group>"; };
 		BA5966861BBC2E16B9CC77EE /* Pods-SnapshotTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SnapshotTests.release.xcconfig"; path = "Target Support Files/Pods-SnapshotTests/Pods-SnapshotTests.release.xcconfig"; sourceTree = "<group>"; };
 		BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TKMKanaInputTest.m; sourceTree = "<group>"; };
@@ -2034,7 +2034,7 @@
 				CODE_SIGN_ENTITLEMENTS = Resources/Tsurukame.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEFINES_MODULE = YES;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
@@ -2047,7 +2047,7 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.17;
+				MARKETING_VERSION = 1.38;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				OTHER_LDFLAGS = "$(inherited)";
 				OTHER_SWIFT_FLAGS = "$(inherited) -D COCOAPODS -D DEBUG";
@@ -2072,7 +2072,7 @@
 				CODE_SIGN_ENTITLEMENTS = Resources/Tsurukame.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEFINES_MODULE = YES;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
@@ -2085,7 +2085,7 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.17;
+				MARKETING_VERSION = 1.38;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani;
@@ -2361,11 +2361,11 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
 				IBSC_MODULE = Tsurukame_Complication_Extension;
 				INFOPLIST_FILE = Complication/Info.plist;
-				MARKETING_VERSION = 1.18;
+				MARKETING_VERSION = 1.38;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.watchapp;
@@ -2389,11 +2389,11 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
 				IBSC_MODULE = Tsurukame_Complication_Extension;
 				INFOPLIST_FILE = Complication/Info.plist;
-				MARKETING_VERSION = 1.18;
+				MARKETING_VERSION = 1.38;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.watchapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2416,7 +2416,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
 				INFOPLIST_FILE = ComplicationExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2424,7 +2424,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.18;
+				MARKETING_VERSION = 1.38;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.watchapp.c;
@@ -2448,7 +2448,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1165;
+				CURRENT_PROJECT_VERSION = 1288;
 				DEVELOPMENT_TEAM = 7B2GP77Y4A;
 				INFOPLIST_FILE = ComplicationExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2456,7 +2456,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.18;
+				MARKETING_VERSION = 1.38;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.wanikani.watchapp.c;
 				PRODUCT_NAME = "${TARGET_NAME}";
