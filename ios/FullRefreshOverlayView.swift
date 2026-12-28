@@ -38,11 +38,14 @@ class FullRefreshOverlayView: UIView {
   private let footerSeparatorView = UIView()
   private let footerLabel = UILabel()
 
+  private let progressLock = NSLock()
+  private var pendingFraction: Double?
   private var progressFillWidthConstraint: NSLayoutConstraint?
   private var progressKvoToken: NSKeyValueObservation?
   private var stageTracker: SyncStageTracker?
   private var stageRows: [SyncStageTracker.Stage: SyncStageRowView] = [:]
   private var displayedFraction: Double = 0
+  private var displayedPercent: Int = -1
   private var isHiding = false
 
   convenience init(window: UIWindow,
@@ -273,12 +276,26 @@ class FullRefreshOverlayView: UIView {
     if let progress {
       progressKvoToken = progress.observe(\.fractionCompleted, options: [.initial, .new]) {
         [weak self] observed, _ in
+        guard let self else { return }
         let fraction = observed.fractionCompleted
         if Thread.isMainThread {
-          self?.updateProgress(fraction: fraction)
+          self.updateProgress(fraction: fraction)
         } else {
-          DispatchQueue.main.async {
-            self?.updateProgress(fraction: fraction)
+          self.progressLock.lock()
+          let shouldSchedule = self.pendingFraction == nil
+          self.pendingFraction = fraction
+          self.progressLock.unlock()
+
+          guard shouldSchedule else { return }
+          DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.progressLock.lock()
+            let latest = self.pendingFraction
+            self.pendingFraction = nil
+            self.progressLock.unlock()
+            if let latest {
+              self.updateProgress(fraction: latest)
+            }
           }
         }
       }
@@ -296,9 +313,12 @@ class FullRefreshOverlayView: UIView {
     let clamped = min(max(fraction, 0), 1)
     // Keep progress monotonic so child-progress unit adjustments don't visually jump backward.
     let monotonic = max(displayedFraction, clamped)
-    displayedFraction = monotonic
-
     let percent = Int((monotonic * 100).rounded())
+    let reachedFullCompletion = monotonic == 1 && displayedFraction < 1
+    guard percent != displayedPercent || reachedFullCompletion else { return }
+
+    displayedFraction = monotonic
+    displayedPercent = percent
     progressPercentLabel.text = "\(percent)%"
 
     progressFillWidthConstraint?.isActive = false
