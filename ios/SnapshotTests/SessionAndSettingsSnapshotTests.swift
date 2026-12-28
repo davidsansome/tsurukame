@@ -26,10 +26,11 @@ private final class DummyReviewDelegate: NSObject, ReviewViewControllerDelegate 
 }
 
 final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
-  private func makeReviewQuestionController(delegate: DummyReviewDelegate)
+  private func makeReviewQuestionController(delegate: DummyReviewDelegate,
+                                            meaningFirst: Bool = true)
     -> ReviewViewController {
     Settings.groupMeaningReading = true
-    Settings.meaningFirst = true
+    Settings.meaningFirst = meaningFirst
     let items = [makeFixtureReviewItems()[0]]
     let vc = StoryboardScene.Review.initialScene.instantiate()
     vc.setup(services: services,
@@ -45,6 +46,30 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
     withExtendedLifetime(delegate) {
       let vc = makeReviewQuestionController(delegate: delegate)
       verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
+    }
+  }
+
+  func testReviewQuestionDark() {
+    let delegate = DummyReviewDelegate()
+    withExtendedLifetime(delegate) {
+      let vc = makeReviewQuestionController(delegate: delegate)
+      verifySnapshot(of: wrapInNavigationController(vc), named: "dark", style: .dark)
+    }
+  }
+
+  func testReviewQuestionReadingLight() {
+    let delegate = DummyReviewDelegate()
+    withExtendedLifetime(delegate) {
+      let vc = makeReviewQuestionController(delegate: delegate, meaningFirst: false)
+      verifySnapshot(of: wrapInNavigationController(vc), named: "light", style: .light)
+    }
+  }
+
+  func testReviewQuestionReadingDark() {
+    let delegate = DummyReviewDelegate()
+    withExtendedLifetime(delegate) {
+      let vc = makeReviewQuestionController(delegate: delegate, meaningFirst: false)
+      verifySnapshot(of: wrapInNavigationController(vc), named: "dark", style: .dark)
     }
   }
 

@@ -71,13 +71,13 @@ class TKMStyle: NSObject {
   static let lockedColor2 = lockedColor1
   // Tiles for subjects that are locked, in lists where burned subjects are drawn in ink.
   static let lockedTileColor = AdaptiveColorHex(light: 0x8F8474, dark: 0x5F574B)
-  // The review prompt strip: ink for readings, paper for meanings. In dark mode the paper is
-  // near-black, so readings flip to light paper to stay clearly distinct from meanings.
-  static let readingColor1 = AdaptiveColorHex(light: 0x1F1D1A, dark: 0xE6DFD1)
-  static let readingColor2 = readingColor1
+  // Bounded review prompt bar: solid ink (light mode) / warm parchment (dark mode) for readings,
+  // and subtle tinted paper/surface with a hairline border for meanings. The page background and
+  // answer field always stay in the system appearance.
+  static let readingBarColor = AdaptiveColorHex(light: 0x1F1D1A, dark: 0xE6DFD1)
   static let readingTextColor = AdaptiveColorHex(light: 0xF5EFE3, dark: 0x1F1D1A)
-  static let meaningColor1 = Color.background
-  static let meaningColor2 = meaningColor1
+  static let meaningBarColor = AdaptiveColorHex(light: 0xEBE3D3, dark: 0x25221E)
+  static let meaningBarBorderColor = AdaptiveColorHex(light: 0xDFD4C0, dark: 0x34302A)
 
   static let explosionColor1 = UIColor(red: 247.0 / 255, green: 181.0 / 255, blue: 74.0 / 255,
                                        alpha: 1.0)
@@ -88,8 +88,6 @@ class TKMStyle: NSObject {
   static var kanjiGradient: [CGColor] { [kanjiColor1.cgColor, kanjiColor2.cgColor] }
   static var vocabularyGradient: [CGColor] { [vocabularyColor1.cgColor, vocabularyColor2.cgColor] }
   static var lockedGradient: [CGColor] { [lockedColor1.cgColor, lockedColor2.cgColor] }
-  static var readingGradient: [CGColor] { [readingColor1.cgColor, readingColor2.cgColor] }
-  static var meaningGradient: [CGColor] { [meaningColor1.cgColor, meaningColor2.cgColor] }
 
   class func color(forSRSStageCategory srsStageCategory: SRSStageCategory,
                    palette: SRSColorPalette = Settings.srsColorPalette) -> UIColor {

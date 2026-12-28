@@ -45,8 +45,16 @@ class AnswerTextField: UITextField {
   private static let verticalInset: CGFloat = 6
   // Room on the right for the submit button that sits over the field.
   private static let trailingTextInset: CGFloat = 56
+  // Leading kana badge ("あ" / "ア"): a 28pt rounded square inset 12pt inside `fieldRect`.
+  private static let badgeSize: CGFloat = 28
+  private static let badgeLeadingInset: CGFloat = 12
+  private static let badgeCornerRadius: CGFloat = 9
+  private static let badgeTextGap: CGFloat = 8
+  private static let badgeTextInset: CGFloat = horizontalInset + badgeLeadingInset + badgeSize +
+    badgeTextGap
 
   private let fieldLayer = CAShapeLayer()
+  private let scriptBadgeLabel = UILabel()
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -62,12 +70,28 @@ class AnswerTextField: UITextField {
     borderStyle = .none
     fieldLayer.lineWidth = 2
     layer.insertSublayer(fieldLayer, at: 0)
+
+    scriptBadgeLabel.isHidden = true
+    scriptBadgeLabel.isAccessibilityElement = false
+    scriptBadgeLabel.textAlignment = .center
+    scriptBadgeLabel.font = UIFont(name: TKMStyle.japaneseFontNameBold, size: 15) ??
+      UIFont.boldSystemFont(ofSize: 15)
+    scriptBadgeLabel.layer.cornerRadius = Self.badgeCornerRadius
+    scriptBadgeLabel.layer.cornerCurve = .continuous
+    scriptBadgeLabel.clipsToBounds = true
+    scriptBadgeLabel.isUserInteractionEnabled = false
+    addSubview(scriptBadgeLabel)
+
     updateFieldColors()
   }
 
-  // Set when the field sits on ink (the reading prompt), where an ink outline wouldn't show.
-  public var isOnInk = false {
-    didSet { updateFieldColors() }
+  // Leading kana badge ("あ" / "ア") shown inside the answer box on reading prompts.
+  public var scriptBadgeText: String? {
+    didSet {
+      scriptBadgeLabel.text = scriptBadgeText
+      scriptBadgeLabel.isHidden = (scriptBadgeText == nil)
+      setNeedsLayout()
+    }
   }
 
   private var isMarkedIncorrect: Bool {
@@ -86,11 +110,21 @@ class AnswerTextField: UITextField {
     super.layoutSubviews()
     fieldLayer.frame = bounds
     fieldLayer.path = UIBezierPath(roundedRect: fieldRect, cornerRadius: 18).cgPath
+    let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    let badgeX = isRTL ? (fieldRect.maxX - Self.badgeLeadingInset - Self.badgeSize) :
+      (fieldRect.minX + Self.badgeLeadingInset)
+    scriptBadgeLabel.frame = CGRect(x: badgeX,
+                                    y: fieldRect.midY - Self.badgeSize / 2,
+                                    width: Self.badgeSize,
+                                    height: Self.badgeSize)
   }
 
   override func textRect(forBounds bounds: CGRect) -> CGRect {
-    bounds.inset(by: UIEdgeInsets(top: 0, left: AnswerTextField.trailingTextInset, bottom: 0,
-                                  right: AnswerTextField.trailingTextInset))
+    // Apply symmetrically so centered answer text stays horizontally centered in the field while
+    // clearing the leading kana badge on long inputs.
+    let inset: CGFloat = scriptBadgeText != nil ? max(Self.trailingTextInset, Self.badgeTextInset) :
+      Self.trailingTextInset
+    return bounds.inset(by: UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset))
   }
 
   override func editingRect(forBounds bounds: CGRect) -> CGRect {
@@ -113,10 +147,11 @@ class AnswerTextField: UITextField {
         UIColor(red: 0.984, green: 0.906, blue: 0.886, alpha: 1)
     }
     let fill = isMarkedIncorrect ? incorrectFill : TKMStyle.Color.cellBackground
-    let stroke = isMarkedIncorrect ? TKMStyle.Color.accent :
-      isOnInk ? TKMStyle.Color.onNightSecondary : TKMStyle.Color.label
+    let stroke = isMarkedIncorrect ? TKMStyle.Color.accent : TKMStyle.Color.label
     fieldLayer.fillColor = fill.resolvedColor(with: traitCollection).cgColor
     fieldLayer.strokeColor = stroke.resolvedColor(with: traitCollection).cgColor
+    scriptBadgeLabel.backgroundColor = TKMStyle.readingBarColor.resolvedColor(with: traitCollection)
+    scriptBadgeLabel.textColor = TKMStyle.readingTextColor.resolvedColor(with: traitCollection)
   }
 
   // MARK: - UIResponder
