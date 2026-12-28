@@ -132,7 +132,8 @@ class FontsListController: DownloadTableDelegate {
     }
 
     let filename = font.fileName
-    let handle = font.downloadSystemFont(progress: { [weak self] percent in
+    let handle = font.downloadSystemFont(reachability: services.reachability,
+                                         progress: { [weak self] percent in
                                            self?.downloadController
                                              .updateProgressOnMainThread(filename: filename) { item in
                                                item.state = .downloading
@@ -144,7 +145,7 @@ class FontsListController: DownloadTableDelegate {
                                              self?.systemFontDownloads.removeValue(forKey: filename)
                                              self?.downloadController
                                                .reportErrorOnMainThread(filename: filename,
-                                                                        title: "Error downloading font",
+                                                                        title: error.alertTitle,
                                                                         message: error
                                                                           .localizedDescription)
                                              return
