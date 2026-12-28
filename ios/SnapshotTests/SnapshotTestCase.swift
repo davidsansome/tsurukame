@@ -96,6 +96,7 @@ class SnapshotTestCase: XCTestCase {
     #keyPath(Settings.userAvatar),
     #keyPath(Settings.interfaceStyle),
     #keyPath(Settings.srsLevelIndicatorStyle),
+    #keyPath(Settings.showWaniKaniLevelIndicator),
     #keyPath(Settings.showStatsSection),
     #keyPath(Settings.showOldMnemonic),
     #keyPath(Settings.groupMeaningReading),
@@ -123,6 +124,7 @@ class SnapshotTestCase: XCTestCase {
     Settings.userAvatar = ""
     Settings.interfaceStyle = .system
     Settings.srsLevelIndicatorStyle = .bubble
+    Settings.showWaniKaniLevelIndicator = true
     Settings.showStatsSection = true
     Settings.showOldMnemonic = false
     Settings.groupMeaningReading = false

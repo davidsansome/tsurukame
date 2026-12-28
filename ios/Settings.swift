@@ -254,6 +254,8 @@ protocol SettingProtocol {
   @Setting(false, #keyPath(useKatakanaForOnyomi)) static var useKatakanaForOnyomi: Bool
   @EnumSetting(SRSLevelIndicatorStyle.none,
                #keyPath(srsLevelIndicatorStyle)) static var srsLevelIndicatorStyle: SRSLevelIndicatorStyle
+  @Setting(true,
+           #keyPath(showWaniKaniLevelIndicator)) static var showWaniKaniLevelIndicator: Bool
   @Setting(false,
            #keyPath(showMinutesForNextLevelUpReview)) static var showMinutesForNextLevelUpReview: Bool
   @Setting(false, #keyPath(showAllReadings)) static var showAllReadings: Bool

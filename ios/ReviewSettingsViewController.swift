@@ -116,6 +116,12 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
                              accessoryType: .disclosureIndicator) { [unowned self] in
         self.didTapSRSLevelIndicator()
       })
+    model.add(SwitchModelItem(style: .subtitle,
+                              title: "WaniKani level indicator",
+                              subtitle: "Show each item's WaniKani level during reviews",
+                              on: Settings.showWaniKaniLevelIndicator) {
+        Settings.showWaniKaniLevelIndicator = $0.isOn
+      })
     model.add(BasicModelItem(style: .default,
                              title: "Fonts",
                              subtitle: nil,
