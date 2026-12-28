@@ -72,13 +72,21 @@ private func copyLabel(_ original: UILabel) -> UILabel {
   return copy
 }
 
-private func getDots(stage: SRSStage) -> NSAttributedString? {
+private func getDots(stage: SRSStage,
+                     traitCollection: UITraitCollection? = nil) -> NSAttributedString? {
   let palette = Settings.srsColorPalette
-  let apprenticeColor = TKMStyle.color(forSRSStageCategory: .apprentice, palette: palette)
-  let guruColor = TKMStyle.color(forSRSStageCategory: .guru, palette: palette)
-  let masterColor = TKMStyle.color(forSRSStageCategory: .master, palette: palette)
-  let enlightenedColor = TKMStyle.color(forSRSStageCategory: .enlightened, palette: palette)
-  let burnedColor = TKMStyle.color(forSRSStageCategory: .burned, palette: palette)
+  func resolve(_ color: UIColor) -> UIColor {
+    if let traitCollection = traitCollection {
+      return color.resolvedColor(with: traitCollection)
+    }
+    return color
+  }
+  let apprenticeColor = resolve(TKMStyle.color(forSRSStageCategory: .apprentice, palette: palette))
+  let guruColor = resolve(TKMStyle.color(forSRSStageCategory: .guru, palette: palette))
+  let masterColor = resolve(TKMStyle.color(forSRSStageCategory: .master, palette: palette))
+  let enlightenedColor = resolve(TKMStyle.color(forSRSStageCategory: .enlightened,
+                                                palette: palette))
+  let burnedColor = resolve(TKMStyle.color(forSRSStageCategory: .burned, palette: palette))
 
   var string: NSMutableAttributedString?
   switch stage {
@@ -212,6 +220,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private var isSubjectDetailsShown = false
 
   private var isShowingWrongAnswer = false
+  private var isRevealAnswerButtonShown = false
 
   private let previousSubjectArrow = UIImageView()
 
@@ -246,6 +255,11 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   private let shortcutHintContainer = UIView()
   private let shortcutHintLabel = UILabel()
+
+  // Bounded rounded prompt bar aligned with the answer field, sitting behind `promptLabel` and
+  // `levelLabel` while keeping `view.backgroundColor` in the system appearance.
+  private let promptBarView = UIView()
+  private var promptBarHeightConstraint: NSLayoutConstraint?
 
   private var isMacPlatform: Bool {
     #if targetEnvironment(macCatalyst)
@@ -387,6 +401,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     setUpHeader()
     setUpChips()
+    setUpPromptBar()
     setUpShortcutHintBar()
     NSLayoutConstraint.activate([
       waves.leadingAnchor.constraint(equalTo: questionBackground.leadingAnchor),
@@ -593,6 +608,66 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     ])
   }
 
+  private func setUpPromptBar() {
+    promptBackground.backgroundColor = .clear
+    promptBackground.colors = [UIColor.clear.cgColor, UIColor.clear.cgColor]
+
+    promptBarView.isUserInteractionEnabled = false
+    promptBarView.layer.cornerRadius = 12
+    promptBarView.layer.cornerCurve = .continuous
+    promptBarView.translatesAutoresizingMaskIntoConstraints = false
+    view.insertSubview(promptBarView, belowSubview: promptBackground)
+
+    let barHeight = promptBarView.heightAnchor.constraint(equalToConstant: 32)
+    promptBarHeightConstraint = barHeight
+
+    // Keep the prompt text centered inside `promptBarView` even when the answer field shifts into
+    // an asymmetric safe area (e.g. iPhone Duo outer display).
+    var deactivatedPromptConstraints = 0
+    for constraint in view.constraints {
+      let involvesPrompt = (constraint.firstItem as? UIView) == promptLabel ||
+        (constraint.secondItem as? UIView) == promptLabel
+      let involvesRootOrGuide = (constraint.firstItem as? UIView) == view ||
+        (constraint.secondItem as? UIView) == view ||
+        (constraint.firstItem as? UILayoutGuide) == view.safeAreaLayoutGuide ||
+        (constraint.secondItem as? UILayoutGuide) == view.safeAreaLayoutGuide
+      if involvesPrompt, involvesRootOrGuide,
+         constraint.firstAttribute == .leading || constraint.firstAttribute == .trailing ||
+         constraint.secondAttribute == .leading || constraint.secondAttribute == .trailing {
+        constraint.isActive = false
+        deactivatedPromptConstraints += 1
+      }
+    }
+    assert(deactivatedPromptConstraints == 2,
+           "Expected to replace promptLabel's leading and trailing storyboard constraints")
+
+    NSLayoutConstraint.activate([
+      promptBarView.leadingAnchor.constraint(equalTo: answerField.leadingAnchor,
+                                             constant: AnswerTextField.horizontalInset),
+      promptBarView.trailingAnchor.constraint(equalTo: answerField.trailingAnchor,
+                                              constant: -AnswerTextField.horizontalInset),
+      promptBarView.centerYAnchor.constraint(equalTo: promptLabel.centerYAnchor),
+      barHeight,
+      promptLabel.leadingAnchor.constraint(equalTo: promptBarView.leadingAnchor),
+      promptLabel.trailingAnchor.constraint(equalTo: promptBarView.trailingAnchor),
+    ])
+
+    // Keep the optional SRS dots inside the trailing edge of the bounded prompt bar.
+    var deactivatedLevelConstraints = 0
+    for constraint in promptBackground.constraints + view.constraints where
+      (constraint.firstItem as? UIView) == levelLabel ||
+      (constraint.secondItem as? UIView) == levelLabel {
+      if constraint.firstAttribute == .trailing || constraint.secondAttribute == .trailing {
+        constraint.isActive = false
+        deactivatedLevelConstraints += 1
+      }
+    }
+    assert(deactivatedLevelConstraints == 1,
+           "Expected to replace levelLabel's trailing storyboard constraint")
+    levelLabel.trailingAnchor.constraint(equalTo: promptBarView.trailingAnchor,
+                                         constant: -12).isActive = true
+  }
+
   private func setUpShortcutHintBar() {
     shortcutHintContainer.isUserInteractionEnabled = false
     shortcutHintContainer.layer.cornerRadius = kShortcutHintBarHeight / 2
@@ -671,14 +746,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       shortcutHintLabel.text = newText
     }
 
-    let isReadingBackground = subjectDetailsView.isHidden && session?.activeTaskType == .reading
-    if isReadingBackground {
-      shortcutHintLabel.textColor = TKMStyle.readingTextColor.withAlphaComponent(0.75)
-      shortcutHintContainer.backgroundColor = TKMStyle.readingTextColor.withAlphaComponent(0.1)
-    } else {
-      shortcutHintLabel.textColor = TKMStyle.Color.grey33
-      shortcutHintContainer.backgroundColor = TKMStyle.Color.cellBackground.withAlphaComponent(0.92)
-    }
+    shortcutHintLabel.textColor = TKMStyle.Color.grey33
+    shortcutHintContainer.backgroundColor = TKMStyle.Color.cellBackground.withAlphaComponent(0.92)
   }
 
   private func desktopAnswerBottomInset() -> CGFloat {
@@ -765,8 +834,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       if previousTraitCollection.userInterfaceStyle != traitCollection.userInterfaceStyle {
         questionBackground
           .colors = TKMStyle.gradient(forAssignment: session.activeAssignment)
-        promptBackground.colors = session.activeTaskType == .meaning ? TKMStyle
-          .meaningGradient : TKMStyle.readingGradient
+        updatePromptAppearance(animated: false)
+        updateLevelLabelDots(updateAlpha: false)
         updateAnswerFieldStyle()
         updateShortcutHintBar()
       }
@@ -784,13 +853,62 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
   }
 
-  // The reading strip is ink in light mode but paper in dark mode, so in dark mode the answer
-  // field on it is drawn as it would be on paper in light mode.
+  private func updatePromptAppearance(animated: Bool) {
+    guard let taskType = session?.activeTaskType else { return }
+    let isReading = taskType == .reading
+    let bgColor = (isReading ? TKMStyle.readingBarColor : TKMStyle.meaningBarColor)
+      .resolvedColor(with: traitCollection)
+    let borderColor = isReading ? UIColor.clear.cgColor :
+      TKMStyle.meaningBarBorderColor.resolvedColor(with: traitCollection).cgColor
+    let borderWidth: CGFloat = isReading ? 0 : 1
+    let textColor = (isReading ? kReadingTextColor : kMeaningTextColor)
+      .resolvedColor(with: traitCollection)
+
+    let apply = {
+      self.promptBarView.backgroundColor = bgColor
+      self.promptBarView.layer.borderWidth = borderWidth
+      self.promptBarView.layer.borderColor = borderColor
+      self.promptLabel.textColor = textColor
+    }
+    if animated {
+      UIView.animate(withDuration: animationDuration, animations: apply)
+    } else {
+      apply()
+    }
+  }
+
+  private func updateLevelLabelDots(updateAlpha: Bool) {
+    guard let session = session, let assignment = session.activeAssignment else { return }
+    if updateAlpha {
+      levelLabel.alpha = Settings.srsLevelIndicatorStyle == .dots ? 1 : 0
+    }
+    if Settings.srsLevelIndicatorStyle != .none {
+      // The reading bar inverts polarity against the page, so resolve the dot palette for the
+      // bar's contrast surface rather than the page's.
+      let isReading = session.activeTaskType == .reading
+      let isDark = traitCollection.userInterfaceStyle == .dark
+      let dotStyle: UIUserInterfaceStyle = isReading ? (isDark ? .light : .dark) :
+        traitCollection.userInterfaceStyle
+      levelLabel.attributedText = getDots(stage: assignment.srsStage,
+                                          traitCollection: UITraitCollection(userInterfaceStyle: dotStyle))
+    } else {
+      levelLabel.attributedText = nil
+    }
+  }
+
   private func updateAnswerFieldStyle() {
-    let isReading = session.activeTaskType == .reading
+    guard let session = session,
+          let taskType = session.activeTaskType,
+          let assignment = session.activeAssignment else { return }
+    let isReading = taskType == .reading
     let isDark = traitCollection.userInterfaceStyle == .dark
-    answerField.isOnInk = isReading && !isDark
-    answerField.overrideUserInterfaceStyle = isReading && isDark ? .light : .unspecified
+    let hasLeadingButton = isSubjectDetailsShown || isShowingWrongAnswer ||
+      isRevealAnswerButtonShown
+    let isCombinedAnki = assignment.subjectType != .radical &&
+      isAnkiModeActiveForCurrentTask && Settings.ankiModeCombineReadingMeaning
+    let showLeadingBadge = isReading && !isCombinedAnki && !hasLeadingButton
+    answerField.scriptBadgeText = showLeadingBadge ?
+      (kanaInput.alphabet == .katakana ? "ア" : "あ") : nil
     answerField.keyboardAppearance = isDark ? .dark : .default
   }
 
@@ -804,7 +922,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Scale the prompt and answer field heights.
     promptLabelHeightConstraint.constant = UIFontMetrics(forTextStyle: .subheadline)
-      .scaledValue(for: 40.0)
+      .scaledValue(for: 46.0)
+    promptBarHeightConstraint?.constant = UIFontMetrics(forTextStyle: .subheadline)
+      .scaledValue(for: 32.0)
     answerFieldHeightConstraint.constant =
       UIFontMetrics(forTextStyle: .title2).scaledValue(for: 64.0)
   }
@@ -1137,9 +1257,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       // Fill the question labels.
       var subjectTypePrompt: String
       var taskTypePrompt: String
-      var promptGradient: [CGColor]
-      var promptTextColor: UIColor
-      var promptColor: UIColor
       var taskTypePlaceholder: String
 
       switch session.activeAssignment.subjectType {
@@ -1156,9 +1273,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       case .meaning:
         kanaInput.enabled = false
         taskTypePrompt = session.activeAssignment.subjectType == .radical ? "Name" : "Meaning"
-        promptGradient = TKMStyle.meaningGradient
-        promptColor = TKMStyle.meaningColor1
-        promptTextColor = kMeaningTextColor
         taskTypePlaceholder = "Your Response"
         if isAnkiModeActiveForCurrentTask {
           taskTypePlaceholder = "Show answer"
@@ -1166,9 +1280,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       case .reading:
         kanaInput.enabled = true
         taskTypePrompt = "Reading"
-        promptGradient = TKMStyle.readingGradient
-        promptColor = TKMStyle.readingColor1
-        promptTextColor = kReadingTextColor
         taskTypePlaceholder = "答え"
         if isAnkiModeActiveForCurrentTask {
           taskTypePlaceholder = "答えを見せる"
@@ -1190,9 +1301,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                            range: NSRange(location: prompt.length - taskTypePrompt.count,
                                           length: taskTypePrompt.count))
 
-      // Text color.
-      promptLabel!.textColor = promptTextColor
-
       // Submit button.
       if Settings.allowSkippingReviews {
         // Change the skip button icon.
@@ -1213,9 +1321,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       questionBackground
         .animateColors(to: TKMStyle.gradient(forAssignment: session.activeAssignment),
                        duration: animationDuration)
-      promptBackground.animateColors(to: promptGradient, duration: animationDuration)
-      // The page behind the subject's rounded corners and the answer field matches the prompt.
-      UIView.animate(withDuration: animationDuration) { self.view.backgroundColor = promptColor }
+      updatePromptAppearance(animated: true)
 
       // Accessibility.
       successRateLabel.accessibilityLabel = session.successRateText + " correct so far"
@@ -1224,11 +1330,6 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       questionLabel.accessibilityLabel = "Japanese " + subjectTypePrompt + ". Question"
       levelLabel.accessibilityLabel = "srs level \(session.activeAssignment.srsStage)"
 
-      answerField.text = nil
-      answerField.textColor = TKMStyle.Color.label
-      answerField.backgroundColor = .clear
-      updateAnswerFieldStyle()
-      answerField.placeholder = taskTypePlaceholder
       if let firstReading = session.activeSubject.primaryReadings.first {
         kanaInput.alphabet = (firstReading.hasType && firstReading.type == .onyomi &&
           Settings.useKatakanaForOnyomi) ? .katakana : .hiragana
@@ -1236,17 +1337,19 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
         kanaInput.alphabet = .hiragana
       }
 
+      answerField.text = nil
+      answerField.textColor = TKMStyle.Color.label
+      answerField.backgroundColor = .clear
+      // `kanaInput.alphabet` must be set above so the leading "あ"/"ア" badge matches the script.
+      updateAnswerFieldStyle()
+      answerField.placeholder = taskTypePlaceholder
+
       answerField.useJapaneseKeyboard = Settings
         .autoSwitchKeyboard && session.activeTaskType == .reading
 
       // The SRS dots are only visible in the dots style, but they're set in the bubble style too
       // because the level-up animation explodes them.
-      levelLabel.alpha = Settings.srsLevelIndicatorStyle == .dots ? 1 : 0
-      if Settings.srsLevelIndicatorStyle != .none {
-        levelLabel.attributedText = getDots(stage: session.activeAssignment.srsStage)
-      } else {
-        levelLabel.attributedText = nil
-      }
+      updateLevelLabelDots(updateAlpha: true)
 
       let setupContextFunc = {
         (ctx: AnimationContext) in
@@ -1439,6 +1542,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     } else if !shown {
       addSynonymButton.alpha = 0.0
     }
+    isRevealAnswerButtonShown = false
     revealAnswerButton.alpha = 0.0
     previousSubjectLabel?.alpha = shown ? 0.0 : 1.0
     previousSubjectButton.alpha = shown ? 0.0 : 1.0
@@ -1451,6 +1555,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       .setContentOffset(CGPoint(x: 0, y: -subjectDetailsView.contentInset.top), animated: false)
 
     UIView.commitAnimations()
+    updateAnswerFieldStyle()
     updateShortcutHintBar()
   }
 
@@ -1715,6 +1820,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     answerField.textColor = TKMStyle.Color.label
     answerField.isEnabled = true
     unlockAnswerField()
+    updateAnswerFieldStyle()
     updateShortcutHintBar()
     answerField.becomeFirstResponder()
   }
@@ -1855,9 +1961,11 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Otherwise show the correct answer.
     if !Settings.showAnswerImmediately, !isAnkiModeActiveForCurrentTask {
+      isRevealAnswerButtonShown = true
       revealAnswerButton.isHidden = false
       isShowingWrongAnswer = true
       answerField.tintColor = .clear
+      updateAnswerFieldStyle()
       updateShortcutHintBar()
       UIView.animate(withDuration: animationDuration,
                      animations: {
