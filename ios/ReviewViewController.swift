@@ -283,6 +283,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private let levelChip = PillLabel()
   private let srsChip = PillLabel()
   private let chips = UIStackView()
+  private var previousSubjectCenterYConstraint: NSLayoutConstraint!
+  private var previousSubjectBottomConstraint: NSLayoutConstraint!
   // How far the subject's bottom edge is lifted so it's centred in the space above the chips,
   // rather than over them. Zero when there are no chips or the subject details are shown.
   private var chipsInset: CGFloat = 0
@@ -724,20 +726,26 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     ])
 
     // The previous subject pill sits in line with the chips, instead of a fixed distance above the
-    // prompt.
+    // prompt. When all chips are hidden, pin its bottom directly to the same bottom margin so it
+    // doesn't drop down to the collapsed stack view's center.
     for constraint in view.constraints where
       (constraint.secondItem as? UIView) == previousSubjectButton &&
       constraint.secondAttribute == .bottom {
       constraint.isActive = false
     }
-    previousSubjectButton.centerYAnchor.constraint(equalTo: chips.centerYAnchor).isActive = true
+    previousSubjectCenterYConstraint =
+      previousSubjectButton.centerYAnchor.constraint(equalTo: chips.centerYAnchor)
+    previousSubjectBottomConstraint =
+      previousSubjectButton.bottomAnchor.constraint(equalTo: questionBackground.bottomAnchor,
+                                                    constant: -kChipsBottomMargin)
+    previousSubjectCenterYConstraint.isActive = true
   }
 
   private func updateChips() {
     guard let assignment = session.activeAssignment else { return }
-    // Practice items have no level. The SRS stage is only shown if the user asked for the SRS
-    // level indicator, since knowing it can bias the answer.
-    levelChip.isHidden = assignment.level <= 0
+    // Practice items have no level. The WaniKani level and SRS stage chips can be hidden in
+    // settings to avoid biasing answers.
+    levelChip.isHidden = !Settings.showWaniKaniLevelIndicator || assignment.level <= 0
     levelChip.text = "Level \(assignment.level)"
     srsChip.isHidden = Settings.srsLevelIndicatorStyle != .bubble
     srsChip.text = assignment.srsStage.description
@@ -746,6 +754,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   private func updateChipsInset(subjectDetailsShown: Bool) {
     let hasChips = !levelChip.isHidden || !srsChip.isHidden
+    if hasChips {
+      previousSubjectBottomConstraint.isActive = false
+      previousSubjectCenterYConstraint.isActive = true
+    } else {
+      previousSubjectCenterYConstraint.isActive = false
+      previousSubjectBottomConstraint.isActive = true
+    }
     if hasChips, !subjectDetailsShown {
       let chipsHeight = chips.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height
       chipsInset = kChipsBottomMargin + chipsHeight
@@ -1625,6 +1640,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     waves.isHidden = !Settings.showWavesBackground
     if subjectDetailsView.isHidden {
       updateViewForCurrentTask(updateFirstResponder: false)
+    } else {
+      updateChips()
     }
   }
 

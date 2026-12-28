@@ -45,6 +45,11 @@ class ReviewQuickSettingsDisplayMenu: ReviewQuickSettingsTable {
                                                             delegate: self.delegate),
                               animated: true)
       })
+    model.add(CheckmarkModelItem(style: .default, title: "WaniKani level indicator",
+                                 on: Settings.showWaniKaniLevelIndicator) { [weak self] on in
+        Settings.showWaniKaniLevelIndicator = on
+        self?.delegate?.quickSettingsChanged()
+      })
     model.add(BasicModelItem(style: .default, title: "Fonts",
                              subtitle: nil, accessoryType: .disclosureIndicator) {
         [unowned self] in
