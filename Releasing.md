@@ -73,6 +73,14 @@ Connect starts requiring different sizes, change the simulators in `scripts/snap
 `expectedPixelSizes` in that file. It needs the iOS simulator runtime that's pinned in
 `scripts/snapshot-tests.sh`.
 
+App Store Connect rejects the iOS app without an Apple Watch screenshot. The script doesn't make
+that one, so if the Watch app's appearance changes, replace
+`fastlane/screenshots/en-AU/Watch-01_settings.png` by hand:
+
+1.  Run the `Tsurukame Complication` scheme on a 46mm Apple Watch simulator, paired with an iPhone
+    simulator that's logged in to Tsurukame so that the Watch app has data to show.
+2.  `xcrun simctl io $WATCH_UDID screenshot fastlane/screenshots/en-AU/Watch-01_settings.png`
+
 ## Make a new release
 
 1.  `fastlane release`. This builds the iOS and Mac apps, then uploads each one with its release
