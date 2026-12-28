@@ -26,11 +26,11 @@ private enum SettingsSidebarCategory: Hashable {
 
 class SettingsViewController: SettingsTableViewController, TKMViewController {
   private var services: TKMServices!
+  private let nd = NotificationDispatcher()
   private var model: TableModel?
   private var versionIndexPath: IndexPath?
   private var notificationHandler: ((Bool) -> Void)?
   private var selectedCategory: SettingsSidebarCategory? = .appearance
-  private let nd = NotificationDispatcher()
   var onSelectDetail: ((UIViewController) -> Void)?
 
   func setup(services: TKMServices) {
@@ -45,9 +45,14 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    nd.add(name: .userAvatarChanged) { [weak self] _ in
-      self?.rerender()
+    let refreshIfVisible: (Notification) -> Void = { [weak self] _ in
+      guard let self = self, self.services?.localCachingClient != nil,
+            self.view.window != nil else { return }
+      self.rerender()
     }
+    nd.add(name: .lccUserInfoChanged, using: refreshIfVisible)
+    nd.add(name: .lccSRSCategoryCountsChanged, using: refreshIfVisible)
+    nd.add(name: .userAvatarChanged, using: refreshIfVisible)
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -99,8 +104,10 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
     let user = services.localCachingClient.getUserInfo()
     let hasUser = user != nil
     if let user = user {
+      let guruKanji = services.localCachingClient.guruKanjiCount
       model.addSection()
       model.add(SettingsAccountItem(username: user.username, level: Int(user.level),
+                                    guruKanji: guruKanji,
                                     avatarImage: services.userAvatar.currentImage()) {
           [unowned self] in
           let vc = AvatarPickerViewController(avatarStore: self.services.userAvatar)
@@ -304,12 +311,15 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
 private class SettingsAccountItem: TableModelItem {
   let username: String
   let level: Int
+  let guruKanji: Int
   let avatarImage: UIImage
   let tapHandler: (() -> Void)?
 
-  init(username: String, level: Int, avatarImage: UIImage, tapHandler: (() -> Void)? = nil) {
+  init(username: String, level: Int, guruKanji: Int, avatarImage: UIImage,
+       tapHandler: (() -> Void)? = nil) {
     self.username = username
     self.level = level
+    self.guruKanji = guruKanji
     self.avatarImage = avatarImage
     self.tapHandler = tapHandler
   }
@@ -342,6 +352,7 @@ private class SettingsAccountCell: TableModelCell {
     detailLabel.font = UIFontMetrics(forTextStyle: .subheadline)
       .scaledFont(for: UIFont.systemFont(ofSize: 13))
     detailLabel.textColor = TKMStyle.Color.grey33
+    detailLabel.numberOfLines = 0
     for label in [nameLabel, detailLabel] {
       label.adjustsFontForContentSizeCategory = true
     }
@@ -372,7 +383,7 @@ private class SettingsAccountCell: TableModelCell {
 
   override func update() {
     nameLabel.text = item.username
-    detailLabel.text = "Level \(item.level) · WaniKani"
+    detailLabel.text = userLevelSummaryText(level: item.level, guruKanji: item.guruKanji)
     avatar.image = item.avatarImage
     accessibilityIdentifier = "settings.account"
   }

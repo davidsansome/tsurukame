@@ -1549,7 +1549,8 @@ import WaniKaniAPI
         Array(repeating: makeAssignment(type, srsStage: 6), count: guru)
     }
 
-    override func sync(quick _: Bool, progress _: Progress) -> PMKFinalizer {
+    override func sync(quick _: Bool, progress _: Progress,
+                       stageTracker _: SyncStageTracker? = nil) -> PMKFinalizer {
       Promise.value(()).cauterize()
     }
   }

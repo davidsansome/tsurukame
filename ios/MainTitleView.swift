@@ -105,6 +105,6 @@ class MainTitleView: UIView {
     imageView.image = avatarImage
 
     usernameLabel.text = username
-    levelLabel.text = "Level \(level) \u{00B7} \(guruKanji) kanji learned"
+    levelLabel.text = userLevelSummaryText(level: level, guruKanji: guruKanji)
   }
 }

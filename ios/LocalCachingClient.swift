@@ -43,6 +43,70 @@ struct ReviewComposition {
   }
 }
 
+// Tracks the live state of each high-level phase during a full refresh so the UI can present
+// accurate stage feedback alongside the overall `Progress` bar.
+final class SyncStageTracker {
+  enum Stage: Int, CaseIterable {
+    case pendingProgress
+    case subjects
+    case assignmentsAndStats
+  }
+
+  enum State: Equatable {
+    case pending
+    case inProgress
+    case completed
+  }
+
+  private let lock = NSLock()
+  private var states: [Stage: State] = [
+    .pendingProgress: .pending,
+    .subjects: .pending,
+    .assignmentsAndStats: .pending,
+  ]
+  private var onChange: (([Stage: State]) -> Void)?
+
+  func setState(_ state: State, for stage: Stage) {
+    lock.lock()
+    states[stage] = state
+    let hasObserver = onChange != nil
+    lock.unlock()
+
+    guard hasObserver else { return }
+    DispatchQueue.main.async { [weak self] in
+      self?.deliverLatest()
+    }
+  }
+
+  func observe(_ handler: @escaping ([Stage: State]) -> Void) {
+    lock.lock()
+    onChange = handler
+    lock.unlock()
+
+    if Thread.isMainThread {
+      deliverLatest()
+    } else {
+      DispatchQueue.main.async { [weak self] in
+        self?.deliverLatest()
+      }
+    }
+  }
+
+  func clearObserver() {
+    lock.lock()
+    onChange = nil
+    lock.unlock()
+  }
+
+  private func deliverLatest() {
+    lock.lock()
+    let snapshot = states
+    let handler = onChange
+    lock.unlock()
+    handler?(snapshot)
+  }
+}
+
 private func postNotificationOnMainQueue(_ notification: Notification.Name) {
   DispatchQueue.main.async {
     NotificationCenter.default.post(name: notification, object: nil)
@@ -1473,7 +1537,8 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     }
   }
 
-  func sync(quick: Bool, progress: Progress) -> PMKFinalizer {
+  func sync(quick: Bool, progress: Progress,
+            stageTracker: SyncStageTracker? = nil) -> PMKFinalizer {
     guard !busySyncing && reachability.isReachable() else {
       // Set isFinished to true so the caller knows we didn't do any work.
       progress.totalUnitCount = 1
@@ -1514,16 +1579,28 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
       }
     }
 
-    return when(fulfilled: [
+    let hasPendingUploads = !pendingProgress.isEmpty || !pendingStudyMaterials.isEmpty
+    stageTracker?.setState(hasPendingUploads ? .inProgress : .completed, for: .pendingProgress)
+    stageTracker?.setState(.inProgress, for: .subjects)
+    stageTracker?.setState(.pending, for: .assignmentsAndStats)
+
+    let uploadPromise = when(fulfilled: [
       sendPendingProgress(pendingProgress, progress: childProgress(Int64(pendingProgress.count))),
       sendPendingStudyMaterials(pendingStudyMaterials,
                                 progress: childProgress(Int64(pendingStudyMaterials.count))),
+    ]).done {
+      stageTracker?.setState(.completed, for: .pendingProgress)
+    }
 
-      // Fetch subjects before fetching anything else - we need to know subject levels to use them
-      // in assignment protos.
-      fetchSubjects(progress: childProgress(subjectProgressUnits)),
-    ]).then { _ in
-      when(fulfilled: [
+    // Fetch subjects before fetching anything else - we need to know subject levels to use them
+    // in assignment protos.
+    let subjectsPromise = fetchSubjects(progress: childProgress(subjectProgressUnits)).done {
+      stageTracker?.setState(.completed, for: .subjects)
+    }
+
+    return when(fulfilled: [uploadPromise, subjectsPromise]).then { _ -> Promise<Void> in
+      stageTracker?.setState(.inProgress, for: .assignmentsAndStats)
+      return when(fulfilled: [
         // progress.totalUnitCount takes into account the items in this section when
         // calculating the total things that must be completed.
         // assignmentProgressUnits is accounted for already, but the other items
@@ -1536,7 +1613,9 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
         self.fetchLevelProgression(progress: childProgress(1)),
         self.fetchVoiceActors(progress: childProgress(1)),
         self.fetchReviewStatistics(progress: childProgress(1)),
-      ])
+      ]).done {
+        stageTracker?.setState(.completed, for: .assignmentsAndStats)
+      }
     }.ensure {
       // we need to make sure that our current, local batch of recent mistakes go up to the cloud
       let mergedMistakes = RecentMistakeHandler.mergeMistakes(original: recentMistakes,
