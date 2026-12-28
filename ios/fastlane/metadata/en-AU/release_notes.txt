@@ -7,6 +7,8 @@ Improvements:
 - Add a lesson picker filter for vocabulary that uses kanji readings you've learned.
 - Add WaniKani's radical mnemonic artwork, and allow zooming in on artwork.
 - Add an optional Live Activity showing review progress.
+- Add a choice of profile pictures, or use your own photo. This replaces Gravatar.
+- Add the YuKyokasho Yoko font.
 - Add a setting for how soon incorrect answers are repeated.
 - Add a choice of SRS colors, including a colorblind-safe palette.
 - Various other new settings.
