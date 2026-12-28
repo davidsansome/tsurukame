@@ -247,12 +247,6 @@ final class UserAvatarStore {
     selectBuiltIn(.defaultAvatar)
   }
 
-  func invalidateCache() {
-    lock.withLock {
-      cachedCustomPhoto = nil
-    }
-  }
-
   private func unlockedSelection() -> UserAvatarSelection {
     let key = readSelectionKey()
     if key == Self.customPhotoKey {

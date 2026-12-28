@@ -92,9 +92,14 @@ final class UserAvatarTest: XCTestCase {
     XCTAssertFalse(store.selection.isDefault)
     XCTAssertTrue(FileManager.default.fileExists(atPath: customPhotoURL.path))
 
-    // Reload from disk with cold cache and verify square target dimensions.
-    store.invalidateCache()
-    let reloaded = store.currentImage()
+    // Reload from disk via a fresh store with cold cache and verify square target dimensions.
+    let reloadedStore = UserAvatarStore(customPhotoURL: customPhotoURL,
+                                        readSelectionKey: { [unowned self] in self.storedKey },
+                                        writeSelectionKey: { [unowned self] in
+                                          self.storedKey = $0
+                                        },
+                                        notificationCenter: notificationCenter)
+    let reloaded = reloadedStore.currentImage()
     XCTAssertEqual(reloaded.size.width * reloaded.scale, UserAvatarStore.customPhotoPixelSize)
     XCTAssertEqual(reloaded.size.height * reloaded.scale, UserAvatarStore.customPhotoPixelSize)
 
