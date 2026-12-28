@@ -73,13 +73,10 @@ private func copyLabel(_ original: UILabel) -> UILabel {
 }
 
 private func getDots(stage: SRSStage,
-                     traitCollection: UITraitCollection? = nil) -> NSAttributedString? {
+                     traitCollection: UITraitCollection) -> NSAttributedString? {
   let palette = Settings.srsColorPalette
   func resolve(_ color: UIColor) -> UIColor {
-    if let traitCollection = traitCollection {
-      return color.resolvedColor(with: traitCollection)
-    }
-    return color
+    color.resolvedColor(with: traitCollection)
   }
   let apprenticeColor = resolve(TKMStyle.color(forSRSStageCategory: .apprentice, palette: palette))
   let guruColor = resolve(TKMStyle.color(forSRSStageCategory: .guru, palette: palette))
