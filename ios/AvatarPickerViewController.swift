@@ -146,39 +146,44 @@ class AvatarPickerViewController: UIViewController, TKMViewController, UICollect
   // MARK: - PHPickerViewControllerDelegate
 
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-    picker.dismiss(animated: true)
-    guard let itemProvider = results.first?.itemProvider else { return }
+    let avatarStore = self.avatarStore
+    picker.dismiss(animated: true) { [weak self] in
+      guard let self = self, let itemProvider = results.first?.itemProvider else { return }
 
-    let handleLoadedImage: (UIImage?) -> Void = { [weak self] image in
-      guard let self = self else { return }
-      guard let image = image else {
-        DispatchQueue.main.async {
-          self.showPhotoError("Please choose a different image from your photo library.")
+      let handleLoadedImage: (UIImage?, Error?) -> Void = { [weak self] image, error in
+        if let error = error {
+          NSLog("Failed to load picked avatar photo: \(error)")
         }
-        return
-      }
-      DispatchQueue.global(qos: .userInitiated).async {
-        let prepared = UserAvatarStore.prepareCustomPhoto(image)
-        DispatchQueue.main.async {
+        guard let image = image else {
+          DispatchQueue.main.async {
+            self?.showPhotoError("Please choose a different image from your photo library.")
+          }
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
           do {
-            try self.avatarStore.setCustomPhoto(prepared)
+            try avatarStore.setCustomPhoto(image)
           } catch {
-            self.showPhotoError("Unable to save the selected photo.")
+            NSLog("Failed to save custom avatar photo: \(error)")
+            DispatchQueue.main.async {
+              self?.showPhotoError("Unable to save the selected photo.")
+            }
           }
         }
       }
-    }
 
-    if itemProvider.canLoadObject(ofClass: UIImage.self) {
-      itemProvider.loadObject(ofClass: UIImage.self) { object, _ in
-        handleLoadedImage(object as? UIImage)
+      if itemProvider.canLoadObject(ofClass: UIImage.self) {
+        itemProvider.loadObject(ofClass: UIImage.self) { object, error in
+          handleLoadedImage(object as? UIImage, error)
+        }
+      } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+        itemProvider
+          .loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, error in
+            handleLoadedImage(data.flatMap(UIImage.init(data:)), error)
+          }
+      } else {
+        self.showPhotoError("The selected item isn't a supported image format.")
       }
-    } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-      itemProvider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-        handleLoadedImage(data.flatMap(UIImage.init(data:)))
-      }
-    } else {
-      showPhotoError("The selected item isn't a supported image format.")
     }
   }
 

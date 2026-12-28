@@ -305,10 +305,19 @@ protocol SettingProtocol {
       UserDefaults.standard.removeObject(forKey: legacyKey)
     }
 
-    // Gravatar support has been replaced with local avatars.
+    // Gravatar support and Haneke image caching have been replaced with local avatars.
     let legacyGravatarKey = "gravatarCustomEmail"
     if UserDefaults.standard.object(forKey: legacyGravatarKey) != nil {
       UserDefaults.standard.removeObject(forKey: legacyGravatarKey)
+    }
+    if let cachesDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+      let legacyHanekeCache = cachesDir.appendingPathComponent("com.hpique.haneke",
+                                                               isDirectory: true)
+      if FileManager.default.fileExists(atPath: legacyHanekeCache.path) {
+        DispatchQueue.global(qos: .utility).async {
+          try? FileManager.default.removeItem(at: legacyHanekeCache)
+        }
+      }
     }
   }
 }

@@ -102,8 +102,16 @@ enum BuiltInAvatar: String, CaseIterable {
   }
 
   var image: UIImage {
-    UIImage(named: assetName, in: Bundle(for: UserAvatarStore.self), compatibleWith: nil) ??
-      UIImage()
+    if let image = UIImage(named: assetName,
+                           in: Bundle(for: UserAvatarStore.self),
+                           compatibleWith: nil) {
+      return image
+    }
+    assertionFailure("Missing bundled avatar asset: \(assetName)")
+    if self != .defaultAvatar {
+      return Self.defaultAvatar.image
+    }
+    return UIImage()
   }
 }
 
@@ -134,6 +142,7 @@ final class UserAvatarStore {
   static let customPhotoKey = "custom"
   static let customPhotoPixelSize: CGFloat = 320
 
+  private let lock = NSLock()
   private let customPhotoURL: URL
   private let readSelectionKey: () -> String
   private let writeSelectionKey: (String) -> Void
@@ -158,6 +167,76 @@ final class UserAvatarStore {
   }
 
   var selection: UserAvatarSelection {
+    lock.withLock {
+      unlockedSelection()
+    }
+  }
+
+  func currentImage() -> UIImage {
+    let snapshot: (selection: UserAvatarSelection, cached: UIImage?) = lock.withLock {
+      (unlockedSelection(), cachedCustomPhoto)
+    }
+    switch snapshot.selection {
+    case let .builtIn(avatar):
+      return avatar.image
+    case .customPhoto:
+      if let cached = snapshot.cached {
+        return cached
+      }
+      guard let data = try? Data(contentsOf: customPhotoURL),
+            let image = UIImage(data: data) else {
+        return BuiltInAvatar.defaultAvatar.image
+      }
+      lock.withLock {
+        if unlockedSelection() == .customPhoto {
+          cachedCustomPhoto = image
+        }
+      }
+      return image
+    }
+  }
+
+  // Selecting a built-in avatar intentionally deletes any previously stored custom photo so
+  // unused personal images are not left behind on disk.
+  func selectBuiltIn(_ avatar: BuiltInAvatar) {
+    lock.withLock {
+      writeSelectionKey(avatar.rawValue)
+      cachedCustomPhoto = nil
+      removeCustomPhotoFileIfPresent()
+    }
+    postChangedNotification()
+  }
+
+  func setCustomPhoto(_ image: UIImage) throws {
+    guard image.size.width > 0, image.size.height > 0 else {
+      throw UserAvatarError.failedToEncodeImage
+    }
+    let prepared = Self.prepareCustomPhoto(image)
+    guard let data = prepared.jpegData(compressionQuality: 0.9) else {
+      throw UserAvatarError.failedToEncodeImage
+    }
+    try lock.withLock {
+      let parentDir = customPhotoURL.deletingLastPathComponent()
+      try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+      try data.write(to: customPhotoURL,
+                     options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+      cachedCustomPhoto = prepared
+      writeSelectionKey(Self.customPhotoKey)
+    }
+    postChangedNotification()
+  }
+
+  func resetToDefault() {
+    selectBuiltIn(.defaultAvatar)
+  }
+
+  func invalidateCache() {
+    lock.withLock {
+      cachedCustomPhoto = nil
+    }
+  }
+
+  private func unlockedSelection() -> UserAvatarSelection {
     let key = readSelectionKey()
     if key == Self.customPhotoKey {
       if cachedCustomPhoto != nil || FileManager.default.fileExists(atPath: customPhotoURL.path) {
@@ -169,51 +248,6 @@ final class UserAvatarStore {
       return .builtIn(builtIn)
     }
     return .builtIn(.defaultAvatar)
-  }
-
-  func currentImage() -> UIImage {
-    switch selection {
-    case let .builtIn(avatar):
-      return avatar.image
-    case .customPhoto:
-      if let cached = cachedCustomPhoto {
-        return cached
-      }
-      if let data = try? Data(contentsOf: customPhotoURL),
-         let image = UIImage(data: data) {
-        cachedCustomPhoto = image
-        return image
-      }
-      return BuiltInAvatar.defaultAvatar.image
-    }
-  }
-
-  func selectBuiltIn(_ avatar: BuiltInAvatar) {
-    removeCustomPhotoFileIfPresent()
-    cachedCustomPhoto = nil
-    writeSelectionKey(avatar.rawValue)
-    postChangedNotification()
-  }
-
-  func setCustomPhoto(_ image: UIImage) throws {
-    let prepared = Self.prepareCustomPhoto(image)
-    guard let data = prepared.jpegData(compressionQuality: 0.9) else {
-      throw UserAvatarError.failedToEncodeImage
-    }
-    let parentDir = customPhotoURL.deletingLastPathComponent()
-    try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
-    try data.write(to: customPhotoURL, options: .atomic)
-    cachedCustomPhoto = prepared
-    writeSelectionKey(Self.customPhotoKey)
-    postChangedNotification()
-  }
-
-  func resetToDefault() {
-    selectBuiltIn(.defaultAvatar)
-  }
-
-  func invalidateCache() {
-    cachedCustomPhoto = nil
   }
 
   // Center-crops and scales an arbitrary photo to a square 1x bitmap while normalizing orientation.

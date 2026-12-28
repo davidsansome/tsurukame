@@ -109,4 +109,54 @@ final class UserAvatarTest: XCTestCase {
     storedKey = UserAvatarStore.customPhotoKey
     XCTAssertEqual(store.selection, .builtIn(.orizuru))
   }
+
+  func testSelectBuiltInRemovesExistingCustomPhotoFile() throws {
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100))
+    let photo = renderer.image { ctx in
+      UIColor.systemOrange.setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 100, height: 100))
+    }
+
+    try store.setCustomPhoto(photo)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: customPhotoURL.path))
+
+    store.selectBuiltIn(.ramenBowl)
+    XCTAssertEqual(store.selection, .builtIn(.ramenBowl))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: customPhotoURL.path))
+  }
+
+  func testSetCustomPhotoRejectsEmptyImageWithoutChangingSelection() {
+    store.selectBuiltIn(.kitsune)
+    XCTAssertThrowsError(try store.setCustomPhoto(UIImage()))
+    XCTAssertEqual(store.selection, .builtIn(.kitsune))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: customPhotoURL.path))
+  }
+
+  func testBackgroundSetCustomPhotoPostsNotificationOnMainThread() {
+    let expectation = expectation(description: "userAvatarChanged posted on main thread")
+    let token = notificationCenter.addObserver(forName: .userAvatarChanged,
+                                               object: store,
+                                               queue: nil) { _ in
+      XCTAssertTrue(Thread.isMainThread)
+      expectation.fulfill()
+    }
+    defer { notificationCenter.removeObserver(token) }
+
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 80))
+    let photo = renderer.image { ctx in
+      UIColor.systemIndigo.setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 80, height: 80))
+    }
+
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        try self.store.setCustomPhoto(photo)
+      } catch {
+        XCTFail("Unexpected error saving custom photo: \(error)")
+      }
+    }
+
+    wait(for: [expectation], timeout: 2.0)
+    XCTAssertEqual(store.selection, .customPhoto)
+  }
 }
