@@ -294,6 +294,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   private func logout(_: Notification?) {
     Settings.userApiToken = ""
     Settings.userEmailAddress = ""
+    services.userAvatar.resetToDefault()
     services.localCachingClient.clearAllDataAndClose()
     services.localCachingClient = nil
 

@@ -521,6 +521,7 @@ class SettingsSplitViewController: UISplitViewController, UISplitViewControllerD
     categoriesVC.setup(services: services)
 
     let initialDetail = StoryboardScene.AppSettings.initialScene.instantiate()
+    initialDetail.avatarStore = services.userAvatar
     detailNavController = UINavigationController(rootViewController: initialDetail)
 
     super.init(style: .doubleColumn)
@@ -707,6 +708,9 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
       self?.updateUserInfo()
       self?.reloadItems(selectCurrent: true)
     }
+    nd.add(name: .userAvatarChanged) { [weak self] _ in
+      self?.updateUserInfo()
+    }
   }
 
   private func setupHeader() {
@@ -863,7 +867,7 @@ private class SidebarViewController: UIViewController, UICollectionViewDelegate 
     let guruKanji = services.localCachingClient?.guruKanjiCount ?? 0
     usernameLabel.text = user.username
     levelLabel.text = userLevelSummaryText(level: Int(user.level), guruKanji: guruKanji)
-    services.imageLoader.load(url: currentUserProfileImageURL(), into: avatarView)
+    avatarView.image = services.userAvatar.currentImage()
   }
 
   private func reloadItems(selectCurrent: Bool) {

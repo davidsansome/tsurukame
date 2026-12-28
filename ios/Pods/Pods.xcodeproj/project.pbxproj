@@ -19,342 +19,277 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
-		01A00817549F7DC982C98777FA5CB78E /* UIViewController+MMDrawerController.h in Headers */ = {isa = PBXBuildFile; fileRef = 908D41CC4BAEBBC7BBE5BFD20693AFB2 /* UIViewController+MMDrawerController.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		0445071C924C48AA6F6D777FC28E842A /* UIView+Haneke.m in Sources */ = {isa = PBXBuildFile; fileRef = B3B15A24689CCC9FE549B2344AC5861B /* UIView+Haneke.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		07001AC0996BE60A300662B816A2F12C /* FMDatabasePool.m in Sources */ = {isa = PBXBuildFile; fileRef = 47817B57F4CE69E53C1FF3E7E3A58A44 /* FMDatabasePool.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
-		075DDA33AB918095CEF4615D052F7037 /* URLSessionHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB169D3ED1A1EE11A8D8BAE792EE0CD1 /* URLSessionHook.swift */; };
+		01A00817549F7DC982C98777FA5CB78E /* UIViewController+MMDrawerController.h in Headers */ = {isa = PBXBuildFile; fileRef = B22DD9BFC7387ED1EB14AEE3915C8CFF /* UIViewController+MMDrawerController.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		07001AC0996BE60A300662B816A2F12C /* FMDatabasePool.m in Sources */ = {isa = PBXBuildFile; fileRef = 5410180E0FB06AEA0030B7762C3CF9B9 /* FMDatabasePool.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
+		075DDA33AB918095CEF4615D052F7037 /* URLSessionHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F5D1B497D1538FDD80BFA91CF3F128 /* URLSessionHook.swift */; };
+		0D18D606DC75CD1521365475FD407C39 /* Pods-Tsurukame-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 70B8D6E9176F93769F982B8F57E0EA42 /* Pods-Tsurukame-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		0D492DB3E60F1D87880D0639EB9A07C8 /* Pods-Tests-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 511F7601847E37FA4FC1A351E6004DA3 /* Pods-Tests-dummy.m */; };
 		12944889D9205B2C740982C5553D53CA /* Pods-SnapshotTests-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 2084EA816E869C24D4C4E18985137BB2 /* Pods-SnapshotTests-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		15FBF75FE579EE4886372EA933BFA8C1 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		1B12DA66CC8C6793394AFE2E8C76D641 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		1C9A98E6CE42392B577EF8191506B686 /* StubRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F91143802EBDA3D14F35A94ED3E9D96 /* StubRequest.swift */; };
-		23A4B97780B9A7F41A853D824DE74872 /* MMDrawerController.h in Headers */ = {isa = PBXBuildFile; fileRef = C0A726882394701C6BB583959A162019 /* MMDrawerController.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		19A954CEFE8C08B8E3CB9932B5F5D957 /* Pods-FontScreenshotter-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 228F27312876D874E955466B7F0DCAAF /* Pods-FontScreenshotter-dummy.m */; };
+		1B5C7271347B88E07B83AD3690E2EE30 /* Pods-Tsurukame-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = BFB3D47384C380C56A3406ED9FC39097 /* Pods-Tsurukame-dummy.m */; };
+		1C9A98E6CE42392B577EF8191506B686 /* StubRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D86BF69F51BE7DB24352E51647712BF /* StubRequest.swift */; };
+		1CA50CD47012594C0F4861644680F74F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
+		2279FFC0BD71F21EC9E042EE489383A5 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = B62D6BF2D799F4E0E16E8ACE465A8569 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m */; };
+		23A4B97780B9A7F41A853D824DE74872 /* MMDrawerController.h in Headers */ = {isa = PBXBuildFile; fileRef = 0AC876149FCD51A1817163E0CCBB08E9 /* MMDrawerController.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		273838041D3D340E8DE9109523BCA826 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		28B3B43A91F997AF2AADC53C6E8AFECA /* HTTPRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C578EB8691AD1ECFF06606595B840DDE /* HTTPRequest.swift */; };
-		2A6336868230020249F8A92FE01317BE /* Matcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521CC1A31BCCB861D0F51412A5F48CBA /* Matcher.swift */; };
-		2CCA3D634838EB8DF78043A20D06094B /* FMDatabase.m in Sources */ = {isa = PBXBuildFile; fileRef = 89C27FA5987D4CDD8A94BEF19DCC772A /* FMDatabase.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
-		3F55A4FFCD4FB2B207221A75E02CE41B /* FMDatabase.h in Headers */ = {isa = PBXBuildFile; fileRef = C10F872416EBE005DF113DCC516DFEF0 /* FMDatabase.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		40155B624F3137DF64C55941E8193202 /* HNKNetworkFetcher.h in Headers */ = {isa = PBXBuildFile; fileRef = 30DA566BEBFB73553871376350D5F04B /* HNKNetworkFetcher.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		4357ECA551EADF691F31C51AA80CAFF7 /* Reachability-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 9307154ADA39714EF2278456E2008636 /* Reachability-dummy.m */; };
-		4F427E1D6462EB255B195862D792DD42 /* HTTPStubURLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2E5B7FFFFA744C5546554FB938F824 /* HTTPStubURLProtocol.swift */; };
-		54CD9D80C7A3C9EC17A4759FFE6A7A45 /* Pods-Tsurukame-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = BFB3D47384C380C56A3406ED9FC39097 /* Pods-Tsurukame-dummy.m */; };
-		5A1583A1987AED2E6FFF84534BD6399E /* UIImageView+Haneke.m in Sources */ = {isa = PBXBuildFile; fileRef = E9125E675FE481BBB8C2D4EDD7F4EE28 /* UIImageView+Haneke.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		62419824C6C8D21EEE6292E5807A0C9A /* HNKCache.h in Headers */ = {isa = PBXBuildFile; fileRef = C540025596A51D2D9B93DD84FA886F97 /* HNKCache.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		62D5403BC1CCC6F4C581167EAE38312B /* Reachability.h in Headers */ = {isa = PBXBuildFile; fileRef = DB4807370B4A1B5E54DF50D7B818A65B /* Reachability.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		6AFA851D89FF5303D185AC1EED7924FD /* MMDrawerVisualState.m in Sources */ = {isa = PBXBuildFile; fileRef = BE6EA332B20313FEA8EF285E61C3CEF4 /* MMDrawerVisualState.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		6E4ADDCDC2FCF11BF73928CB1AC6FEA0 /* UIButton+Haneke.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F72F19270CA76F3A10D385FCF3A95B1 /* UIButton+Haneke.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		6E655AA0EE8825D12EBF479E455D98BC /* URLHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64BE0A36AF1E61FC29CC8403E94EE99C /* URLHook.swift */; };
-		6EE110DE1AC4629E42B2235ED7F75900 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = B62D6BF2D799F4E0E16E8ACE465A8569 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m */; };
-		707BDB272C7915BA1E883DF2DB4574DF /* Pods-FontScreenshotter-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 228F27312876D874E955466B7F0DCAAF /* Pods-FontScreenshotter-dummy.m */; };
-		75C4FAB2E928D5979638EF1EDF016EDF /* UIViewController+MMDrawerController.m in Sources */ = {isa = PBXBuildFile; fileRef = EE42961BC5F7EA3A3DB3AA8897FD9290 /* UIViewController+MMDrawerController.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		75EC4FAEDD5B7A6611F32C41F60D24ED /* MMDrawerBarButtonItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 1400748694B2FA4AF3805480A6FA4D48 /* MMDrawerBarButtonItem.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		77D7E003C0636F2AA25B062E656D3FC8 /* HNKSimpleFetcher.h in Headers */ = {isa = PBXBuildFile; fileRef = 8E88655926261B0E7F980BB1C39D795F /* HNKSimpleFetcher.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		7C33B31B35D85FAB04A64FC5C200E061 /* HTTPClientHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4EC705B9A9337DE2C2155FAF146F531 /* HTTPClientHook.swift */; };
-		7D79D7E781C382E1E475EC37729F877A /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = D561C3C5CDF28C151135E043AB586E2D /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		7F7980FD9D43035FE788779811792DC4 /* FMDB-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 49FF0576629A0C0C162B766B2BE4DE43 /* FMDB-dummy.m */; };
-		81416F2C5914D7870024A34C238F1C07 /* HNKSimpleFetcher.m in Sources */ = {isa = PBXBuildFile; fileRef = A0D2D4F24C769406472B9356BAD7A904 /* HNKSimpleFetcher.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		850969135122C836F98342B47EE12933 /* FMDB-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 1431C491F2B66ACA172836576AF3AAB3 /* FMDB-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		85665DF69760C012FBD94A2FE75ECBBC /* Reachability.m in Sources */ = {isa = PBXBuildFile; fileRef = 64DE17754A29CE25C5B16915228DCF38 /* Reachability.m */; };
+		28B3B43A91F997AF2AADC53C6E8AFECA /* HTTPRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2576DEE610AE6007C30FD3089F58E090 /* HTTPRequest.swift */; };
+		2A6336868230020249F8A92FE01317BE /* Matcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5973CA954BAF38BE0A4532B054A38C9E /* Matcher.swift */; };
+		2CCA3D634838EB8DF78043A20D06094B /* FMDatabase.m in Sources */ = {isa = PBXBuildFile; fileRef = 5AAC63C136B148DD731E2C3BA23F8AA6 /* FMDatabase.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
+		3F55A4FFCD4FB2B207221A75E02CE41B /* FMDatabase.h in Headers */ = {isa = PBXBuildFile; fileRef = 231CE79C1D07E7A257DF61ACA2CC2206 /* FMDatabase.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		4357ECA551EADF691F31C51AA80CAFF7 /* Reachability-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 304B1BD52F5579D57D04D2A64299EE6A /* Reachability-dummy.m */; };
+		49C6857A56DE36F2BAE541A2A485B075 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
+		4F427E1D6462EB255B195862D792DD42 /* HTTPStubURLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252FFED9E0FF6A72AF4F1607C05209B3 /* HTTPStubURLProtocol.swift */; };
+		5B89D6347EC04D4957ED1BCE2A595DE0 /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = D561C3C5CDF28C151135E043AB586E2D /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		62D5403BC1CCC6F4C581167EAE38312B /* Reachability.h in Headers */ = {isa = PBXBuildFile; fileRef = 43FED7DE2E97086F0CF9C4A2D289D670 /* Reachability.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		6AFA851D89FF5303D185AC1EED7924FD /* MMDrawerVisualState.m in Sources */ = {isa = PBXBuildFile; fileRef = 4E5764C6BC251144473F2DC814D4A87E /* MMDrawerVisualState.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		6CD4775EBC157FFFEBD26882BB42B846 /* Pods-FontScreenshotter-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 267DFCCAAA601F6766542784454E9265 /* Pods-FontScreenshotter-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		6E655AA0EE8825D12EBF479E455D98BC /* URLHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9CD0E38F16143B9C566FFD6B5E9D099 /* URLHook.swift */; };
+		7548C317D8BFF82362FD76A10F7519CC /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
+		75C4FAB2E928D5979638EF1EDF016EDF /* UIViewController+MMDrawerController.m in Sources */ = {isa = PBXBuildFile; fileRef = C577D9DCC99627AED6B36500DA93FE29 /* UIViewController+MMDrawerController.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		75EC4FAEDD5B7A6611F32C41F60D24ED /* MMDrawerBarButtonItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 815D474F5DB9AC0168CF4863BC757626 /* MMDrawerBarButtonItem.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		7C33B31B35D85FAB04A64FC5C200E061 /* HTTPClientHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938507C11B7FABC64135F29A860C5034 /* HTTPClientHook.swift */; };
+		7F7980FD9D43035FE788779811792DC4 /* FMDB-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 64510A5669113B610C54796D52E765FF /* FMDB-dummy.m */; };
+		850969135122C836F98342B47EE12933 /* FMDB-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = DAA5000A98701FC704202EA0E9232175 /* FMDB-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		85665DF69760C012FBD94A2FE75ECBBC /* Reachability.m in Sources */ = {isa = PBXBuildFile; fileRef = 82740B9279DEEF2D849C1C5E7218D032 /* Reachability.m */; };
 		8A6C6A6CED6042EA30958BF0EBD7334F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		8E864AB231C5350DFA6518526B12C7C0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		8FF4328E5133CD6EB0C3E664054C48C2 /* FMResultSet.m in Sources */ = {isa = PBXBuildFile; fileRef = 6A176B51E6965FDB2D6C730224CD1355 /* FMResultSet.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
-		91D90E0A64546F8B20003D978A2278BD /* MMDrawerController-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 08D97127EC17C366465B39E47C59B490 /* MMDrawerController-dummy.m */; };
-		92D26A025DBC16F58350A9C08E914811 /* HNKDiskCache.h in Headers */ = {isa = PBXBuildFile; fileRef = 17C2CF920E188183FEA8EA44C1A61A1F /* HNKDiskCache.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		9519A16D1589A5A7CE9A2AF18E8B5192 /* Hippolyte-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 2006D1DA04BCDEDEA089203B74357FA0 /* Hippolyte-dummy.m */; };
-		97E008011A05E521FF0240432610BDD1 /* MMDrawerVisualState.h in Headers */ = {isa = PBXBuildFile; fileRef = D8AB1717B4145A17DD4E872E46E4AC07 /* MMDrawerVisualState.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		9CEA77DF91284C53BF3CB74347FEBFCD /* StringMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B18C19D28D5B1F5191BC2E03BCE548 /* StringMatcher.swift */; };
-		9DA87C2B30998A18176447424B8846BD /* FMDatabasePool.h in Headers */ = {isa = PBXBuildFile; fileRef = 73F4B9E97927C6457F3559508CFAF0E9 /* FMDatabasePool.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		9E23E89DE48CC886747BA2400DFD94D1 /* MMDrawerController-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = CDB8BC3F7509684D249CF27E71D4D667 /* MMDrawerController-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		A34E3DB6585AA2CE58A724ACE4478A7B /* Haneke.h in Headers */ = {isa = PBXBuildFile; fileRef = 29B873A6AB6E1EBB74BA1F79249B1C52 /* Haneke.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		A3BDC25275CA48C798FAD4153CFB53AA /* HNKDiskFetcher.h in Headers */ = {isa = PBXBuildFile; fileRef = EED9000AE7C3E4924406FC4C36CDD04A /* HNKDiskFetcher.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		A544436E5D87B64BFC1B8E9A8DB74588 /* Hippolyte.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67DD13B4287791E16BEC495A3E0006F2 /* Hippolyte.swift */; };
-		AB78F1315EA1F46F8E075EEC144DE99E /* FMDB.h in Headers */ = {isa = PBXBuildFile; fileRef = 747D2679B39DF0C26BE90C8AD5D7250D /* FMDB.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		AE002A1757A10BFDEE068A8AC21773D0 /* MMDrawerBarButtonItem.h in Headers */ = {isa = PBXBuildFile; fileRef = 181EA561A10FB263BFE1A57618CF2A0E /* MMDrawerBarButtonItem.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		B0B1E56E29D2C8168F976110CC8BDD56 /* Haneke-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 955357104D6B9BFCFA3B43A950E28C29 /* Haneke-dummy.m */; };
-		B79A3716D7064F24CF694D0BB472100E /* RegexMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2D94E67F6336C9859BEC224C170A3F /* RegexMatcher.swift */; };
+		8FF4328E5133CD6EB0C3E664054C48C2 /* FMResultSet.m in Sources */ = {isa = PBXBuildFile; fileRef = D731095472CF5366F2CE7A430807BC0E /* FMResultSet.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
+		91D90E0A64546F8B20003D978A2278BD /* MMDrawerController-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 768919621D6742D7B8B0E43545C7D5DF /* MMDrawerController-dummy.m */; };
+		9519A16D1589A5A7CE9A2AF18E8B5192 /* Hippolyte-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 3707F20AACBA56530E0E31049DAA5771 /* Hippolyte-dummy.m */; };
+		97E008011A05E521FF0240432610BDD1 /* MMDrawerVisualState.h in Headers */ = {isa = PBXBuildFile; fileRef = 6142E515D7E2CC66A6FA9A95B67FCFD2 /* MMDrawerVisualState.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		9CEA77DF91284C53BF3CB74347FEBFCD /* StringMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19ED71A46B92096AE5587897C3108866 /* StringMatcher.swift */; };
+		9DA87C2B30998A18176447424B8846BD /* FMDatabasePool.h in Headers */ = {isa = PBXBuildFile; fileRef = 8582E23DF901FF57D93ADFC3C407D487 /* FMDatabasePool.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		9E23E89DE48CC886747BA2400DFD94D1 /* MMDrawerController-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 5BE80CB1E733F87A59B44DF35DA4B355 /* MMDrawerController-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		A544436E5D87B64BFC1B8E9A8DB74588 /* Hippolyte.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA6F616D3D96166686529E905188FA1 /* Hippolyte.swift */; };
+		AB78F1315EA1F46F8E075EEC144DE99E /* FMDB.h in Headers */ = {isa = PBXBuildFile; fileRef = A375B84E9E874299A92A9FFF2AD9810E /* FMDB.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		AE002A1757A10BFDEE068A8AC21773D0 /* MMDrawerBarButtonItem.h in Headers */ = {isa = PBXBuildFile; fileRef = A434403B354C3AD11A1690A7A4109820 /* MMDrawerBarButtonItem.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		B79A3716D7064F24CF694D0BB472100E /* RegexMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16C5D114B5F3AD9FF7F0FC99BDE9E65A /* RegexMatcher.swift */; };
 		B7BC36F9B98B892E50D9AA47C3133F7F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		BBD63CEBE80028553231E8FE114763C8 /* Reachability-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 17C3E587B77614AE8820E09F39FCE4ED /* Reachability-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		BBD63CEBE80028553231E8FE114763C8 /* Reachability-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = EFCA70D190B859D7F1FBC6D114766F68 /* Reachability-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		BCC8BA4E9376D97493B21F57C92C7603 /* Pods-SnapshotTests-dummy.m in Sources */ = {isa = PBXBuildFile; fileRef = 1928ABD6071ACF5BA30A4FC85DE3FE12 /* Pods-SnapshotTests-dummy.m */; };
-		C6BE827196AC3A65AA958A99621BB174 /* DataMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0077DB9C140816A1E5FC9DD4ED7B5 /* DataMatcher.swift */; };
-		C9DD4D212CEA235BE8A5C3E0B14812F2 /* FMDatabaseQueue.h in Headers */ = {isa = PBXBuildFile; fileRef = 1115BCCB061721938B6A23AAE7F2F5F1 /* FMDatabaseQueue.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		CDE2339BF7557C6B0931957E4C8747AD /* JSONMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2130CAC0BA3A55736E4DB497E5C2C7CA /* JSONMatcher.swift */; };
-		CF6A7919DB96BDAFD49CD080B5148746 /* UIButton+Haneke.h in Headers */ = {isa = PBXBuildFile; fileRef = C2F3B0BFDE8504D58F183F24255E8580 /* UIButton+Haneke.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D18799C287CD501E5FF8325EEB66D38B /* UIImageView+Haneke.h in Headers */ = {isa = PBXBuildFile; fileRef = 72F38956080E7193BA81704D33F6685F /* UIImageView+Haneke.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D2AE6FAE64E639D5CF3178854EF5DE10 /* Pods-Tsurukame-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 70B8D6E9176F93769F982B8F57E0EA42 /* Pods-Tsurukame-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D3B97DA16DB95131BCF83DA774F267B5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
+		C6BE827196AC3A65AA958A99621BB174 /* DataMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47ADD2B128C34A93F2A27D74D32CF847 /* DataMatcher.swift */; };
+		C9DD4D212CEA235BE8A5C3E0B14812F2 /* FMDatabaseQueue.h in Headers */ = {isa = PBXBuildFile; fileRef = 628E7C511E9D2C7F5315A75CAA67FD9A /* FMDatabaseQueue.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		CDE2339BF7557C6B0931957E4C8747AD /* JSONMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B38003D6313AAB9CF0A508356E6982 /* JSONMatcher.swift */; };
 		D572C5ED2BA92061D3F7ADB527D9084A /* Pods-Tests-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 4FC75F5BD8CC55ABB6A1C56D44EE08BF /* Pods-Tests-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D59E90493967BB2F6751379428D479A4 /* FMDatabaseAdditions.m in Sources */ = {isa = PBXBuildFile; fileRef = 2C7048224A1CCCC29D1394CA948EF40B /* FMDatabaseAdditions.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
-		D5A6CD9C44384F720C123CE2A20D060D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		D636E948E44A187D9BE0F6BAD1ABC899 /* UIView+Haneke.h in Headers */ = {isa = PBXBuildFile; fileRef = 8E699DD706897D8173110CEEC1702510 /* UIView+Haneke.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D84B85401B18580DF289197D32193F0A /* Haneke-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = D73FD3CF4AA5FFBFD47185FD34692DBF /* Haneke-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		D8C7DF3465D34CE3DD0D06287D308EB4 /* MMDrawerController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5EFABAACC018EF54E01C5735A750B9A1 /* MMDrawerController.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		D59E90493967BB2F6751379428D479A4 /* FMDatabaseAdditions.m in Sources */ = {isa = PBXBuildFile; fileRef = 86C3F9536D6F5DBA7CFDEB368CC46FAB /* FMDatabaseAdditions.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
+		D8C7DF3465D34CE3DD0D06287D308EB4 /* MMDrawerController.m in Sources */ = {isa = PBXBuildFile; fileRef = D93B8B47623EC1F2C7C2EF047368845C /* MMDrawerController.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
 		D9D91970E5EE966851C05054D2FF4A85 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		DE42436E61451BFA0D2406564C90CE0D /* MMDrawerController+Subclass.h in Headers */ = {isa = PBXBuildFile; fileRef = 01A856CFB1FD0563E63723F0D95D1F59 /* MMDrawerController+Subclass.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		DFA5AE4763E40E994BEEE491C22B4AA8 /* FMResultSet.h in Headers */ = {isa = PBXBuildFile; fileRef = D92EDD20F9557580165AE8C00774CCE5 /* FMResultSet.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		E084CE453554BD5968A4F7FCC61CB58F /* StubResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD887A33A0971E78A27F586E3E1C65F3 /* StubResponse.swift */; };
-		E21DF3AD399808BA5C1D32258020CF4B /* HNKNetworkFetcher.m in Sources */ = {isa = PBXBuildFile; fileRef = 9E142F9032F763E6385457E5EE6B2D6D /* HNKNetworkFetcher.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		E7AA40BC8CDF9A3AAAB393F60C96840E /* HNKCache.m in Sources */ = {isa = PBXBuildFile; fileRef = 631E72E5E97BC942B17F5CA37915E1AB /* HNKCache.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		DE42436E61451BFA0D2406564C90CE0D /* MMDrawerController+Subclass.h in Headers */ = {isa = PBXBuildFile; fileRef = 50D8014580FEB1C8F40DBCBA7439ECD1 /* MMDrawerController+Subclass.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		DFA5AE4763E40E994BEEE491C22B4AA8 /* FMResultSet.h in Headers */ = {isa = PBXBuildFile; fileRef = E97D1D833EA4E6923850ADBB06CCA2B5 /* FMResultSet.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		E084CE453554BD5968A4F7FCC61CB58F /* StubResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = D596B29E28440E501A3F69472A339688 /* StubResponse.swift */; };
 		E87ACD27F8108486B2EB7C922E0E7F26 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */; };
-		E8EE98DD0FA7CBA5FA488195BFC662FF /* FMDatabaseAdditions.h in Headers */ = {isa = PBXBuildFile; fileRef = 82193B2CE57945ADF1B1F181632FDE00 /* FMDatabaseAdditions.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		E98083761EBA9E95BB282A3CE84040C3 /* Pods-FontScreenshotter-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 267DFCCAAA601F6766542784454E9265 /* Pods-FontScreenshotter-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		EA6FC0905CA690F2589D8FBD660AB295 /* HNKDiskCache.m in Sources */ = {isa = PBXBuildFile; fileRef = 40D0FBFAD7398FCD0AD25AFA257E5175 /* HNKDiskCache.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
-		ED0F1C8B178F524A3345D52971B73CB6 /* Hippolyte-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = 9D1364D97AF08534D217B9AFDF20E531 /* Hippolyte-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		ED114775C24CFF87F53938B0634B7136 /* FMDatabaseQueue.m in Sources */ = {isa = PBXBuildFile; fileRef = C9714F139D0350B4F6C40CB9A1CC3C16 /* FMDatabaseQueue.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
-		EEC22CFD37277C5E5A4946BE8C172786 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BE894DF557E0EA60DAA4E9801D4D1BA0 /* PrivacyInfo.xcprivacy */; };
-		F732D89CBDA058A1C6C6402F7CB4E134 /* URL+HippolyteAdditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F3ADA08D4013154F0F81B0FC2CD903 /* URL+HippolyteAdditions.swift */; };
-		FB1FEB7A09A5B7306B925CD04039B777 /* HNKDiskFetcher.m in Sources */ = {isa = PBXBuildFile; fileRef = CDEE6C018754E649FD31F3A836B5E0F8 /* HNKDiskFetcher.m */; settings = {COMPILER_FLAGS = "-w -Xanalyzer -analyzer-disable-all-checks"; }; };
+		E8EE98DD0FA7CBA5FA488195BFC662FF /* FMDatabaseAdditions.h in Headers */ = {isa = PBXBuildFile; fileRef = FDDBACFE09E370E048FB4BD75928947F /* FMDatabaseAdditions.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		ED0F1C8B178F524A3345D52971B73CB6 /* Hippolyte-umbrella.h in Headers */ = {isa = PBXBuildFile; fileRef = F080B2AC2DE1969D3158FAF69412A094 /* Hippolyte-umbrella.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		ED114775C24CFF87F53938B0634B7136 /* FMDatabaseQueue.m in Sources */ = {isa = PBXBuildFile; fileRef = EF153F33513782C5DB1330E2004FD01D /* FMDatabaseQueue.m */; settings = {COMPILER_FLAGS = "-DOS_OBJECT_USE_OBJC=0"; }; };
+		F06FF081ED0691052C04608A56CA7861 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EBD500AFF2F2D71165DBE02D5DC760E9 /* PrivacyInfo.xcprivacy */; };
+		F732D89CBDA058A1C6C6402F7CB4E134 /* URL+HippolyteAdditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A6806152EE5BD8CE22F4C3E44F5F14 /* URL+HippolyteAdditions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		0D42F272A0556355A66DC2AEC12DA234 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 1E798429DCFA7906F6625CCFC1088744;
-			remoteInfo = SwiftGen;
-		};
-		2DC8C17207E4C1796BD6ECA206CB9009 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 2C9A5F8A858F52F887AA611BDFFC1CD7;
-			remoteInfo = "Pods-Tsurukame";
-		};
-		4294BB366899FD8DD8EF1E63A79A127C /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A16819DBD2600CEB461E12867FDD30DE;
-			remoteInfo = Haneke;
-		};
-		51C43D4E88F92E7A62ECCF8FBC08034F /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = C7E4C2A7FC80BA612284F4B22564355F;
-			remoteInfo = MMDrawerController;
-		};
-		60E74EA30CBB28AF101530FDDCA318A0 /* PBXContainerItemProxy */ = {
+		06B5936B906003A78F285F622A28BD9A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = CAA047C0F5E4106F3904E8497FA17F97;
 			remoteInfo = Reachability;
 		};
-		729DD3F93CD8EFEECA746E35CE5BB1F3 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = CAA047C0F5E4106F3904E8497FA17F97;
-			remoteInfo = Reachability;
-		};
-		7D897B8BEFBAA96FDAEB4527755B58AF /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A16819DBD2600CEB461E12867FDD30DE;
-			remoteInfo = Haneke;
-		};
-		A1EC772202AE69AA3BEA516D0D4FB479 /* PBXContainerItemProxy */ = {
+		0D85E019FC6EFC0C085EE86796C64BFA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 8592E0E389D40AC17881400ADC67ABC0;
 			remoteInfo = FMDB;
 		};
-		C599ABBA8ACC54B9FC114321CCDEA7E8 /* PBXContainerItemProxy */ = {
+		11791573D64B6E0FC75E0313D96B40BF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = CAA047C0F5E4106F3904E8497FA17F97;
 			remoteInfo = Reachability;
 		};
-		EA2886DE358F2838F2E3F0322DB642B5 /* PBXContainerItemProxy */ = {
+		2332DF3AF7F9284D883C4959AA32EDA2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 3017D6B515139DCEDBB413AA89A77F23;
-			remoteInfo = Hippolyte;
+			remoteGlobalIDString = C7E4C2A7FC80BA612284F4B22564355F;
+			remoteInfo = MMDrawerController;
 		};
-		F2161928BD558B78262D11CCBAAC0A5A /* PBXContainerItemProxy */ = {
+		41F60C46E1D2B0460E7259E3153F2C69 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = D2787856C227A709315E3C9C4355A440;
 			remoteInfo = "Reachability-Reachability_Privacy";
 		};
-		F366F7EEEB6866B91682CBD0098C05AD /* PBXContainerItemProxy */ = {
+		45D75ECCADA86A68F2FF087E616D60AA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 2C9A5F8A858F52F887AA611BDFFC1CD7;
 			remoteInfo = "Pods-Tsurukame";
 		};
-		F59888C0C85A2B896526E09E4DDE45EF /* PBXContainerItemProxy */ = {
+		81265DE0A7DB473592B306C97897E66E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = A16819DBD2600CEB461E12867FDD30DE;
-			remoteInfo = Haneke;
+			remoteGlobalIDString = 2C9A5F8A858F52F887AA611BDFFC1CD7;
+			remoteInfo = "Pods-Tsurukame";
+		};
+		8472F8EBD3C3A42AA47574875BF5AF92 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CAA047C0F5E4106F3904E8497FA17F97;
+			remoteInfo = Reachability;
+		};
+		B61921BF9CEACF0D9E4AA7EAB9711CE3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E798429DCFA7906F6625CCFC1088744;
+			remoteInfo = SwiftGen;
+		};
+		F86E320A6A3A1E845C8159E6D64C7042 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BFDFE7DC352907FC980B868725387E98 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3017D6B515139DCEDBB413AA89A77F23;
+			remoteInfo = Hippolyte;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		01A856CFB1FD0563E63723F0D95D1F59 /* MMDrawerController+Subclass.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "MMDrawerController+Subclass.h"; path = "MMDrawerController/MMDrawerController+Subclass.h"; sourceTree = "<group>"; };
-		0737A866CACA62AAE6B94327F231D7CE /* Hippolyte.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Hippolyte.release.xcconfig; sourceTree = "<group>"; };
-		08D97127EC17C366465B39E47C59B490 /* MMDrawerController-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "MMDrawerController-dummy.m"; sourceTree = "<group>"; };
-		092EAFC7118E94CD174D6949F23192A9 /* FMDB.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = FMDB.debug.xcconfig; sourceTree = "<group>"; };
+		0AC876149FCD51A1817163E0CCBB08E9 /* MMDrawerController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerController.h; path = MMDrawerController/MMDrawerController.h; sourceTree = "<group>"; };
 		0C9B5E5BF547447ECBDBCB91027EB31D /* Pods-Tests-acknowledgements.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-Tests-acknowledgements.plist"; sourceTree = "<group>"; };
-		0F91143802EBDA3D14F35A94ED3E9D96 /* StubRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StubRequest.swift; path = Hippolyte/StubRequest.swift; sourceTree = "<group>"; };
-		1115BCCB061721938B6A23AAE7F2F5F1 /* FMDatabaseQueue.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabaseQueue.h; path = src/fmdb/FMDatabaseQueue.h; sourceTree = "<group>"; };
-		1400748694B2FA4AF3805480A6FA4D48 /* MMDrawerBarButtonItem.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerBarButtonItem.m; path = MMDrawerController/MMDrawerBarButtonItem.m; sourceTree = "<group>"; };
-		1431C491F2B66ACA172836576AF3AAB3 /* FMDB-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "FMDB-umbrella.h"; sourceTree = "<group>"; };
 		161E860A55F885B8C8CC9D5A0C356ABA /* Pods-SnapshotTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-SnapshotTests.release.xcconfig"; sourceTree = "<group>"; };
+		16C5D114B5F3AD9FF7F0FC99BDE9E65A /* RegexMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RegexMatcher.swift; path = Hippolyte/Matchers/RegexMatcher.swift; sourceTree = "<group>"; };
 		16DBCFC7ABA856762C6123E8735CAE07 /* Pods-FontScreenshotter-resources.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "Pods-FontScreenshotter-resources.sh"; sourceTree = "<group>"; };
-		17C2CF920E188183FEA8EA44C1A61A1F /* HNKDiskCache.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = HNKDiskCache.h; path = Haneke/HNKDiskCache.h; sourceTree = "<group>"; };
-		17C3E587B77614AE8820E09F39FCE4ED /* Reachability-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Reachability-umbrella.h"; sourceTree = "<group>"; };
-		18057E682C2BF851FDF4CD715B6AC42E /* Reachability.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Reachability.debug.xcconfig; sourceTree = "<group>"; };
-		181EA561A10FB263BFE1A57618CF2A0E /* MMDrawerBarButtonItem.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerBarButtonItem.h; path = MMDrawerController/MMDrawerBarButtonItem.h; sourceTree = "<group>"; };
 		1928ABD6071ACF5BA30A4FC85DE3FE12 /* Pods-SnapshotTests-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Pods-SnapshotTests-dummy.m"; sourceTree = "<group>"; };
-		1A1424239FD13A1D362DE8E07FC873A1 /* ResourceBundle-Reachability_Privacy-Reachability-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "ResourceBundle-Reachability_Privacy-Reachability-Info.plist"; sourceTree = "<group>"; };
+		19ED71A46B92096AE5587897C3108866 /* StringMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StringMatcher.swift; path = Hippolyte/Matchers/StringMatcher.swift; sourceTree = "<group>"; };
 		1B0758089602FB5CB71886B03F0CA0AE /* Pods-Tsurukame.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = "Pods-Tsurukame.modulemap"; sourceTree = "<group>"; };
-		2006D1DA04BCDEDEA089203B74357FA0 /* Hippolyte-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Hippolyte-dummy.m"; sourceTree = "<group>"; };
-		2078CA14230DBE5B63EBD8B79C304C87 /* MMDrawerController.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = MMDrawerController.modulemap; sourceTree = "<group>"; };
+		1D86BF69F51BE7DB24352E51647712BF /* StubRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StubRequest.swift; path = Hippolyte/StubRequest.swift; sourceTree = "<group>"; };
 		2084EA816E869C24D4C4E18985137BB2 /* Pods-SnapshotTests-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Pods-SnapshotTests-umbrella.h"; sourceTree = "<group>"; };
-		2130CAC0BA3A55736E4DB497E5C2C7CA /* JSONMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JSONMatcher.swift; path = Hippolyte/Matchers/JSONMatcher.swift; sourceTree = "<group>"; };
 		228F27312876D874E955466B7F0DCAAF /* Pods-FontScreenshotter-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Pods-FontScreenshotter-dummy.m"; sourceTree = "<group>"; };
+		22C1A786CEE797FB1B87EA23B9293EF3 /* MMDrawerController.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = MMDrawerController.modulemap; sourceTree = "<group>"; };
 		22D32E52710D9BF845ABADD72838ECF0 /* Pods-FontScreenshotter */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = "Pods-FontScreenshotter"; path = Pods_FontScreenshotter.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		231CE79C1D07E7A257DF61ACA2CC2206 /* FMDatabase.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabase.h; path = src/fmdb/FMDatabase.h; sourceTree = "<group>"; };
+		252FFED9E0FF6A72AF4F1607C05209B3 /* HTTPStubURLProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPStubURLProtocol.swift; path = Hippolyte/HTTPStubURLProtocol.swift; sourceTree = "<group>"; };
+		2576DEE610AE6007C30FD3089F58E090 /* HTTPRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPRequest.swift; path = Hippolyte/HTTPRequest.swift; sourceTree = "<group>"; };
 		267DFCCAAA601F6766542784454E9265 /* Pods-FontScreenshotter-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Pods-FontScreenshotter-umbrella.h"; sourceTree = "<group>"; };
-		29B873A6AB6E1EBB74BA1F79249B1C52 /* Haneke.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = Haneke.h; path = Haneke/Haneke.h; sourceTree = "<group>"; };
-		2C7048224A1CCCC29D1394CA948EF40B /* FMDatabaseAdditions.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabaseAdditions.m; path = src/fmdb/FMDatabaseAdditions.m; sourceTree = "<group>"; };
+		2B4A1D96C39DA508E439AF672350FC0B /* FMDB.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = FMDB.debug.xcconfig; sourceTree = "<group>"; };
 		2CB74A84DF62E0DBFFA4715EF79E08A1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		30DA566BEBFB73553871376350D5F04B /* HNKNetworkFetcher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = HNKNetworkFetcher.h; path = Haneke/HNKNetworkFetcher.h; sourceTree = "<group>"; };
+		2D96E1F824A6730C3B49167CA6DA2F12 /* Reachability.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = Reachability.modulemap; sourceTree = "<group>"; };
+		304B1BD52F5579D57D04D2A64299EE6A /* Reachability-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Reachability-dummy.m"; sourceTree = "<group>"; };
 		30FD2C9FE5E615B2C261CFE9FDD14601 /* Pods-FontScreenshotter-FontScreenshotterUITests.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = "Pods-FontScreenshotter-FontScreenshotterUITests.modulemap"; sourceTree = "<group>"; };
-		31526D982476735FAB7F9626B34D8650 /* FMDB.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = FMDB.modulemap; sourceTree = "<group>"; };
-		33F3ADA08D4013154F0F81B0FC2CD903 /* URL+HippolyteAdditions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "URL+HippolyteAdditions.swift"; path = "Hippolyte/URL+HippolyteAdditions.swift"; sourceTree = "<group>"; };
 		368F4E74D8896576083A9E8D8DC5361B /* Pods-Tsurukame.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-Tsurukame.release.xcconfig"; sourceTree = "<group>"; };
-		3C7CB09516338F15DA533CF7D1D0837A /* Haneke-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Haneke-prefix.pch"; sourceTree = "<group>"; };
-		3D32755D0F9D5BEA209CA01B84F04932 /* Hippolyte-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Hippolyte-Info.plist"; sourceTree = "<group>"; };
+		3707F20AACBA56530E0E31049DAA5771 /* Hippolyte-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Hippolyte-dummy.m"; sourceTree = "<group>"; };
+		3ABB0BCC3FDD3D49908C7C95A19C7038 /* MMDrawerController-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "MMDrawerController-Info.plist"; sourceTree = "<group>"; };
 		400FF55D0451E7A8F33A3D0D3E11C1B9 /* Reachability */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = Reachability; path = Reachability.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		40D0FBFAD7398FCD0AD25AFA257E5175 /* HNKDiskCache.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HNKDiskCache.m; path = Haneke/HNKDiskCache.m; sourceTree = "<group>"; };
+		41A6806152EE5BD8CE22F4C3E44F5F14 /* URL+HippolyteAdditions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "URL+HippolyteAdditions.swift"; path = "Hippolyte/URL+HippolyteAdditions.swift"; sourceTree = "<group>"; };
 		43F4E71B89EFB0F1EE21E4C33C2541C7 /* Pods-SnapshotTests-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-SnapshotTests-Info.plist"; sourceTree = "<group>"; };
+		43FED7DE2E97086F0CF9C4A2D289D670 /* Reachability.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Reachability.h; sourceTree = "<group>"; };
 		45EBDADF85673D0B8EC67C9EC892040C /* Pods-SnapshotTests-acknowledgements.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-SnapshotTests-acknowledgements.plist"; sourceTree = "<group>"; };
-		47817B57F4CE69E53C1FF3E7E3A58A44 /* FMDatabasePool.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabasePool.m; path = src/fmdb/FMDatabasePool.m; sourceTree = "<group>"; };
+		47ADD2B128C34A93F2A27D74D32CF847 /* DataMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DataMatcher.swift; path = Hippolyte/Matchers/DataMatcher.swift; sourceTree = "<group>"; };
+		4828A8D2B9990147DE09A48823146412 /* FMDB-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "FMDB-prefix.pch"; sourceTree = "<group>"; };
 		483831F2BE96240DA79F3772AABA1E06 /* Pods-Tests-acknowledgements.markdown */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = "Pods-Tests-acknowledgements.markdown"; sourceTree = "<group>"; };
-		498BF63049997775A509BF2F96716779 /* Reachability-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Reachability-prefix.pch"; sourceTree = "<group>"; };
-		49FF0576629A0C0C162B766B2BE4DE43 /* FMDB-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "FMDB-dummy.m"; sourceTree = "<group>"; };
+		4B3B4160B9CAB0FE6C0A24C3D1E36101 /* Reachability.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Reachability.debug.xcconfig; sourceTree = "<group>"; };
 		4C8DBEC79A6F09A3C594AA8BA52AA8F9 /* Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist"; sourceTree = "<group>"; };
+		4E5764C6BC251144473F2DC814D4A87E /* MMDrawerVisualState.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerVisualState.m; path = MMDrawerController/MMDrawerVisualState.m; sourceTree = "<group>"; };
 		4FA46DD681779B9E0124E6980635F82E /* Pods-Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-Tests.debug.xcconfig"; sourceTree = "<group>"; };
 		4FC75F5BD8CC55ABB6A1C56D44EE08BF /* Pods-Tests-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Pods-Tests-umbrella.h"; sourceTree = "<group>"; };
 		50D40AFCEB6BE5A76AC803A238B5E517 /* Pods-Tsurukame-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-Tsurukame-Info.plist"; sourceTree = "<group>"; };
+		50D8014580FEB1C8F40DBCBA7439ECD1 /* MMDrawerController+Subclass.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "MMDrawerController+Subclass.h"; path = "MMDrawerController/MMDrawerController+Subclass.h"; sourceTree = "<group>"; };
 		511F7601847E37FA4FC1A351E6004DA3 /* Pods-Tests-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Pods-Tests-dummy.m"; sourceTree = "<group>"; };
-		51D35963B48386062D4B1839305D0C14 /* Haneke.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = Haneke.modulemap; sourceTree = "<group>"; };
-		521CC1A31BCCB861D0F51412A5F48CBA /* Matcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Matcher.swift; path = Hippolyte/Matchers/Matcher.swift; sourceTree = "<group>"; };
-		54D0C8C7465B0746D4FE83B677CB2C7D /* MMDrawerController-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "MMDrawerController-Info.plist"; sourceTree = "<group>"; };
-		57168B5EED20E61F2613AF0BEEAC5273 /* SwiftGen.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = SwiftGen.debug.xcconfig; sourceTree = "<group>"; };
+		5410180E0FB06AEA0030B7762C3CF9B9 /* FMDatabasePool.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabasePool.m; path = src/fmdb/FMDatabasePool.m; sourceTree = "<group>"; };
+		5973CA954BAF38BE0A4532B054A38C9E /* Matcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Matcher.swift; path = Hippolyte/Matchers/Matcher.swift; sourceTree = "<group>"; };
+		5AAC63C136B148DD731E2C3BA23F8AA6 /* FMDatabase.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabase.m; path = src/fmdb/FMDatabase.m; sourceTree = "<group>"; };
+		5BE80CB1E733F87A59B44DF35DA4B355 /* MMDrawerController-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "MMDrawerController-umbrella.h"; sourceTree = "<group>"; };
 		5CFB80DA49E1D66846ACFC9CD3D09FCD /* Pods-Tsurukame-acknowledgements.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-Tsurukame-acknowledgements.plist"; sourceTree = "<group>"; };
 		5E4C3B529BF90D2DC7946EE8A9387355 /* Pods-Tsurukame-acknowledgements.markdown */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = "Pods-Tsurukame-acknowledgements.markdown"; sourceTree = "<group>"; };
-		5EFABAACC018EF54E01C5735A750B9A1 /* MMDrawerController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerController.m; path = MMDrawerController/MMDrawerController.m; sourceTree = "<group>"; };
-		631E72E5E97BC942B17F5CA37915E1AB /* HNKCache.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HNKCache.m; path = Haneke/HNKCache.m; sourceTree = "<group>"; };
+		6142E515D7E2CC66A6FA9A95B67FCFD2 /* MMDrawerVisualState.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerVisualState.h; path = MMDrawerController/MMDrawerVisualState.h; sourceTree = "<group>"; };
+		628E7C511E9D2C7F5315A75CAA67FD9A /* FMDatabaseQueue.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabaseQueue.h; path = src/fmdb/FMDatabaseQueue.h; sourceTree = "<group>"; };
 		6365656D074448078A20A662F215D8C8 /* Pods-SnapshotTests-acknowledgements.markdown */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = "Pods-SnapshotTests-acknowledgements.markdown"; sourceTree = "<group>"; };
-		64BE0A36AF1E61FC29CC8403E94EE99C /* URLHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = URLHook.swift; path = Hippolyte/URLHook.swift; sourceTree = "<group>"; };
-		64DE17754A29CE25C5B16915228DCF38 /* Reachability.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = Reachability.m; sourceTree = "<group>"; };
-		66B18C19D28D5B1F5191BC2E03BCE548 /* StringMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StringMatcher.swift; path = Hippolyte/Matchers/StringMatcher.swift; sourceTree = "<group>"; };
-		66FE17114AE37E6A8A4331D3BC159541 /* MMDrawerController-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "MMDrawerController-prefix.pch"; sourceTree = "<group>"; };
-		67DD13B4287791E16BEC495A3E0006F2 /* Hippolyte.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Hippolyte.swift; path = Hippolyte/Hippolyte.swift; sourceTree = "<group>"; };
-		6A176B51E6965FDB2D6C730224CD1355 /* FMResultSet.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMResultSet.m; path = src/fmdb/FMResultSet.m; sourceTree = "<group>"; };
+		64510A5669113B610C54796D52E765FF /* FMDB-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "FMDB-dummy.m"; sourceTree = "<group>"; };
 		6C74481CBCB87684F62CB0E10BA4B66E /* MMDrawerController */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = MMDrawerController; path = MMDrawerController.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D347A387DD4202AEB0B3285B0E58BA1 /* Pods-FontScreenshotter-FontScreenshotterUITests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-FontScreenshotter-FontScreenshotterUITests.debug.xcconfig"; sourceTree = "<group>"; };
+		6E2012F2183BE979AF28DFA9B5C689CE /* Hippolyte.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Hippolyte.release.xcconfig; sourceTree = "<group>"; };
 		70B8D6E9176F93769F982B8F57E0EA42 /* Pods-Tsurukame-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Pods-Tsurukame-umbrella.h"; sourceTree = "<group>"; };
 		72D5E347252626EE4A87304D79F94E26 /* Pods-FontScreenshotter-acknowledgements.markdown */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = "Pods-FontScreenshotter-acknowledgements.markdown"; sourceTree = "<group>"; };
-		72F38956080E7193BA81704D33F6685F /* UIImageView+Haneke.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "UIImageView+Haneke.h"; path = "Haneke/UIImageView+Haneke.h"; sourceTree = "<group>"; };
-		73F4B9E97927C6457F3559508CFAF0E9 /* FMDatabasePool.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabasePool.h; path = src/fmdb/FMDatabasePool.h; sourceTree = "<group>"; };
-		747D2679B39DF0C26BE90C8AD5D7250D /* FMDB.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDB.h; path = src/fmdb/FMDB.h; sourceTree = "<group>"; };
-		7591B3435A53E6215231391641776361 /* Hippolyte.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Hippolyte.debug.xcconfig; sourceTree = "<group>"; };
+		768919621D6742D7B8B0E43545C7D5DF /* MMDrawerController-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "MMDrawerController-dummy.m"; sourceTree = "<group>"; };
+		77EFE34A4318D414F8C39C8161A256F5 /* Reachability.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Reachability.release.xcconfig; sourceTree = "<group>"; };
+		7A9FC1F4623384C4E3822ABDAE5D2B9F /* MMDrawerController-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "MMDrawerController-prefix.pch"; sourceTree = "<group>"; };
 		7ADCB70BCC9B4954DB914C71ECF4CBF0 /* Pods-Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-Tests.release.xcconfig"; sourceTree = "<group>"; };
-		7CB175C4C24307EF39965D4307034D22 /* MMDrawerController.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MMDrawerController.debug.xcconfig; sourceTree = "<group>"; };
 		7D033A5F87FB973C486912A48BA89913 /* Hippolyte */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = Hippolyte; path = Hippolyte.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7F8264FB079EFFFFD90CB467F9B50361 /* Pods-FontScreenshotter.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-FontScreenshotter.release.xcconfig"; sourceTree = "<group>"; };
-		82193B2CE57945ADF1B1F181632FDE00 /* FMDatabaseAdditions.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabaseAdditions.h; path = src/fmdb/FMDatabaseAdditions.h; sourceTree = "<group>"; };
-		8328CA973F9B4B7982C2C1BA40A095E7 /* Reachability.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Reachability.release.xcconfig; sourceTree = "<group>"; };
-		8638C32A3B2DCFC8C490E26E524218A3 /* FMDB-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "FMDB-Info.plist"; sourceTree = "<group>"; };
-		87203C73F3C17EAB5D9D951D91D0CA5F /* FMDB-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "FMDB-prefix.pch"; sourceTree = "<group>"; };
+		815D474F5DB9AC0168CF4863BC757626 /* MMDrawerBarButtonItem.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerBarButtonItem.m; path = MMDrawerController/MMDrawerBarButtonItem.m; sourceTree = "<group>"; };
+		82740B9279DEEF2D849C1C5E7218D032 /* Reachability.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = Reachability.m; sourceTree = "<group>"; };
+		82AD30AEC9F8CDF30640D88999016A11 /* MMDrawerController.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MMDrawerController.debug.xcconfig; sourceTree = "<group>"; };
+		8582E23DF901FF57D93ADFC3C407D487 /* FMDatabasePool.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabasePool.h; path = src/fmdb/FMDatabasePool.h; sourceTree = "<group>"; };
+		86B38003D6313AAB9CF0A508356E6982 /* JSONMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JSONMatcher.swift; path = Hippolyte/Matchers/JSONMatcher.swift; sourceTree = "<group>"; };
+		86C3F9536D6F5DBA7CFDEB368CC46FAB /* FMDatabaseAdditions.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabaseAdditions.m; path = src/fmdb/FMDatabaseAdditions.m; sourceTree = "<group>"; };
 		872D7C951EBD88C81FF11A495F11062B /* Pods-FontScreenshotter-FontScreenshotterUITests-acknowledgements.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-FontScreenshotter-FontScreenshotterUITests-acknowledgements.plist"; sourceTree = "<group>"; };
-		8874A56290A37592396D76824A66E166 /* Hippolyte.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = Hippolyte.modulemap; sourceTree = "<group>"; };
-		898C1DEBF6251A6FF77AF2AA681DD896 /* Haneke-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Haneke-Info.plist"; sourceTree = "<group>"; };
-		89C27FA5987D4CDD8A94BEF19DCC772A /* FMDatabase.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabase.m; path = src/fmdb/FMDatabase.m; sourceTree = "<group>"; };
+		87479D022396E7CC8A17FDF9D60389C2 /* Reachability-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Reachability-prefix.pch"; sourceTree = "<group>"; };
 		8BACA8A47D44F3775F1D5730BDD187E4 /* Pods-FontScreenshotter-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-FontScreenshotter-Info.plist"; sourceTree = "<group>"; };
 		8DBF8EAD70DCC9B3CF6B9C3CB8437147 /* Pods-SnapshotTests */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = "Pods-SnapshotTests"; path = Pods_SnapshotTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		8E699DD706897D8173110CEEC1702510 /* UIView+Haneke.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "UIView+Haneke.h"; path = "Haneke/UIView+Haneke.h"; sourceTree = "<group>"; };
-		8E88655926261B0E7F980BB1C39D795F /* HNKSimpleFetcher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = HNKSimpleFetcher.h; path = Haneke/HNKSimpleFetcher.h; sourceTree = "<group>"; };
-		908D41CC4BAEBBC7BBE5BFD20693AFB2 /* UIViewController+MMDrawerController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "UIViewController+MMDrawerController.h"; path = "MMDrawerController/UIViewController+MMDrawerController.h"; sourceTree = "<group>"; };
-		9307154ADA39714EF2278456E2008636 /* Reachability-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Reachability-dummy.m"; sourceTree = "<group>"; };
-		955357104D6B9BFCFA3B43A950E28C29 /* Haneke-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Haneke-dummy.m"; sourceTree = "<group>"; };
-		9D1364D97AF08534D217B9AFDF20E531 /* Hippolyte-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Hippolyte-umbrella.h"; sourceTree = "<group>"; };
+		938507C11B7FABC64135F29A860C5034 /* HTTPClientHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPClientHook.swift; path = Hippolyte/HTTPClientHook.swift; sourceTree = "<group>"; };
 		9D940727FF8FB9C785EB98E56350EF41 /* Podfile */ = {isa = PBXFileReference; explicitFileType = text.script.ruby; includeInIndex = 1; indentWidth = 2; lastKnownFileType = text; name = Podfile; path = ../Podfile; sourceTree = SOURCE_ROOT; tabWidth = 2; xcLanguageSpecificationIdentifier = xcode.lang.ruby; };
-		9E142F9032F763E6385457E5EE6B2D6D /* HNKNetworkFetcher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HNKNetworkFetcher.m; path = Haneke/HNKNetworkFetcher.m; sourceTree = "<group>"; };
-		9F0E5F437827864D60850403FE86EDB6 /* MMDrawerController.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MMDrawerController.release.xcconfig; sourceTree = "<group>"; };
-		9F72F19270CA76F3A10D385FCF3A95B1 /* UIButton+Haneke.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "UIButton+Haneke.m"; path = "Haneke/UIButton+Haneke.m"; sourceTree = "<group>"; };
-		A0D2D4F24C769406472B9356BAD7A904 /* HNKSimpleFetcher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HNKSimpleFetcher.m; path = Haneke/HNKSimpleFetcher.m; sourceTree = "<group>"; };
+		A375B84E9E874299A92A9FFF2AD9810E /* FMDB.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDB.h; path = src/fmdb/FMDB.h; sourceTree = "<group>"; };
 		A3A80BA70CFB7F75C5391BEBBBA8C9DA /* FMDB */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = FMDB; path = FMDB.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		A4E029464B899AE7D1C3532840F1CBEE /* Reachability-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Reachability-Info.plist"; sourceTree = "<group>"; };
-		A6D7EECFC060DED85A36079AA5DCDD74 /* Haneke.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Haneke.release.xcconfig; sourceTree = "<group>"; };
-		A7EFD2452727BBA846217C31EEA73211 /* Hippolyte-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Hippolyte-prefix.pch"; sourceTree = "<group>"; };
-		AB169D3ED1A1EE11A8D8BAE792EE0CD1 /* URLSessionHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = URLSessionHook.swift; path = Hippolyte/URLSessionHook.swift; sourceTree = "<group>"; };
+		A434403B354C3AD11A1690A7A4109820 /* MMDrawerBarButtonItem.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerBarButtonItem.h; path = MMDrawerController/MMDrawerBarButtonItem.h; sourceTree = "<group>"; };
 		ABC9F91C1A4C30FB7AB0705BCFB7D63E /* Pods-Tests-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-Tests-Info.plist"; sourceTree = "<group>"; };
 		B15B6F90399E2FF4E40468B4FAAC1B51 /* Pods-Tsurukame */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = "Pods-Tsurukame"; path = Pods_Tsurukame.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		B1C0077DB9C140816A1E5FC9DD4ED7B5 /* DataMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DataMatcher.swift; path = Hippolyte/Matchers/DataMatcher.swift; sourceTree = "<group>"; };
-		B34D2842F7D1CAEDC956C9369035105F /* Haneke */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = Haneke; path = Haneke.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		B3B15A24689CCC9FE549B2344AC5861B /* UIView+Haneke.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "UIView+Haneke.m"; path = "Haneke/UIView+Haneke.m"; sourceTree = "<group>"; };
+		B22DD9BFC7387ED1EB14AEE3915C8CFF /* UIViewController+MMDrawerController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "UIViewController+MMDrawerController.h"; path = "MMDrawerController/UIViewController+MMDrawerController.h"; sourceTree = "<group>"; };
+		B2CCF92AE8ABC9093F1299B531A31A46 /* Reachability-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Reachability-Info.plist"; sourceTree = "<group>"; };
+		B402AA39B855D5090942CC81DDCD1223 /* SwiftGen.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = SwiftGen.release.xcconfig; sourceTree = "<group>"; };
+		B499E601B4F0F827249BDCBA400A9DC0 /* Hippolyte.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = Hippolyte.modulemap; sourceTree = "<group>"; };
 		B62D6BF2D799F4E0E16E8ACE465A8569 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m"; sourceTree = "<group>"; };
 		B81890E498FA3C6F575288040EF55DAF /* Pods-FontScreenshotter-acknowledgements.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Pods-FontScreenshotter-acknowledgements.plist"; sourceTree = "<group>"; };
-		BD887A33A0971E78A27F586E3E1C65F3 /* StubResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StubResponse.swift; path = Hippolyte/StubResponse.swift; sourceTree = "<group>"; };
-		BE6EA332B20313FEA8EF285E61C3CEF4 /* MMDrawerVisualState.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerVisualState.m; path = MMDrawerController/MMDrawerVisualState.m; sourceTree = "<group>"; };
-		BE7955270259BB4796C53ABB51DD4C6E /* Haneke.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Haneke.debug.xcconfig; sourceTree = "<group>"; };
-		BE894DF557E0EA60DAA4E9801D4D1BA0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Framework/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BAC44D5C43EBDA9AD7D312D1C4DF16DE /* Hippolyte-prefix.pch */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Hippolyte-prefix.pch"; sourceTree = "<group>"; };
 		BFB3D47384C380C56A3406ED9FC39097 /* Pods-Tsurukame-dummy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "Pods-Tsurukame-dummy.m"; sourceTree = "<group>"; };
-		C0A726882394701C6BB583959A162019 /* MMDrawerController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerController.h; path = MMDrawerController/MMDrawerController.h; sourceTree = "<group>"; };
-		C10F872416EBE005DF113DCC516DFEF0 /* FMDatabase.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabase.h; path = src/fmdb/FMDatabase.h; sourceTree = "<group>"; };
-		C2F3B0BFDE8504D58F183F24255E8580 /* UIButton+Haneke.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "UIButton+Haneke.h"; path = "Haneke/UIButton+Haneke.h"; sourceTree = "<group>"; };
 		C3073FB52605F4EBDA67241D57CB7947 /* Pods-SnapshotTests.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = "Pods-SnapshotTests.modulemap"; sourceTree = "<group>"; };
 		C38E8B28C3DB1F9DECA73783F6B690D4 /* Pods-Tsurukame.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-Tsurukame.debug.xcconfig"; sourceTree = "<group>"; };
-		C4EC705B9A9337DE2C2155FAF146F531 /* HTTPClientHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPClientHook.swift; path = Hippolyte/HTTPClientHook.swift; sourceTree = "<group>"; };
-		C540025596A51D2D9B93DD84FA886F97 /* HNKCache.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = HNKCache.h; path = Haneke/HNKCache.h; sourceTree = "<group>"; };
-		C578EB8691AD1ECFF06606595B840DDE /* HTTPRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPRequest.swift; path = Hippolyte/HTTPRequest.swift; sourceTree = "<group>"; };
+		C577D9DCC99627AED6B36500DA93FE29 /* UIViewController+MMDrawerController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "UIViewController+MMDrawerController.m"; path = "MMDrawerController/UIViewController+MMDrawerController.m"; sourceTree = "<group>"; };
 		C61303114FF550937937FC7B43FB3053 /* Pods-FontScreenshotter-FontScreenshotterUITests-resources.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "Pods-FontScreenshotter-FontScreenshotterUITests-resources.sh"; sourceTree = "<group>"; };
-		C9714F139D0350B4F6C40CB9A1CC3C16 /* FMDatabaseQueue.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabaseQueue.m; path = src/fmdb/FMDatabaseQueue.m; sourceTree = "<group>"; };
-		CC2E5B7FFFFA744C5546554FB938F824 /* HTTPStubURLProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPStubURLProtocol.swift; path = Hippolyte/HTTPStubURLProtocol.swift; sourceTree = "<group>"; };
-		CDB8BC3F7509684D249CF27E71D4D667 /* MMDrawerController-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "MMDrawerController-umbrella.h"; sourceTree = "<group>"; };
-		CDE8FE7F977DB36664D3765227C83902 /* Reachability.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = Reachability.modulemap; sourceTree = "<group>"; };
-		CDEE6C018754E649FD31F3A836B5E0F8 /* HNKDiskFetcher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HNKDiskFetcher.m; path = Haneke/HNKDiskFetcher.m; sourceTree = "<group>"; };
-		CEFFAD9C71A385C3247C2BE9591ACB14 /* FMDB.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = FMDB.release.xcconfig; sourceTree = "<group>"; };
+		C87B3FABA2510AC8C3F7638E62A9AB4B /* ResourceBundle-Reachability_Privacy-Reachability-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "ResourceBundle-Reachability_Privacy-Reachability-Info.plist"; sourceTree = "<group>"; };
+		C9CD0E38F16143B9C566FFD6B5E9D099 /* URLHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = URLHook.swift; path = Hippolyte/URLHook.swift; sourceTree = "<group>"; };
+		CC3E89C117158ABB2EB03E258087A2A6 /* FMDB.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = FMDB.modulemap; sourceTree = "<group>"; };
+		D3F5D1B497D1538FDD80BFA91CF3F128 /* URLSessionHook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = URLSessionHook.swift; path = Hippolyte/URLSessionHook.swift; sourceTree = "<group>"; };
+		D48EB97C4F2BEE339DCBF928306FFF26 /* FMDB.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = FMDB.release.xcconfig; sourceTree = "<group>"; };
 		D561C3C5CDF28C151135E043AB586E2D /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h"; sourceTree = "<group>"; };
-		D73FD3CF4AA5FFBFD47185FD34692DBF /* Haneke-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Haneke-umbrella.h"; sourceTree = "<group>"; };
-		D8AB1717B4145A17DD4E872E46E4AC07 /* MMDrawerVisualState.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MMDrawerVisualState.h; path = MMDrawerController/MMDrawerVisualState.h; sourceTree = "<group>"; };
-		D92EDD20F9557580165AE8C00774CCE5 /* FMResultSet.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMResultSet.h; path = src/fmdb/FMResultSet.h; sourceTree = "<group>"; };
-		DB4807370B4A1B5E54DF50D7B818A65B /* Reachability.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Reachability.h; sourceTree = "<group>"; };
-		DC2D94E67F6336C9859BEC224C170A3F /* RegexMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RegexMatcher.swift; path = Hippolyte/Matchers/RegexMatcher.swift; sourceTree = "<group>"; };
+		D596B29E28440E501A3F69472A339688 /* StubResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StubResponse.swift; path = Hippolyte/StubResponse.swift; sourceTree = "<group>"; };
+		D731095472CF5366F2CE7A430807BC0E /* FMResultSet.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMResultSet.m; path = src/fmdb/FMResultSet.m; sourceTree = "<group>"; };
+		D93B8B47623EC1F2C7C2EF047368845C /* MMDrawerController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MMDrawerController.m; path = MMDrawerController/MMDrawerController.m; sourceTree = "<group>"; };
+		D94FB271C928566D99E8D9D3D104CB1B /* FMDB-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "FMDB-Info.plist"; sourceTree = "<group>"; };
+		DAA5000A98701FC704202EA0E9232175 /* FMDB-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "FMDB-umbrella.h"; sourceTree = "<group>"; };
+		DBA6F616D3D96166686529E905188FA1 /* Hippolyte.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Hippolyte.swift; path = Hippolyte/Hippolyte.swift; sourceTree = "<group>"; };
 		DD3FB1DBBC872A2B2B6DFA78799C490A /* Pods-FontScreenshotter-FontScreenshotterUITests-acknowledgements.markdown */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = "Pods-FontScreenshotter-FontScreenshotterUITests-acknowledgements.markdown"; sourceTree = "<group>"; };
 		DFC89BE171DE7E648C53797695D8A220 /* Reachability-Reachability_Privacy */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = "Reachability-Reachability_Privacy"; path = Reachability_Privacy.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 		E25FA60FCB791DFFFA66954D7FA93DD4 /* Pods-SnapshotTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-SnapshotTests.debug.xcconfig"; sourceTree = "<group>"; };
-		E5D8A65DE4F5CCC2E15A16E397532D80 /* SwiftGen.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = SwiftGen.release.xcconfig; sourceTree = "<group>"; };
+		E5CC0EC4A1DC63D97F08E6A914249A77 /* Hippolyte.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Hippolyte.debug.xcconfig; sourceTree = "<group>"; };
+		E6917AE1BC405E19C540225F8FE99262 /* MMDrawerController.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MMDrawerController.release.xcconfig; sourceTree = "<group>"; };
 		E8662DAD781AB64DDFAD4FEEE06ED10E /* Pods-FontScreenshotter-FontScreenshotterUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-FontScreenshotter-FontScreenshotterUITests.release.xcconfig"; sourceTree = "<group>"; };
-		E9125E675FE481BBB8C2D4EDD7F4EE28 /* UIImageView+Haneke.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "UIImageView+Haneke.m"; path = "Haneke/UIImageView+Haneke.m"; sourceTree = "<group>"; };
+		E941CBADD65D6717FB446F66A0E3C590 /* Hippolyte-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Hippolyte-Info.plist"; sourceTree = "<group>"; };
+		E97D1D833EA4E6923850ADBB06CCA2B5 /* FMResultSet.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMResultSet.h; path = src/fmdb/FMResultSet.h; sourceTree = "<group>"; };
 		EA9246A891B4FFAC489E8F786F56A034 /* Pods-FontScreenshotter.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = "Pods-FontScreenshotter.modulemap"; sourceTree = "<group>"; };
-		EE42961BC5F7EA3A3DB3AA8897FD9290 /* UIViewController+MMDrawerController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "UIViewController+MMDrawerController.m"; path = "MMDrawerController/UIViewController+MMDrawerController.m"; sourceTree = "<group>"; };
-		EED9000AE7C3E4924406FC4C36CDD04A /* HNKDiskFetcher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = HNKDiskFetcher.h; path = Haneke/HNKDiskFetcher.h; sourceTree = "<group>"; };
+		EBD500AFF2F2D71165DBE02D5DC760E9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Framework/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		EF153F33513782C5DB1330E2004FD01D /* FMDatabaseQueue.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = FMDatabaseQueue.m; path = src/fmdb/FMDatabaseQueue.m; sourceTree = "<group>"; };
+		EFCA70D190B859D7F1FBC6D114766F68 /* Reachability-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Reachability-umbrella.h"; sourceTree = "<group>"; };
+		F080B2AC2DE1969D3158FAF69412A094 /* Hippolyte-umbrella.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Hippolyte-umbrella.h"; sourceTree = "<group>"; };
 		F7EBE0762A703710FD9F4DCBDE490212 /* Pods-FontScreenshotter.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Pods-FontScreenshotter.debug.xcconfig"; sourceTree = "<group>"; };
 		FA313AD00C1AD184C716411B4FD06D7D /* Pods-FontScreenshotter-FontScreenshotterUITests */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = "Pods-FontScreenshotter-FontScreenshotterUITests"; path = Pods_FontScreenshotter_FontScreenshotterUITests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAB17AD9D0A8F3BF6542E1EEC94075C5 /* SwiftGen.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = SwiftGen.debug.xcconfig; sourceTree = "<group>"; };
 		FC95D668E217CFBB25845AA15162348B /* Pods-Tests */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; name = "Pods-Tests"; path = Pods_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FD4F35B65206F6EDEEBBCD51B8E858F5 /* Pods-Tests.modulemap */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.module; path = "Pods-Tests.modulemap"; sourceTree = "<group>"; };
+		FDDBACFE09E370E048FB4BD75928947F /* FMDatabaseAdditions.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = FMDatabaseAdditions.h; path = src/fmdb/FMDatabaseAdditions.h; sourceTree = "<group>"; };
 		FE59E04D79C15BE4ED984067B7A18D77 /* Pods-Tsurukame-resources.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "Pods-Tsurukame-resources.sh"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		240CF3E2DCBED71A1A84F7891D5A27EB /* Frameworks */ = {
+		2841349E513E52164AD1E42D2DA5004C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1CA50CD47012594C0F4861644680F74F /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -366,6 +301,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		73CF4A7D28CE7031E5FE050852685FDD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7548C317D8BFF82362FD76A10F7519CC /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8A1DC57F1BF4BBE62AD8CF761A68112C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -374,11 +317,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		936003285F0751DA9B5C3E09E9E7D487 /* Frameworks */ = {
+		994B693C15D37ECA045B6C37D5E854E7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1B12DA66CC8C6793394AFE2E8C76D641 /* Foundation.framework in Frameworks */,
+				49C6857A56DE36F2BAE541A2A485B075 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -390,11 +333,10 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B84F679A5321AD939597FF5F00F7F5A7 /* Frameworks */ = {
+		A762EB08CA9FDB9190C0C3E541EFA2E7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8E864AB231C5350DFA6518526B12C7C0 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -406,27 +348,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C58EC9F5AB103AA0E48A41CF64B81B94 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				D5A6CD9C44384F720C123CE2A20D060D /* Foundation.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		CAB17EE71AD1E99666289AACDBA30421 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				B7BC36F9B98B892E50D9AA47C3133F7F /* Foundation.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		EB65AD3E463A50752F460CE17BF6954A /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				D3B97DA16DB95131BCF83DA774F267B5 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -441,86 +367,46 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		002654F2355837AEE6865294F8A7056D /* standard */ = {
+		01B745C2559A526CBDAAFDAF581E205C /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				C10F872416EBE005DF113DCC516DFEF0 /* FMDatabase.h */,
-				89C27FA5987D4CDD8A94BEF19DCC772A /* FMDatabase.m */,
-				82193B2CE57945ADF1B1F181632FDE00 /* FMDatabaseAdditions.h */,
-				2C7048224A1CCCC29D1394CA948EF40B /* FMDatabaseAdditions.m */,
-				73F4B9E97927C6457F3559508CFAF0E9 /* FMDatabasePool.h */,
-				47817B57F4CE69E53C1FF3E7E3A58A44 /* FMDatabasePool.m */,
-				1115BCCB061721938B6A23AAE7F2F5F1 /* FMDatabaseQueue.h */,
-				C9714F139D0350B4F6C40CB9A1CC3C16 /* FMDatabaseQueue.m */,
-				747D2679B39DF0C26BE90C8AD5D7250D /* FMDB.h */,
-				D92EDD20F9557580165AE8C00774CCE5 /* FMResultSet.h */,
-				6A176B51E6965FDB2D6C730224CD1355 /* FMResultSet.m */,
+				EBD500AFF2F2D71165DBE02D5DC760E9 /* PrivacyInfo.xcprivacy */,
 			);
-			name = standard;
+			name = Resources;
 			sourceTree = "<group>";
 		};
-		051341B28724CCC18D93570025CA79DB /* Pods */ = {
+		0F049B406A8380E829EE251BEEEDA1D3 /* Support Files */ = {
 			isa = PBXGroup;
 			children = (
-				BFED32258B0E7E7BC8401DFD8E957737 /* FMDB */,
-				374E26E8D57273CFE2E715A633CFFF32 /* Haneke */,
-				4F5D0751309D9CE45EA06992A1251D0D /* Hippolyte */,
-				BFD558B7A7E3B0180648CB6BF2DE574D /* MMDrawerController */,
-				CC24E6097485938D756E402CDCB50A99 /* Reachability */,
-				C7A5A2580481F68D042FB46A0813E4DF /* SwiftGen */,
-			);
-			name = Pods;
-			sourceTree = "<group>";
-		};
-		0E47892088F1EA3132439240429F246E /* Support Files */ = {
-			isa = PBXGroup;
-			children = (
-				8874A56290A37592396D76824A66E166 /* Hippolyte.modulemap */,
-				2006D1DA04BCDEDEA089203B74357FA0 /* Hippolyte-dummy.m */,
-				3D32755D0F9D5BEA209CA01B84F04932 /* Hippolyte-Info.plist */,
-				A7EFD2452727BBA846217C31EEA73211 /* Hippolyte-prefix.pch */,
-				9D1364D97AF08534D217B9AFDF20E531 /* Hippolyte-umbrella.h */,
-				7591B3435A53E6215231391641776361 /* Hippolyte.debug.xcconfig */,
-				0737A866CACA62AAE6B94327F231D7CE /* Hippolyte.release.xcconfig */,
+				B499E601B4F0F827249BDCBA400A9DC0 /* Hippolyte.modulemap */,
+				3707F20AACBA56530E0E31049DAA5771 /* Hippolyte-dummy.m */,
+				E941CBADD65D6717FB446F66A0E3C590 /* Hippolyte-Info.plist */,
+				BAC44D5C43EBDA9AD7D312D1C4DF16DE /* Hippolyte-prefix.pch */,
+				F080B2AC2DE1969D3158FAF69412A094 /* Hippolyte-umbrella.h */,
+				E5CC0EC4A1DC63D97F08E6A914249A77 /* Hippolyte.debug.xcconfig */,
+				6E2012F2183BE979AF28DFA9B5C689CE /* Hippolyte.release.xcconfig */,
 			);
 			name = "Support Files";
 			path = "../Target Support Files/Hippolyte";
 			sourceTree = "<group>";
 		};
-		1418CC47AC8566C949018661B836800B /* Support Files */ = {
+		396AADD076803924015C385BE9AF3F20 /* FMDB */ = {
 			isa = PBXGroup;
 			children = (
-				57168B5EED20E61F2613AF0BEEAC5273 /* SwiftGen.debug.xcconfig */,
-				E5D8A65DE4F5CCC2E15A16E397532D80 /* SwiftGen.release.xcconfig */,
+				F29AE824A812B1D91AD2157B5CC471C7 /* standard */,
+				81C13C23F8D37D33891F57B1063A9CDF /* Support Files */,
 			);
-			name = "Support Files";
-			path = "../Target Support Files/SwiftGen";
+			name = FMDB;
+			path = FMDB;
 			sourceTree = "<group>";
 		};
-		374E26E8D57273CFE2E715A633CFFF32 /* Haneke */ = {
+		3CFC01FBD2D84F781E38085A1EFBAC71 /* MMDrawerVisualStates */ = {
 			isa = PBXGroup;
 			children = (
-				29B873A6AB6E1EBB74BA1F79249B1C52 /* Haneke.h */,
-				C540025596A51D2D9B93DD84FA886F97 /* HNKCache.h */,
-				631E72E5E97BC942B17F5CA37915E1AB /* HNKCache.m */,
-				17C2CF920E188183FEA8EA44C1A61A1F /* HNKDiskCache.h */,
-				40D0FBFAD7398FCD0AD25AFA257E5175 /* HNKDiskCache.m */,
-				EED9000AE7C3E4924406FC4C36CDD04A /* HNKDiskFetcher.h */,
-				CDEE6C018754E649FD31F3A836B5E0F8 /* HNKDiskFetcher.m */,
-				30DA566BEBFB73553871376350D5F04B /* HNKNetworkFetcher.h */,
-				9E142F9032F763E6385457E5EE6B2D6D /* HNKNetworkFetcher.m */,
-				8E88655926261B0E7F980BB1C39D795F /* HNKSimpleFetcher.h */,
-				A0D2D4F24C769406472B9356BAD7A904 /* HNKSimpleFetcher.m */,
-				C2F3B0BFDE8504D58F183F24255E8580 /* UIButton+Haneke.h */,
-				9F72F19270CA76F3A10D385FCF3A95B1 /* UIButton+Haneke.m */,
-				72F38956080E7193BA81704D33F6685F /* UIImageView+Haneke.h */,
-				E9125E675FE481BBB8C2D4EDD7F4EE28 /* UIImageView+Haneke.m */,
-				8E699DD706897D8173110CEEC1702510 /* UIView+Haneke.h */,
-				B3B15A24689CCC9FE549B2344AC5861B /* UIView+Haneke.m */,
-				ACB04F64204F852E85F0C20EC40DD890 /* Support Files */,
+				6142E515D7E2CC66A6FA9A95B67FCFD2 /* MMDrawerVisualState.h */,
+				4E5764C6BC251144473F2DC814D4A87E /* MMDrawerVisualState.m */,
 			);
-			name = Haneke;
-			path = Haneke;
+			name = MMDrawerVisualStates;
 			sourceTree = "<group>";
 		};
 		3F7116BFC64B9E85C2BFFDF5AD92ABE3 /* Pods-FontScreenshotter */ = {
@@ -540,6 +426,15 @@
 			path = "Target Support Files/Pods-FontScreenshotter";
 			sourceTree = "<group>";
 		};
+		40A58FB27815B89B785F47DCE380B95B /* MMDrawerBarButtonItem */ = {
+			isa = PBXGroup;
+			children = (
+				A434403B354C3AD11A1690A7A4109820 /* MMDrawerBarButtonItem.h */,
+				815D474F5DB9AC0168CF4863BC757626 /* MMDrawerBarButtonItem.m */,
+			);
+			name = MMDrawerBarButtonItem;
+			sourceTree = "<group>";
+		};
 		43CA4F6825E0E7B9A0359DB692B9718A /* Pods-FontScreenshotter-FontScreenshotterUITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -557,42 +452,16 @@
 			path = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests";
 			sourceTree = "<group>";
 		};
-		46A7B15838860043DCA8FF3EFEA27657 /* Support Files */ = {
+		44059580D0CD3402D47AD0D737EC0DDF /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				31526D982476735FAB7F9626B34D8650 /* FMDB.modulemap */,
-				49FF0576629A0C0C162B766B2BE4DE43 /* FMDB-dummy.m */,
-				8638C32A3B2DCFC8C490E26E524218A3 /* FMDB-Info.plist */,
-				87203C73F3C17EAB5D9D951D91D0CA5F /* FMDB-prefix.pch */,
-				1431C491F2B66ACA172836576AF3AAB3 /* FMDB-umbrella.h */,
-				092EAFC7118E94CD174D6949F23192A9 /* FMDB.debug.xcconfig */,
-				CEFFAD9C71A385C3247C2BE9591ACB14 /* FMDB.release.xcconfig */,
+				396AADD076803924015C385BE9AF3F20 /* FMDB */,
+				F4D416C6DC203AB0D0652178BFE09242 /* Hippolyte */,
+				B4CDB046D5D948B095A6E04F02E890C7 /* MMDrawerController */,
+				C4F89DDBC8A5CF981830596A96A25571 /* Reachability */,
+				810A72CCEB4F0DA3636A4F64CB3E36D7 /* SwiftGen */,
 			);
-			name = "Support Files";
-			path = "../Target Support Files/FMDB";
-			sourceTree = "<group>";
-		};
-		4F5D0751309D9CE45EA06992A1251D0D /* Hippolyte */ = {
-			isa = PBXGroup;
-			children = (
-				B1C0077DB9C140816A1E5FC9DD4ED7B5 /* DataMatcher.swift */,
-				67DD13B4287791E16BEC495A3E0006F2 /* Hippolyte.swift */,
-				C4EC705B9A9337DE2C2155FAF146F531 /* HTTPClientHook.swift */,
-				C578EB8691AD1ECFF06606595B840DDE /* HTTPRequest.swift */,
-				CC2E5B7FFFFA744C5546554FB938F824 /* HTTPStubURLProtocol.swift */,
-				2130CAC0BA3A55736E4DB497E5C2C7CA /* JSONMatcher.swift */,
-				521CC1A31BCCB861D0F51412A5F48CBA /* Matcher.swift */,
-				DC2D94E67F6336C9859BEC224C170A3F /* RegexMatcher.swift */,
-				66B18C19D28D5B1F5191BC2E03BCE548 /* StringMatcher.swift */,
-				0F91143802EBDA3D14F35A94ED3E9D96 /* StubRequest.swift */,
-				BD887A33A0971E78A27F586E3E1C65F3 /* StubResponse.swift */,
-				33F3ADA08D4013154F0F81B0FC2CD903 /* URL+HippolyteAdditions.swift */,
-				64BE0A36AF1E61FC29CC8403E94EE99C /* URLHook.swift */,
-				AB169D3ED1A1EE11A8D8BAE792EE0CD1 /* URLSessionHook.swift */,
-				0E47892088F1EA3132439240429F246E /* Support Files */,
-			);
-			name = Hippolyte;
-			path = Hippolyte;
+			name = Pods;
 			sourceTree = "<group>";
 		};
 		518A2EE9BBFE972DAAE9A58E54AB88FC /* Pods-Tests */ = {
@@ -611,13 +480,46 @@
 			path = "Target Support Files/Pods-Tests";
 			sourceTree = "<group>";
 		};
-		74D757034CCB70C06135EBDBB033CE59 /* MMDrawerVisualStates */ = {
+		55D3E2EAF04C6EF95D51211EB35C7C3F /* Support Files */ = {
 			isa = PBXGroup;
 			children = (
-				D8AB1717B4145A17DD4E872E46E4AC07 /* MMDrawerVisualState.h */,
-				BE6EA332B20313FEA8EF285E61C3CEF4 /* MMDrawerVisualState.m */,
+				22C1A786CEE797FB1B87EA23B9293EF3 /* MMDrawerController.modulemap */,
+				768919621D6742D7B8B0E43545C7D5DF /* MMDrawerController-dummy.m */,
+				3ABB0BCC3FDD3D49908C7C95A19C7038 /* MMDrawerController-Info.plist */,
+				7A9FC1F4623384C4E3822ABDAE5D2B9F /* MMDrawerController-prefix.pch */,
+				5BE80CB1E733F87A59B44DF35DA4B355 /* MMDrawerController-umbrella.h */,
+				82AD30AEC9F8CDF30640D88999016A11 /* MMDrawerController.debug.xcconfig */,
+				E6917AE1BC405E19C540225F8FE99262 /* MMDrawerController.release.xcconfig */,
 			);
-			name = MMDrawerVisualStates;
+			name = "Support Files";
+			path = "../Target Support Files/MMDrawerController";
+			sourceTree = "<group>";
+		};
+		5891223E694B506B576BACE61AC89589 /* Support Files */ = {
+			isa = PBXGroup;
+			children = (
+				FAB17AD9D0A8F3BF6542E1EEC94075C5 /* SwiftGen.debug.xcconfig */,
+				B402AA39B855D5090942CC81DDCD1223 /* SwiftGen.release.xcconfig */,
+			);
+			name = "Support Files";
+			path = "../Target Support Files/SwiftGen";
+			sourceTree = "<group>";
+		};
+		7A0EAB28C495011E30237844731441B8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A3A80BA70CFB7F75C5391BEBBBA8C9DA /* FMDB */,
+				7D033A5F87FB973C486912A48BA89913 /* Hippolyte */,
+				6C74481CBCB87684F62CB0E10BA4B66E /* MMDrawerController */,
+				22D32E52710D9BF845ABADD72838ECF0 /* Pods-FontScreenshotter */,
+				FA313AD00C1AD184C716411B4FD06D7D /* Pods-FontScreenshotter-FontScreenshotterUITests */,
+				8DBF8EAD70DCC9B3CF6B9C3CB8437147 /* Pods-SnapshotTests */,
+				FC95D668E217CFBB25845AA15162348B /* Pods-Tests */,
+				B15B6F90399E2FF4E40468B4FAAC1B51 /* Pods-Tsurukame */,
+				400FF55D0451E7A8F33A3D0D3E11C1B9 /* Reachability */,
+				DFC89BE171DE7E648C53797695D8A220 /* Reachability-Reachability_Privacy */,
+			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 		7AECBA61365544F357B06DE1C8710425 /* iOS */ = {
@@ -628,77 +530,76 @@
 			name = iOS;
 			sourceTree = "<group>";
 		};
-		91D9AB0787426DF15D28804AB01F62C9 /* Support Files */ = {
+		810A72CCEB4F0DA3636A4F64CB3E36D7 /* SwiftGen */ = {
 			isa = PBXGroup;
 			children = (
-				CDE8FE7F977DB36664D3765227C83902 /* Reachability.modulemap */,
-				9307154ADA39714EF2278456E2008636 /* Reachability-dummy.m */,
-				A4E029464B899AE7D1C3532840F1CBEE /* Reachability-Info.plist */,
-				498BF63049997775A509BF2F96716779 /* Reachability-prefix.pch */,
-				17C3E587B77614AE8820E09F39FCE4ED /* Reachability-umbrella.h */,
-				18057E682C2BF851FDF4CD715B6AC42E /* Reachability.debug.xcconfig */,
-				8328CA973F9B4B7982C2C1BA40A095E7 /* Reachability.release.xcconfig */,
-				1A1424239FD13A1D362DE8E07FC873A1 /* ResourceBundle-Reachability_Privacy-Reachability-Info.plist */,
+				5891223E694B506B576BACE61AC89589 /* Support Files */,
 			);
-			name = "Support Files";
-			path = "../Target Support Files/Reachability";
+			name = SwiftGen;
+			path = SwiftGen;
 			sourceTree = "<group>";
 		};
-		99DD3B1FCF1652B47C4E0CD4EA0A7BDD /* Core */ = {
+		81C13C23F8D37D33891F57B1063A9CDF /* Support Files */ = {
 			isa = PBXGroup;
 			children = (
-				C0A726882394701C6BB583959A162019 /* MMDrawerController.h */,
-				5EFABAACC018EF54E01C5735A750B9A1 /* MMDrawerController.m */,
-				908D41CC4BAEBBC7BBE5BFD20693AFB2 /* UIViewController+MMDrawerController.h */,
-				EE42961BC5F7EA3A3DB3AA8897FD9290 /* UIViewController+MMDrawerController.m */,
+				CC3E89C117158ABB2EB03E258087A2A6 /* FMDB.modulemap */,
+				64510A5669113B610C54796D52E765FF /* FMDB-dummy.m */,
+				D94FB271C928566D99E8D9D3D104CB1B /* FMDB-Info.plist */,
+				4828A8D2B9990147DE09A48823146412 /* FMDB-prefix.pch */,
+				DAA5000A98701FC704202EA0E9232175 /* FMDB-umbrella.h */,
+				2B4A1D96C39DA508E439AF672350FC0B /* FMDB.debug.xcconfig */,
+				D48EB97C4F2BEE339DCBF928306FFF26 /* FMDB.release.xcconfig */,
+			);
+			name = "Support Files";
+			path = "../Target Support Files/FMDB";
+			sourceTree = "<group>";
+		};
+		A22AEAC87EF0468979DB1446B5FB6253 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				0AC876149FCD51A1817163E0CCBB08E9 /* MMDrawerController.h */,
+				D93B8B47623EC1F2C7C2EF047368845C /* MMDrawerController.m */,
+				B22DD9BFC7387ED1EB14AEE3915C8CFF /* UIViewController+MMDrawerController.h */,
+				C577D9DCC99627AED6B36500DA93FE29 /* UIViewController+MMDrawerController.m */,
 			);
 			name = Core;
 			sourceTree = "<group>";
 		};
-		ACB04F64204F852E85F0C20EC40DD890 /* Support Files */ = {
+		B4CDB046D5D948B095A6E04F02E890C7 /* MMDrawerController */ = {
 			isa = PBXGroup;
 			children = (
-				51D35963B48386062D4B1839305D0C14 /* Haneke.modulemap */,
-				955357104D6B9BFCFA3B43A950E28C29 /* Haneke-dummy.m */,
-				898C1DEBF6251A6FF77AF2AA681DD896 /* Haneke-Info.plist */,
-				3C7CB09516338F15DA533CF7D1D0837A /* Haneke-prefix.pch */,
-				D73FD3CF4AA5FFBFD47185FD34692DBF /* Haneke-umbrella.h */,
-				BE7955270259BB4796C53ABB51DD4C6E /* Haneke.debug.xcconfig */,
-				A6D7EECFC060DED85A36079AA5DCDD74 /* Haneke.release.xcconfig */,
-			);
-			name = "Support Files";
-			path = "../Target Support Files/Haneke";
-			sourceTree = "<group>";
-		};
-		BDA40D6B03FA0E9EC0281F3A9902207D /* Subclass */ = {
-			isa = PBXGroup;
-			children = (
-				01A856CFB1FD0563E63723F0D95D1F59 /* MMDrawerController+Subclass.h */,
-			);
-			name = Subclass;
-			sourceTree = "<group>";
-		};
-		BFD558B7A7E3B0180648CB6BF2DE574D /* MMDrawerController */ = {
-			isa = PBXGroup;
-			children = (
-				99DD3B1FCF1652B47C4E0CD4EA0A7BDD /* Core */,
-				DE1B402133B0B2CB43448089DD8F0B1B /* MMDrawerBarButtonItem */,
-				74D757034CCB70C06135EBDBB033CE59 /* MMDrawerVisualStates */,
-				BDA40D6B03FA0E9EC0281F3A9902207D /* Subclass */,
-				EEB24183C68E4F89A9025A0634F2652E /* Support Files */,
+				A22AEAC87EF0468979DB1446B5FB6253 /* Core */,
+				40A58FB27815B89B785F47DCE380B95B /* MMDrawerBarButtonItem */,
+				3CFC01FBD2D84F781E38085A1EFBAC71 /* MMDrawerVisualStates */,
+				BBA828DEDB61E63434E905FC0D0D0BBC /* Subclass */,
+				55D3E2EAF04C6EF95D51211EB35C7C3F /* Support Files */,
 			);
 			name = MMDrawerController;
 			path = MMDrawerController;
 			sourceTree = "<group>";
 		};
-		BFED32258B0E7E7BC8401DFD8E957737 /* FMDB */ = {
+		B9D4A0EA538CA7698B81E4AA8E1BA5EA /* Support Files */ = {
 			isa = PBXGroup;
 			children = (
-				002654F2355837AEE6865294F8A7056D /* standard */,
-				46A7B15838860043DCA8FF3EFEA27657 /* Support Files */,
+				2D96E1F824A6730C3B49167CA6DA2F12 /* Reachability.modulemap */,
+				304B1BD52F5579D57D04D2A64299EE6A /* Reachability-dummy.m */,
+				B2CCF92AE8ABC9093F1299B531A31A46 /* Reachability-Info.plist */,
+				87479D022396E7CC8A17FDF9D60389C2 /* Reachability-prefix.pch */,
+				EFCA70D190B859D7F1FBC6D114766F68 /* Reachability-umbrella.h */,
+				4B3B4160B9CAB0FE6C0A24C3D1E36101 /* Reachability.debug.xcconfig */,
+				77EFE34A4318D414F8C39C8161A256F5 /* Reachability.release.xcconfig */,
+				C87B3FABA2510AC8C3F7638E62A9AB4B /* ResourceBundle-Reachability_Privacy-Reachability-Info.plist */,
 			);
-			name = FMDB;
-			path = FMDB;
+			name = "Support Files";
+			path = "../Target Support Files/Reachability";
+			sourceTree = "<group>";
+		};
+		BBA828DEDB61E63434E905FC0D0D0BBC /* Subclass */ = {
+			isa = PBXGroup;
+			children = (
+				50D8014580FEB1C8F40DBCBA7439ECD1 /* MMDrawerController+Subclass.h */,
+			);
+			name = Subclass;
 			sourceTree = "<group>";
 		};
 		C2848616AE9984598B0DD48522BC34DB /* Pods-SnapshotTests */ = {
@@ -717,22 +618,13 @@
 			path = "Target Support Files/Pods-SnapshotTests";
 			sourceTree = "<group>";
 		};
-		C7A5A2580481F68D042FB46A0813E4DF /* SwiftGen */ = {
+		C4F89DDBC8A5CF981830596A96A25571 /* Reachability */ = {
 			isa = PBXGroup;
 			children = (
-				1418CC47AC8566C949018661B836800B /* Support Files */,
-			);
-			name = SwiftGen;
-			path = SwiftGen;
-			sourceTree = "<group>";
-		};
-		CC24E6097485938D756E402CDCB50A99 /* Reachability */ = {
-			isa = PBXGroup;
-			children = (
-				DB4807370B4A1B5E54DF50D7B818A65B /* Reachability.h */,
-				64DE17754A29CE25C5B16915228DCF38 /* Reachability.m */,
-				D842E712BBF88507E3E231725CAC60E6 /* Resources */,
-				91D9AB0787426DF15D28804AB01F62C9 /* Support Files */,
+				43FED7DE2E97086F0CF9C4A2D289D670 /* Reachability.h */,
+				82740B9279DEEF2D849C1C5E7218D032 /* Reachability.m */,
+				01B745C2559A526CBDAAFDAF581E205C /* Resources */,
+				B9D4A0EA538CA7698B81E4AA8E1BA5EA /* Support Files */,
 			);
 			name = Reachability;
 			path = Reachability;
@@ -743,8 +635,8 @@
 			children = (
 				9D940727FF8FB9C785EB98E56350EF41 /* Podfile */,
 				D210D550F4EA176C3123ED886F8F87F5 /* Frameworks */,
-				051341B28724CCC18D93570025CA79DB /* Pods */,
-				F6D1421FD70B9DB301921394DEA973C3 /* Products */,
+				44059580D0CD3402D47AD0D737EC0DDF /* Pods */,
+				7A0EAB28C495011E30237844731441B8 /* Products */,
 				D84909932C69A0B3225491D7D6B448FE /* Targets Support Files */,
 			);
 			sourceTree = "<group>";
@@ -757,14 +649,6 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		D842E712BBF88507E3E231725CAC60E6 /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-				BE894DF557E0EA60DAA4E9801D4D1BA0 /* PrivacyInfo.xcprivacy */,
-			);
-			name = Resources;
-			sourceTree = "<group>";
-		};
 		D84909932C69A0B3225491D7D6B448FE /* Targets Support Files */ = {
 			isa = PBXGroup;
 			children = (
@@ -775,30 +659,6 @@
 				F0880537E4460EE75996C68D92A6D2A9 /* Pods-Tsurukame */,
 			);
 			name = "Targets Support Files";
-			sourceTree = "<group>";
-		};
-		DE1B402133B0B2CB43448089DD8F0B1B /* MMDrawerBarButtonItem */ = {
-			isa = PBXGroup;
-			children = (
-				181EA561A10FB263BFE1A57618CF2A0E /* MMDrawerBarButtonItem.h */,
-				1400748694B2FA4AF3805480A6FA4D48 /* MMDrawerBarButtonItem.m */,
-			);
-			name = MMDrawerBarButtonItem;
-			sourceTree = "<group>";
-		};
-		EEB24183C68E4F89A9025A0634F2652E /* Support Files */ = {
-			isa = PBXGroup;
-			children = (
-				2078CA14230DBE5B63EBD8B79C304C87 /* MMDrawerController.modulemap */,
-				08D97127EC17C366465B39E47C59B490 /* MMDrawerController-dummy.m */,
-				54D0C8C7465B0746D4FE83B677CB2C7D /* MMDrawerController-Info.plist */,
-				66FE17114AE37E6A8A4331D3BC159541 /* MMDrawerController-prefix.pch */,
-				CDB8BC3F7509684D249CF27E71D4D667 /* MMDrawerController-umbrella.h */,
-				7CB175C4C24307EF39965D4307034D22 /* MMDrawerController.debug.xcconfig */,
-				9F0E5F437827864D60850403FE86EDB6 /* MMDrawerController.release.xcconfig */,
-			);
-			name = "Support Files";
-			path = "../Target Support Files/MMDrawerController";
 			sourceTree = "<group>";
 		};
 		F0880537E4460EE75996C68D92A6D2A9 /* Pods-Tsurukame */ = {
@@ -818,22 +678,45 @@
 			path = "Target Support Files/Pods-Tsurukame";
 			sourceTree = "<group>";
 		};
-		F6D1421FD70B9DB301921394DEA973C3 /* Products */ = {
+		F29AE824A812B1D91AD2157B5CC471C7 /* standard */ = {
 			isa = PBXGroup;
 			children = (
-				A3A80BA70CFB7F75C5391BEBBBA8C9DA /* FMDB */,
-				B34D2842F7D1CAEDC956C9369035105F /* Haneke */,
-				7D033A5F87FB973C486912A48BA89913 /* Hippolyte */,
-				6C74481CBCB87684F62CB0E10BA4B66E /* MMDrawerController */,
-				22D32E52710D9BF845ABADD72838ECF0 /* Pods-FontScreenshotter */,
-				FA313AD00C1AD184C716411B4FD06D7D /* Pods-FontScreenshotter-FontScreenshotterUITests */,
-				8DBF8EAD70DCC9B3CF6B9C3CB8437147 /* Pods-SnapshotTests */,
-				FC95D668E217CFBB25845AA15162348B /* Pods-Tests */,
-				B15B6F90399E2FF4E40468B4FAAC1B51 /* Pods-Tsurukame */,
-				400FF55D0451E7A8F33A3D0D3E11C1B9 /* Reachability */,
-				DFC89BE171DE7E648C53797695D8A220 /* Reachability-Reachability_Privacy */,
+				231CE79C1D07E7A257DF61ACA2CC2206 /* FMDatabase.h */,
+				5AAC63C136B148DD731E2C3BA23F8AA6 /* FMDatabase.m */,
+				FDDBACFE09E370E048FB4BD75928947F /* FMDatabaseAdditions.h */,
+				86C3F9536D6F5DBA7CFDEB368CC46FAB /* FMDatabaseAdditions.m */,
+				8582E23DF901FF57D93ADFC3C407D487 /* FMDatabasePool.h */,
+				5410180E0FB06AEA0030B7762C3CF9B9 /* FMDatabasePool.m */,
+				628E7C511E9D2C7F5315A75CAA67FD9A /* FMDatabaseQueue.h */,
+				EF153F33513782C5DB1330E2004FD01D /* FMDatabaseQueue.m */,
+				A375B84E9E874299A92A9FFF2AD9810E /* FMDB.h */,
+				E97D1D833EA4E6923850ADBB06CCA2B5 /* FMResultSet.h */,
+				D731095472CF5366F2CE7A430807BC0E /* FMResultSet.m */,
 			);
-			name = Products;
+			name = standard;
+			sourceTree = "<group>";
+		};
+		F4D416C6DC203AB0D0652178BFE09242 /* Hippolyte */ = {
+			isa = PBXGroup;
+			children = (
+				47ADD2B128C34A93F2A27D74D32CF847 /* DataMatcher.swift */,
+				DBA6F616D3D96166686529E905188FA1 /* Hippolyte.swift */,
+				938507C11B7FABC64135F29A860C5034 /* HTTPClientHook.swift */,
+				2576DEE610AE6007C30FD3089F58E090 /* HTTPRequest.swift */,
+				252FFED9E0FF6A72AF4F1607C05209B3 /* HTTPStubURLProtocol.swift */,
+				86B38003D6313AAB9CF0A508356E6982 /* JSONMatcher.swift */,
+				5973CA954BAF38BE0A4532B054A38C9E /* Matcher.swift */,
+				16C5D114B5F3AD9FF7F0FC99BDE9E65A /* RegexMatcher.swift */,
+				19ED71A46B92096AE5587897C3108866 /* StringMatcher.swift */,
+				1D86BF69F51BE7DB24352E51647712BF /* StubRequest.swift */,
+				D596B29E28440E501A3F69472A339688 /* StubResponse.swift */,
+				41A6806152EE5BD8CE22F4C3E44F5F14 /* URL+HippolyteAdditions.swift */,
+				C9CD0E38F16143B9C566FFD6B5E9D099 /* URLHook.swift */,
+				D3F5D1B497D1538FDD80BFA91CF3F128 /* URLSessionHook.swift */,
+				0F049B406A8380E829EE251BEEEDA1D3 /* Support Files */,
+			);
+			name = Hippolyte;
+			path = Hippolyte;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -847,11 +730,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		1A29BBB9DB7D466B02A439E3FDA56833 /* Headers */ = {
+		2161ED7F430573E34A66328C388D8087 /* Headers */ = {
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7D79D7E781C382E1E475EC37729F877A /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h in Headers */,
+				6CD4775EBC157FFFEBD26882BB42B846 /* Pods-FontScreenshotter-umbrella.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -868,20 +751,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		51202D3D7CE099BBBD917B7CBF30FF54 /* Headers */ = {
+		70A995B5636847AF6B28F6CC9058260A /* Headers */ = {
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A34E3DB6585AA2CE58A724ACE4478A7B /* Haneke.h in Headers */,
-				D84B85401B18580DF289197D32193F0A /* Haneke-umbrella.h in Headers */,
-				62419824C6C8D21EEE6292E5807A0C9A /* HNKCache.h in Headers */,
-				92D26A025DBC16F58350A9C08E914811 /* HNKDiskCache.h in Headers */,
-				A3BDC25275CA48C798FAD4153CFB53AA /* HNKDiskFetcher.h in Headers */,
-				40155B624F3137DF64C55941E8193202 /* HNKNetworkFetcher.h in Headers */,
-				77D7E003C0636F2AA25B062E656D3FC8 /* HNKSimpleFetcher.h in Headers */,
-				CF6A7919DB96BDAFD49CD080B5148746 /* UIButton+Haneke.h in Headers */,
-				D18799C287CD501E5FF8325EEB66D38B /* UIImageView+Haneke.h in Headers */,
-				D636E948E44A187D9BE0F6BAD1ABC899 /* UIView+Haneke.h in Headers */,
+				5B89D6347EC04D4957ED1BCE2A595DE0 /* Pods-FontScreenshotter-FontScreenshotterUITests-umbrella.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -907,19 +781,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A12B370C26F56593D44B138A3C053BA5 /* Headers */ = {
+		A4463A618C4017D5596ABE3D287FDCB4 /* Headers */ = {
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D2AE6FAE64E639D5CF3178854EF5DE10 /* Pods-Tsurukame-umbrella.h in Headers */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AD800F68E5643C961A22A6FE4B3B579B /* Headers */ = {
-			isa = PBXHeadersBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				E98083761EBA9E95BB282A3CE84040C3 /* Pods-FontScreenshotter-umbrella.h in Headers */,
+				0D18D606DC75CD1521365475FD407C39 /* Pods-Tsurukame-umbrella.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -945,21 +811,20 @@
 /* Begin PBXNativeTarget section */
 		2C9A5F8A858F52F887AA611BDFFC1CD7 /* Pods-Tsurukame */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 59DD7A79DE79A8DAD4DCCB995E9EE168 /* Build configuration list for PBXNativeTarget "Pods-Tsurukame" */;
+			buildConfigurationList = AFB8B933D044011FFDA4E683476E5541 /* Build configuration list for PBXNativeTarget "Pods-Tsurukame" */;
 			buildPhases = (
-				A12B370C26F56593D44B138A3C053BA5 /* Headers */,
-				917079AFEA785FB74EE39AAF857FDEE8 /* Sources */,
-				EB65AD3E463A50752F460CE17BF6954A /* Frameworks */,
-				F53183FF3B8EAD6F88D9CD066EFE42DA /* Resources */,
+				A4463A618C4017D5596ABE3D287FDCB4 /* Headers */,
+				590C0EC8747D0B3B4755B67CB74C9040 /* Sources */,
+				994B693C15D37ECA045B6C37D5E854E7 /* Frameworks */,
+				02E346751C46C36DB2720A6F04191BD5 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				8AAD7D80D0CE93DBCEFF54A2F037223B /* PBXTargetDependency */,
-				73CBB8D2B81B0E58B635BCEF2E123BCC /* PBXTargetDependency */,
-				FC4F1678330B4B6686EBF46A456EFC60 /* PBXTargetDependency */,
-				C7ECEA9C9C05C9DB21BE18AA0C010BDD /* PBXTargetDependency */,
-				0A932838FD9CDCB23283FF579A4F9BA3 /* PBXTargetDependency */,
+				4C565389C9FBDC193735464F6BE7E309 /* PBXTargetDependency */,
+				A53E07D4F1A49F79D09ACD6E3EBEF066 /* PBXTargetDependency */,
+				241178E474470E864FC8662CE95149A1 /* PBXTargetDependency */,
+				708DC7A65AA65C9C2A9869C5F235D90B /* PBXTargetDependency */,
 			);
 			name = "Pods-Tsurukame";
 			productName = Pods_Tsurukame;
@@ -996,7 +861,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				BD8E248E19379FC9899A7BF8AA677B7B /* PBXTargetDependency */,
+				E46BF263792DF807E75CDAEB3762BF45 /* PBXTargetDependency */,
 			);
 			name = "Pods-SnapshotTests";
 			productName = Pods_SnapshotTests;
@@ -1033,30 +898,12 @@
 			buildRules = (
 			);
 			dependencies = (
-				1AA94ADD8CEE02FD02ECE177692014D5 /* PBXTargetDependency */,
-				033B8E4033B1E728D8AD1582FA28E15C /* PBXTargetDependency */,
+				C3291BF0EB254BF4F480EDE7574C4C43 /* PBXTargetDependency */,
+				87414A2ABEAD011898B3798B0F3D7022 /* PBXTargetDependency */,
 			);
 			name = "Pods-Tests";
 			productName = Pods_Tests;
 			productReference = FC95D668E217CFBB25845AA15162348B /* Pods-Tests */;
-			productType = "com.apple.product-type.framework";
-		};
-		A16819DBD2600CEB461E12867FDD30DE /* Haneke */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 2AF19475A0FE1063298C3D4EA6EE2AE0 /* Build configuration list for PBXNativeTarget "Haneke" */;
-			buildPhases = (
-				51202D3D7CE099BBBD917B7CBF30FF54 /* Headers */,
-				8C37F8CD979ED5151644A4F0FE07E35F /* Sources */,
-				B84F679A5321AD939597FF5F00F7F5A7 /* Frameworks */,
-				0BA283073057BEA93EFB9C3DB65D0572 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = Haneke;
-			productName = Haneke;
-			productReference = B34D2842F7D1CAEDC956C9369035105F /* Haneke */;
 			productType = "com.apple.product-type.framework";
 		};
 		C7E4C2A7FC80BA612284F4B22564355F /* MMDrawerController */ = {
@@ -1079,18 +926,17 @@
 		};
 		C9423BE91CEA82DDE9A871A3497A1676 /* Pods-FontScreenshotter */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A68E8896B1BC16D92F27733996938941 /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter" */;
+			buildConfigurationList = ACE22BA3972296E48F7524278E108CFB /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter" */;
 			buildPhases = (
-				AD800F68E5643C961A22A6FE4B3B579B /* Headers */,
-				E3D8D22C618B3D05485241931D762D4D /* Sources */,
-				C58EC9F5AB103AA0E48A41CF64B81B94 /* Frameworks */,
-				6E5155CFB789BCB0BB1440ECE2FA3B69 /* Resources */,
+				2161ED7F430573E34A66328C388D8087 /* Headers */,
+				EA14615D279937311A474C52DBDB6281 /* Sources */,
+				73CF4A7D28CE7031E5FE050852685FDD /* Frameworks */,
+				57955ECC271AF876183E162C2A79CAB6 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				1449CB74F42FA6B1F14E2D550E37A1D6 /* PBXTargetDependency */,
-				A1214072A74080058A118E21B9AB1471 /* PBXTargetDependency */,
+				8D720F36AACEF42E6717539B124D9F31 /* PBXTargetDependency */,
 			);
 			name = "Pods-FontScreenshotter";
 			productName = Pods_FontScreenshotter;
@@ -1109,7 +955,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				B37DAEC568F2BE18F3CB47C1086B2E96 /* PBXTargetDependency */,
+				A15CBD1A185810C7A634871309B2283F /* PBXTargetDependency */,
 			);
 			name = Reachability;
 			productName = Reachability;
@@ -1118,11 +964,11 @@
 		};
 		D2787856C227A709315E3C9C4355A440 /* Reachability-Reachability_Privacy */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DC2B228FD6C53F226F17DC20067E8DB3 /* Build configuration list for PBXNativeTarget "Reachability-Reachability_Privacy" */;
+			buildConfigurationList = 38FE35E513F9F0C139BB58A7B51B7866 /* Build configuration list for PBXNativeTarget "Reachability-Reachability_Privacy" */;
 			buildPhases = (
-				499BAD008EB391377419A7AD6C771DFD /* Sources */,
-				240CF3E2DCBED71A1A84F7891D5A27EB /* Frameworks */,
-				09B49617A957C4ECAB2C8821BEFBBB71 /* Resources */,
+				DE4BE56D6965834C255DD5F1B709AA44 /* Sources */,
+				A762EB08CA9FDB9190C0C3E541EFA2E7 /* Frameworks */,
+				54706AF5BCB1756B10392C05B64424AC /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1135,18 +981,17 @@
 		};
 		E824A91FDD379322270789974C18E4CF /* Pods-FontScreenshotter-FontScreenshotterUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 74089306AF61B485F7A33DCA37F7367A /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter-FontScreenshotterUITests" */;
+			buildConfigurationList = 98770ACBEBB450159A719BD6AB81E898 /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter-FontScreenshotterUITests" */;
 			buildPhases = (
-				1A29BBB9DB7D466B02A439E3FDA56833 /* Headers */,
-				22E558088DDE3650A5081EC66509DEA9 /* Sources */,
-				936003285F0751DA9B5C3E09E9E7D487 /* Frameworks */,
-				673F62694EE9D34A25B3E8F599D71C5D /* Resources */,
+				70A995B5636847AF6B28F6CC9058260A /* Headers */,
+				B9264E5850575F1C5998297F333A4790 /* Sources */,
+				2841349E513E52164AD1E42D2DA5004C /* Frameworks */,
+				CBA945DB088232D5BFC575A0688D9272 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				9D9D7D3F10631C33A9A4A60A560E6D64 /* PBXTargetDependency */,
-				B967BE755C53EF4A33EF9EA6062D486A /* PBXTargetDependency */,
+				E4D03CCF47A4F19A72005AD4B2D281E5 /* PBXTargetDependency */,
 			);
 			name = "Pods-FontScreenshotter-FontScreenshotterUITests";
 			productName = Pods_FontScreenshotter_FontScreenshotterUITests;
@@ -1173,12 +1018,11 @@
 			mainGroup = CF1408CF629C7361332E53B88F7BD30C;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 100;
-			productRefGroup = F6D1421FD70B9DB301921394DEA973C3 /* Products */;
+			productRefGroup = 7A0EAB28C495011E30237844731441B8 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				8592E0E389D40AC17881400ADC67ABC0 /* FMDB */,
-				A16819DBD2600CEB461E12867FDD30DE /* Haneke */,
 				3017D6B515139DCEDBB413AA89A77F23 /* Hippolyte */,
 				C7E4C2A7FC80BA612284F4B22564355F /* MMDrawerController */,
 				C9423BE91CEA82DDE9A871A3497A1676 /* Pods-FontScreenshotter */,
@@ -1201,22 +1045,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		09B49617A957C4ECAB2C8821BEFBBB71 /* Resources */ = {
+		02E346751C46C36DB2720A6F04191BD5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EEC22CFD37277C5E5A4946BE8C172786 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0AC48C01282D7D8A94BBD27FC4B8F90D /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		0BA283073057BEA93EFB9C3DB65D0572 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1230,14 +1066,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		673F62694EE9D34A25B3E8F599D71C5D /* Resources */ = {
+		54706AF5BCB1756B10392C05B64424AC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F06FF081ED0691052C04608A56CA7861 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6E5155CFB789BCB0BB1440ECE2FA3B69 /* Resources */ = {
+		57955ECC271AF876183E162C2A79CAB6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1258,14 +1095,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DDA39C5C9E45DFFA6CDCF055C99C1149 /* Resources */ = {
+		CBA945DB088232D5BFC575A0688D9272 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F53183FF3B8EAD6F88D9CD066EFE42DA /* Resources */ = {
+		DDA39C5C9E45DFFA6CDCF055C99C1149 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1275,14 +1112,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		22E558088DDE3650A5081EC66509DEA9 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				6EE110DE1AC4629E42B2235ED7F75900 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		24EEFDC63915AB4D1BF89FBE69338E4C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1304,10 +1133,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		499BAD008EB391377419A7AD6C771DFD /* Sources */ = {
+		590C0EC8747D0B3B4755B67CB74C9040 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1B5C7271347B88E07B83AD3690E2EE30 /* Pods-Tsurukame-dummy.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1319,27 +1149,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8C37F8CD979ED5151644A4F0FE07E35F /* Sources */ = {
+		B9264E5850575F1C5998297F333A4790 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0B1E56E29D2C8168F976110CC8BDD56 /* Haneke-dummy.m in Sources */,
-				E7AA40BC8CDF9A3AAAB393F60C96840E /* HNKCache.m in Sources */,
-				EA6FC0905CA690F2589D8FBD660AB295 /* HNKDiskCache.m in Sources */,
-				FB1FEB7A09A5B7306B925CD04039B777 /* HNKDiskFetcher.m in Sources */,
-				E21DF3AD399808BA5C1D32258020CF4B /* HNKNetworkFetcher.m in Sources */,
-				81416F2C5914D7870024A34C238F1C07 /* HNKSimpleFetcher.m in Sources */,
-				6E4ADDCDC2FCF11BF73928CB1AC6FEA0 /* UIButton+Haneke.m in Sources */,
-				5A1583A1987AED2E6FFF84534BD6399E /* UIImageView+Haneke.m in Sources */,
-				0445071C924C48AA6F6D777FC28E842A /* UIView+Haneke.m in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		917079AFEA785FB74EE39AAF857FDEE8 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				54CD9D80C7A3C9EC17A4759FFE6A7A45 /* Pods-Tsurukame-dummy.m in Sources */,
+				2279FFC0BD71F21EC9E042EE489383A5 /* Pods-FontScreenshotter-FontScreenshotterUITests-dummy.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1365,11 +1179,10 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E3D8D22C618B3D05485241931D762D4D /* Sources */ = {
+		DE4BE56D6965834C255DD5F1B709AA44 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				707BDB272C7915BA1E883DF2DB4574DF /* Pods-FontScreenshotter-dummy.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1378,6 +1191,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				BCC8BA4E9376D97493B21F57C92C7603 /* Pods-SnapshotTests-dummy.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EA14615D279937311A474C52DBDB6281 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				19A954CEFE8C08B8E3CB9932B5F5D957 /* Pods-FontScreenshotter-dummy.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1397,87 +1218,86 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		033B8E4033B1E728D8AD1582FA28E15C /* PBXTargetDependency */ = {
+		241178E474470E864FC8662CE95149A1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = "Pods-Tsurukame";
-			target = 2C9A5F8A858F52F887AA611BDFFC1CD7 /* Pods-Tsurukame */;
-			targetProxy = F366F7EEEB6866B91682CBD0098C05AD /* PBXContainerItemProxy */;
+			name = Reachability;
+			target = CAA047C0F5E4106F3904E8497FA17F97 /* Reachability */;
+			targetProxy = 8472F8EBD3C3A42AA47574875BF5AF92 /* PBXContainerItemProxy */;
 		};
-		0A932838FD9CDCB23283FF579A4F9BA3 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = SwiftGen;
-			target = 1E798429DCFA7906F6625CCFC1088744 /* SwiftGen */;
-			targetProxy = 0D42F272A0556355A66DC2AEC12DA234 /* PBXContainerItemProxy */;
-		};
-		1449CB74F42FA6B1F14E2D550E37A1D6 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Haneke;
-			target = A16819DBD2600CEB461E12867FDD30DE /* Haneke */;
-			targetProxy = 4294BB366899FD8DD8EF1E63A79A127C /* PBXContainerItemProxy */;
-		};
-		1AA94ADD8CEE02FD02ECE177692014D5 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Hippolyte;
-			target = 3017D6B515139DCEDBB413AA89A77F23 /* Hippolyte */;
-			targetProxy = EA2886DE358F2838F2E3F0322DB642B5 /* PBXContainerItemProxy */;
-		};
-		73CBB8D2B81B0E58B635BCEF2E123BCC /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Haneke;
-			target = A16819DBD2600CEB461E12867FDD30DE /* Haneke */;
-			targetProxy = F59888C0C85A2B896526E09E4DDE45EF /* PBXContainerItemProxy */;
-		};
-		8AAD7D80D0CE93DBCEFF54A2F037223B /* PBXTargetDependency */ = {
+		4C565389C9FBDC193735464F6BE7E309 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = FMDB;
 			target = 8592E0E389D40AC17881400ADC67ABC0 /* FMDB */;
-			targetProxy = A1EC772202AE69AA3BEA516D0D4FB479 /* PBXContainerItemProxy */;
+			targetProxy = 0D85E019FC6EFC0C085EE86796C64BFA /* PBXContainerItemProxy */;
 		};
-		9D9D7D3F10631C33A9A4A60A560E6D64 /* PBXTargetDependency */ = {
+		708DC7A65AA65C9C2A9869C5F235D90B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = Haneke;
-			target = A16819DBD2600CEB461E12867FDD30DE /* Haneke */;
-			targetProxy = 7D897B8BEFBAA96FDAEB4527755B58AF /* PBXContainerItemProxy */;
+			name = SwiftGen;
+			target = 1E798429DCFA7906F6625CCFC1088744 /* SwiftGen */;
+			targetProxy = B61921BF9CEACF0D9E4AA7EAB9711CE3 /* PBXContainerItemProxy */;
 		};
-		A1214072A74080058A118E21B9AB1471 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Reachability;
-			target = CAA047C0F5E4106F3904E8497FA17F97 /* Reachability */;
-			targetProxy = C599ABBA8ACC54B9FC114321CCDEA7E8 /* PBXContainerItemProxy */;
-		};
-		B37DAEC568F2BE18F3CB47C1086B2E96 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "Reachability-Reachability_Privacy";
-			target = D2787856C227A709315E3C9C4355A440 /* Reachability-Reachability_Privacy */;
-			targetProxy = F2161928BD558B78262D11CCBAAC0A5A /* PBXContainerItemProxy */;
-		};
-		B967BE755C53EF4A33EF9EA6062D486A /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Reachability;
-			target = CAA047C0F5E4106F3904E8497FA17F97 /* Reachability */;
-			targetProxy = 60E74EA30CBB28AF101530FDDCA318A0 /* PBXContainerItemProxy */;
-		};
-		BD8E248E19379FC9899A7BF8AA677B7B /* PBXTargetDependency */ = {
+		87414A2ABEAD011898B3798B0F3D7022 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = "Pods-Tsurukame";
 			target = 2C9A5F8A858F52F887AA611BDFFC1CD7 /* Pods-Tsurukame */;
-			targetProxy = 2DC8C17207E4C1796BD6ECA206CB9009 /* PBXContainerItemProxy */;
+			targetProxy = 45D75ECCADA86A68F2FF087E616D60AA /* PBXContainerItemProxy */;
 		};
-		C7ECEA9C9C05C9DB21BE18AA0C010BDD /* PBXTargetDependency */ = {
+		8D720F36AACEF42E6717539B124D9F31 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = Reachability;
 			target = CAA047C0F5E4106F3904E8497FA17F97 /* Reachability */;
-			targetProxy = 729DD3F93CD8EFEECA746E35CE5BB1F3 /* PBXContainerItemProxy */;
+			targetProxy = 11791573D64B6E0FC75E0313D96B40BF /* PBXContainerItemProxy */;
 		};
-		FC4F1678330B4B6686EBF46A456EFC60 /* PBXTargetDependency */ = {
+		A15CBD1A185810C7A634871309B2283F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "Reachability-Reachability_Privacy";
+			target = D2787856C227A709315E3C9C4355A440 /* Reachability-Reachability_Privacy */;
+			targetProxy = 41F60C46E1D2B0460E7259E3153F2C69 /* PBXContainerItemProxy */;
+		};
+		A53E07D4F1A49F79D09ACD6E3EBEF066 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = MMDrawerController;
 			target = C7E4C2A7FC80BA612284F4B22564355F /* MMDrawerController */;
-			targetProxy = 51C43D4E88F92E7A62ECCF8FBC08034F /* PBXContainerItemProxy */;
+			targetProxy = 2332DF3AF7F9284D883C4959AA32EDA2 /* PBXContainerItemProxy */;
+		};
+		C3291BF0EB254BF4F480EDE7574C4C43 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Hippolyte;
+			target = 3017D6B515139DCEDBB413AA89A77F23 /* Hippolyte */;
+			targetProxy = F86E320A6A3A1E845C8159E6D64C7042 /* PBXContainerItemProxy */;
+		};
+		E46BF263792DF807E75CDAEB3762BF45 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "Pods-Tsurukame";
+			target = 2C9A5F8A858F52F887AA611BDFFC1CD7 /* Pods-Tsurukame */;
+			targetProxy = 81265DE0A7DB473592B306C97897E66E /* PBXContainerItemProxy */;
+		};
+		E4D03CCF47A4F19A72005AD4B2D281E5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Reachability;
+			target = CAA047C0F5E4106F3904E8497FA17F97 /* Reachability */;
+			targetProxy = 06B5936B906003A78F285F622A28BD9A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0005222D976D80C4C928508F2E6D05AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 77EFE34A4318D414F8C39C8161A256F5 /* Reachability.release.xcconfig */;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CONFIGURATION_BUILD_DIR = "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/Reachability";
+				ENABLE_BITCODE = YES;
+				IBSC_MODULE = Reachability;
+				INFOPLIST_FILE = "Target Support Files/Reachability/ResourceBundle-Reachability_Privacy-Reachability-Info.plist";
+				PRODUCT_NAME = Reachability_Privacy;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Release;
+		};
 		07BF85AAA43A5199F2A4C4D1001EFB66 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 4FA46DD681779B9E0124E6980635F82E /* Pods-Tests.debug.xcconfig */;
@@ -1519,7 +1339,7 @@
 		};
 		0C169AE2551A779867D7C47CAF2CC6F5 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 092EAFC7118E94CD174D6949F23192A9 /* FMDB.debug.xcconfig */;
+			baseConfigurationReference = 2B4A1D96C39DA508E439AF672350FC0B /* FMDB.debug.xcconfig */;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
@@ -1556,28 +1376,12 @@
 			};
 			name = Debug;
 		};
-		1A58C4EFEF96BA91CE798A5B34610E98 /* Release */ = {
+		13A42A07DBE9D9AE6CA766EC18F17A88 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = E5D8A65DE4F5CCC2E15A16E397532D80 /* SwiftGen.release.xcconfig */;
+			baseConfigurationReference = 368F4E74D8896576083A9E8D8DC5361B /* Pods-Tsurukame.release.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ENABLE_BITCODE = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		2026BFD933A699BA1A8040174F667680 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = A6D7EECFC060DED85A36079AA5DCDD74 /* Haneke.release.xcconfig */;
-			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
@@ -1589,9 +1393,7 @@
 				ENABLE_BITCODE = YES;
 				ENABLE_MODULE_VERIFIER = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				GCC_PREFIX_HEADER = "Target Support Files/Haneke/Haneke-prefix.pch";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Target Support Files/Haneke/Haneke-Info.plist";
+				INFOPLIST_FILE = "Target Support Files/Pods-Tsurukame/Pods-Tsurukame-Info.plist";
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1599,14 +1401,14 @@
 					"@loader_path/Frameworks",
 				);
 				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Haneke/Haneke.modulemap";
-				PRODUCT_MODULE_NAME = Haneke;
-				PRODUCT_NAME = Haneke;
+				MODULEMAP_FILE = "Target Support Files/Pods-Tsurukame/Pods-Tsurukame.modulemap";
+				OTHER_LDFLAGS = "";
+				OTHER_LIBTOOLFLAGS = "";
+				PODS_ROOT = "$(SRCROOT)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ";
-				SWIFT_INSTALL_OBJC_HEADER = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 				VERSIONING_SYSTEM = "apple-generic";
@@ -1614,9 +1416,9 @@
 			};
 			name = Release;
 		};
-		243E7B7448F8A3ECFAC16C70B5AB8911 /* Debug */ = {
+		1A58C4EFEF96BA91CE798A5B34610E98 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 57168B5EED20E61F2613AF0BEEAC5273 /* SwiftGen.debug.xcconfig */;
+			baseConfigurationReference = B402AA39B855D5090942CC81DDCD1223 /* SwiftGen.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1628,6 +1430,63 @@
 				);
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		243E7B7448F8A3ECFAC16C70B5AB8911 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = FAB17AD9D0A8F3BF6542E1EEC94075C5 /* SwiftGen.debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_BITCODE = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		29EDF62E71C81BB7B8D9CFF41B41421A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F7EBE0762A703710FD9F4DCBDE490212 /* Pods-FontScreenshotter.debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_BITCODE = YES;
+				ENABLE_MODULE_VERIFIER = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter-Info.plist";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACH_O_TYPE = staticlib;
+				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter.modulemap";
+				OTHER_LDFLAGS = "";
+				OTHER_LIBTOOLFLAGS = "";
+				PODS_ROOT = "$(SRCROOT)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
 			};
 			name = Debug;
 		};
@@ -1657,45 +1516,6 @@
 				);
 				MACH_O_TYPE = staticlib;
 				MODULEMAP_FILE = "Target Support Files/Pods-SnapshotTests/Pods-SnapshotTests.modulemap";
-				OTHER_LDFLAGS = "";
-				OTHER_LIBTOOLFLAGS = "";
-				PODS_ROOT = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
-				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
-				VERSION_INFO_PREFIX = "";
-			};
-			name = Debug;
-		};
-		37C45B4712D398C7B8A53F18BC3222C4 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = F7EBE0762A703710FD9F4DCBDE490212 /* Pods-FontScreenshotter.debug.xcconfig */;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
-				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = YES;
-				DYLIB_COMPATIBILITY_VERSION = 1;
-				DYLIB_CURRENT_VERSION = 1;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = YES;
-				ENABLE_MODULE_VERIFIER = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter-Info.plist";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter.modulemap";
 				OTHER_LDFLAGS = "";
 				OTHER_LIBTOOLFLAGS = "";
 				PODS_ROOT = "$(SRCROOT)";
@@ -1749,48 +1569,9 @@
 			};
 			name = Release;
 		};
-		39B9A9D29DF16148AD325880C022D59C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = C38E8B28C3DB1F9DECA73783F6B690D4 /* Pods-Tsurukame.debug.xcconfig */;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
-				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = YES;
-				DYLIB_COMPATIBILITY_VERSION = 1;
-				DYLIB_CURRENT_VERSION = 1;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = YES;
-				ENABLE_MODULE_VERIFIER = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = "Target Support Files/Pods-Tsurukame/Pods-Tsurukame-Info.plist";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Pods-Tsurukame/Pods-Tsurukame.modulemap";
-				OTHER_LDFLAGS = "";
-				OTHER_LIBTOOLFLAGS = "";
-				PODS_ROOT = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
-				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
-				VERSION_INFO_PREFIX = "";
-			};
-			name = Debug;
-		};
 		3A014EEAA2546994655C9956ED9B346E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7591B3435A53E6215231391641776361 /* Hippolyte.debug.xcconfig */;
+			baseConfigurationReference = E5CC0EC4A1DC63D97F08E6A914249A77 /* Hippolyte.debug.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
@@ -1828,10 +1609,12 @@
 			};
 			name = Debug;
 		};
-		3C2F88C3D784B58651503A29087DB25D /* Debug */ = {
+		55C0F5B229BE157B8F3A956E1CEF3A6B /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = BE7955270259BB4796C53ABB51DD4C6E /* Haneke.debug.xcconfig */;
+			baseConfigurationReference = 7F8264FB079EFFFFD90CB467F9B50361 /* Pods-FontScreenshotter.release.xcconfig */;
 			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
@@ -1843,9 +1626,7 @@
 				ENABLE_BITCODE = YES;
 				ENABLE_MODULE_VERIFIER = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				GCC_PREFIX_HEADER = "Target Support Files/Haneke/Haneke-prefix.pch";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Target Support Files/Haneke/Haneke-Info.plist";
+				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter-Info.plist";
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1853,57 +1634,24 @@
 					"@loader_path/Frameworks",
 				);
 				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Haneke/Haneke.modulemap";
-				PRODUCT_MODULE_NAME = Haneke;
-				PRODUCT_NAME = Haneke;
+				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter.modulemap";
+				OTHER_LDFLAGS = "";
+				OTHER_LIBTOOLFLAGS = "";
+				PODS_ROOT = "$(SRCROOT)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ";
-				SWIFT_INSTALL_OBJC_HEADER = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 				VERSIONING_SYSTEM = "apple-generic";
 				VERSION_INFO_PREFIX = "";
-			};
-			name = Debug;
-		};
-		3D5A7C47D1B04F563033A852CE0F4693 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 18057E682C2BF851FDF4CD715B6AC42E /* Reachability.debug.xcconfig */;
-			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
-				CONFIGURATION_BUILD_DIR = "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/Reachability";
-				ENABLE_BITCODE = YES;
-				IBSC_MODULE = Reachability;
-				INFOPLIST_FILE = "Target Support Files/Reachability/ResourceBundle-Reachability_Privacy-Reachability-Info.plist";
-				PRODUCT_NAME = Reachability_Privacy;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				WRAPPER_EXTENSION = bundle;
-			};
-			name = Debug;
-		};
-		5DF50AE7BDD0D8083921D2B7F1EB4C14 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 8328CA973F9B4B7982C2C1BA40A095E7 /* Reachability.release.xcconfig */;
-			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
-				CONFIGURATION_BUILD_DIR = "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/Reachability";
-				ENABLE_BITCODE = YES;
-				IBSC_MODULE = Reachability;
-				INFOPLIST_FILE = "Target Support Files/Reachability/ResourceBundle-Reachability_Privacy-Reachability-Info.plist";
-				PRODUCT_NAME = Reachability_Privacy;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				WRAPPER_EXTENSION = bundle;
 			};
 			name = Release;
 		};
 		5F4E960473DFF3FC8D1319C0CC77232E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 8328CA973F9B4B7982C2C1BA40A095E7 /* Reachability.release.xcconfig */;
+			baseConfigurationReference = 77EFE34A4318D414F8C39C8161A256F5 /* Reachability.release.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
@@ -1942,48 +1690,9 @@
 			};
 			name = Release;
 		};
-		69C0270A40ABCA48B5489A89216D935E /* Debug */ = {
+		69F8356CD075186D42C5777A6B20A716 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 6D347A387DD4202AEB0B3285B0E58BA1 /* Pods-FontScreenshotter-FontScreenshotterUITests.debug.xcconfig */;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
-				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = YES;
-				DYLIB_COMPATIBILITY_VERSION = 1;
-				DYLIB_CURRENT_VERSION = 1;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = YES;
-				ENABLE_MODULE_VERIFIER = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests.modulemap";
-				OTHER_LDFLAGS = "";
-				OTHER_LIBTOOLFLAGS = "";
-				PODS_ROOT = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
-				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
-				VERSION_INFO_PREFIX = "";
-			};
-			name = Debug;
-		};
-		83C24B68F13AD57097A5F628B0DDD294 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 368F4E74D8896576083A9E8D8DC5361B /* Pods-Tsurukame.release.xcconfig */;
+			baseConfigurationReference = C38E8B28C3DB1F9DECA73783F6B690D4 /* Pods-Tsurukame.debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -2015,51 +1724,10 @@
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
 				VERSIONING_SYSTEM = "apple-generic";
 				VERSION_INFO_PREFIX = "";
 			};
-			name = Release;
-		};
-		85E4CBE8DA47AD4E537C78B98F0E00CC /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = E8662DAD781AB64DDFAD4FEEE06ED10E /* Pods-FontScreenshotter-FontScreenshotterUITests.release.xcconfig */;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
-				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = YES;
-				DYLIB_COMPATIBILITY_VERSION = 1;
-				DYLIB_CURRENT_VERSION = 1;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = YES;
-				ENABLE_MODULE_VERIFIER = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests.modulemap";
-				OTHER_LDFLAGS = "";
-				OTHER_LIBTOOLFLAGS = "";
-				PODS_ROOT = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
-				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-				VERSIONING_SYSTEM = "apple-generic";
-				VERSION_INFO_PREFIX = "";
-			};
-			name = Release;
+			name = Debug;
 		};
 		90D4D09BCB6A4660E43ACBE9ECB6FE9A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -2191,7 +1859,7 @@
 		};
 		995CE028F84DB0B80997283402A799DA /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 18057E682C2BF851FDF4CD715B6AC42E /* Reachability.debug.xcconfig */;
+			baseConfigurationReference = 4B3B4160B9CAB0FE6C0A24C3D1E36101 /* Reachability.debug.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
@@ -2229,49 +1897,9 @@
 			};
 			name = Debug;
 		};
-		9CFB02CD24337B377F7076FB1B288AD1 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7F8264FB079EFFFFD90CB467F9B50361 /* Pods-FontScreenshotter.release.xcconfig */;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
-				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
-				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = YES;
-				DYLIB_COMPATIBILITY_VERSION = 1;
-				DYLIB_CURRENT_VERSION = 1;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = YES;
-				ENABLE_MODULE_VERIFIER = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter-Info.plist";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MACH_O_TYPE = staticlib;
-				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter/Pods-FontScreenshotter.modulemap";
-				OTHER_LDFLAGS = "";
-				OTHER_LIBTOOLFLAGS = "";
-				PODS_ROOT = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
-				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-				VERSIONING_SYSTEM = "apple-generic";
-				VERSION_INFO_PREFIX = "";
-			};
-			name = Release;
-		};
 		A7D90E1BC54F996F34DDE34C4927E6AC /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CEFFAD9C71A385C3247C2BE9591ACB14 /* FMDB.release.xcconfig */;
+			baseConfigurationReference = D48EB97C4F2BEE339DCBF928306FFF26 /* FMDB.release.xcconfig */;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
@@ -2311,7 +1939,7 @@
 		};
 		BA6162EA5B81C5210F088BF11A8E3426 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9F0E5F437827864D60850403FE86EDB6 /* MMDrawerController.release.xcconfig */;
+			baseConfigurationReference = E6917AE1BC405E19C540225F8FE99262 /* MMDrawerController.release.xcconfig */;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
@@ -2349,9 +1977,49 @@
 			};
 			name = Release;
 		};
+		BF34D9F4926CB3C105DF07979AC9C4DC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E8662DAD781AB64DDFAD4FEEE06ED10E /* Pods-FontScreenshotter-FontScreenshotterUITests.release.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_BITCODE = YES;
+				ENABLE_MODULE_VERIFIER = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACH_O_TYPE = staticlib;
+				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests.modulemap";
+				OTHER_LDFLAGS = "";
+				OTHER_LIBTOOLFLAGS = "";
+				PODS_ROOT = "$(SRCROOT)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Release;
+		};
 		C74E8DEC10B7AC337EBB4E69D905CDA6 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7CB175C4C24307EF39965D4307034D22 /* MMDrawerController.debug.xcconfig */;
+			baseConfigurationReference = 82AD30AEC9F8CDF30640D88999016A11 /* MMDrawerController.debug.xcconfig */;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
@@ -2388,9 +2056,65 @@
 			};
 			name = Debug;
 		};
+		D68D0EB425E593D11271D3ECA649A107 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4B3B4160B9CAB0FE6C0A24C3D1E36101 /* Reachability.debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CONFIGURATION_BUILD_DIR = "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/Reachability";
+				ENABLE_BITCODE = YES;
+				IBSC_MODULE = Reachability;
+				INFOPLIST_FILE = "Target Support Files/Reachability/ResourceBundle-Reachability_Privacy-Reachability-Info.plist";
+				PRODUCT_NAME = Reachability_Privacy;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Debug;
+		};
+		D6A83E0D76F47ED6BE60021847E14313 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6D347A387DD4202AEB0B3285B0E58BA1 /* Pods-FontScreenshotter-FontScreenshotterUITests.debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_BITCODE = YES;
+				ENABLE_MODULE_VERIFIER = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests-Info.plist";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACH_O_TYPE = staticlib;
+				MODULEMAP_FILE = "Target Support Files/Pods-FontScreenshotter-FontScreenshotterUITests/Pods-FontScreenshotter-FontScreenshotterUITests.modulemap";
+				OTHER_LDFLAGS = "";
+				OTHER_LIBTOOLFLAGS = "";
+				PODS_ROOT = "$(SRCROOT)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.cocoapods.${PRODUCT_NAME:rfc1034identifier}";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Debug;
+		};
 		E214A42227F337211E4093452CA57AFC /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0737A866CACA62AAE6B94327F231D7CE /* Hippolyte.release.xcconfig */;
+			baseConfigurationReference = 6E2012F2183BE979AF28DFA9B5C689CE /* Hippolyte.release.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				"CODE_SIGN_IDENTITY[sdk=appletvos*]" = "";
@@ -2481,15 +2205,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		2AF19475A0FE1063298C3D4EA6EE2AE0 /* Build configuration list for PBXNativeTarget "Haneke" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				3C2F88C3D784B58651503A29087DB25D /* Debug */,
-				2026BFD933A699BA1A8040174F667680 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		31E941964943184B35B0BF56CC8D91F9 /* Build configuration list for PBXNativeTarget "Pods-Tests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -2508,20 +2223,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		38FE35E513F9F0C139BB58A7B51B7866 /* Build configuration list for PBXNativeTarget "Reachability-Reachability_Privacy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D68D0EB425E593D11271D3ECA649A107 /* Debug */,
+				0005222D976D80C4C928508F2E6D05AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4821239608C13582E20E6DA73FD5F1F9 /* Build configuration list for PBXProject "Pods" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				90D4D09BCB6A4660E43ACBE9ECB6FE9A /* Debug */,
 				9553C89E183877A5CB2F3C6801BEC129 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		59DD7A79DE79A8DAD4DCCB995E9EE168 /* Build configuration list for PBXNativeTarget "Pods-Tsurukame" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				39B9A9D29DF16148AD325880C022D59C /* Debug */,
-				83C24B68F13AD57097A5F628B0DDD294 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -2535,29 +2250,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		74089306AF61B485F7A33DCA37F7367A /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter-FontScreenshotterUITests" */ = {
+		98770ACBEBB450159A719BD6AB81E898 /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter-FontScreenshotterUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				69C0270A40ABCA48B5489A89216D935E /* Debug */,
-				85E4CBE8DA47AD4E537C78B98F0E00CC /* Release */,
+				D6A83E0D76F47ED6BE60021847E14313 /* Debug */,
+				BF34D9F4926CB3C105DF07979AC9C4DC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A68E8896B1BC16D92F27733996938941 /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter" */ = {
+		ACE22BA3972296E48F7524278E108CFB /* Build configuration list for PBXNativeTarget "Pods-FontScreenshotter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				37C45B4712D398C7B8A53F18BC3222C4 /* Debug */,
-				9CFB02CD24337B377F7076FB1B288AD1 /* Release */,
+				29EDF62E71C81BB7B8D9CFF41B41421A /* Debug */,
+				55C0F5B229BE157B8F3A956E1CEF3A6B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DC2B228FD6C53F226F17DC20067E8DB3 /* Build configuration list for PBXNativeTarget "Reachability-Reachability_Privacy" */ = {
+		AFB8B933D044011FFDA4E683476E5541 /* Build configuration list for PBXNativeTarget "Pods-Tsurukame" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				3D5A7C47D1B04F563033A852CE0F4693 /* Debug */,
-				5DF50AE7BDD0D8083921D2B7F1EB4C14 /* Release */,
+				69F8356CD075186D42C5777A6B20A716 /* Debug */,
+				13A42A07DBE9D9AE6CA766EC18F17A88 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -49,6 +49,7 @@ class MainTitleView: UIView {
     imageContainer.layer.borderWidth = 2
     imageContainer.layer.borderColor = TKMStyle.Color.cellBackground.cgColor
 
+    imageView.contentMode = .scaleAspectFill
     imageView.layer.masksToBounds = true
 
     // Set rounded corners on the user image.
@@ -100,11 +101,8 @@ class MainTitleView: UIView {
   func update(username: String,
               level: Int,
               guruKanji: Int,
-              imageURL: URL?,
-              imageLoader: ImageLoader) {
-    if let imageURL = imageURL {
-      imageLoader.load(url: imageURL, into: imageView)
-    }
+              avatarImage: UIImage) {
+    imageView.image = avatarImage
 
     usernameLabel.text = username
     levelLabel.text = userLevelSummaryText(level: level, guruKanji: guruKanji)
