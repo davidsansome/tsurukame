@@ -186,13 +186,9 @@ class Font: NSObject {
     }
   }
 
-  static func classifySystemFontError(matched: Bool,
-                                      underlyingError: Error?,
+  static func classifySystemFontError(underlyingError: Error?,
                                       reachabilityStatus: NetworkStatus)
     -> SystemFontDownloadError {
-    if matched {
-      return .activationPending
-    }
     switch reachabilityStatus {
     case .NotReachable:
       return .offline
@@ -209,7 +205,7 @@ class Font: NSObject {
   }
 
   @discardableResult
-  func downloadSystemFont(reachability: Reachability? = nil,
+  func downloadSystemFont(reachability: Reachability = .forInternetConnection(),
                           progress: ((_ percent: Int) -> Void)? = nil,
                           completion: @escaping (_ error: SystemFontDownloadError?) -> Void)
     -> SystemFontDownload {
@@ -223,7 +219,7 @@ class Font: NSObject {
   }
 
   private func startSystemFontDownloadAttempt(handle: SystemFontDownload,
-                                              reachability: Reachability?,
+                                              reachability: Reachability,
                                               remainingRetries: Int,
                                               progress: ((_ percent: Int) -> Void)?,
                                               completion: @escaping (_ error: SystemFontDownloadError?)
@@ -289,14 +285,11 @@ class Font: NSObject {
             // completion callback on the very first download of an Apple system font.
             self.waitForSystemFontActivation(handle: handle,
                                              remainingPolls: 3,
-                                             underlyingError: capturedError,
-                                             reachability: reachability,
                                              completion: completion)
             return
           }
 
-          let status = (reachability ?? Reachability.forInternetConnection())
-            .currentReachabilityStatus()
+          let status = reachability.currentReachabilityStatus()
           if status == .ReachableViaWiFi, remainingRetries > 0 {
             // MobileAsset queries run with zero daemon retries, so a first-time catalog fetch
             // (MAQueryCatalogNotDownloaded) or transient CDN hiccup can fail on the first attempt.
@@ -311,8 +304,7 @@ class Font: NSObject {
             return
           }
 
-          completion(Font.classifySystemFontError(matched: false,
-                                                  underlyingError: capturedError,
+          completion(Font.classifySystemFontError(underlyingError: capturedError,
                                                   reachabilityStatus: status))
         }
       @unknown default:
@@ -332,8 +324,6 @@ class Font: NSObject {
 
   private func waitForSystemFontActivation(handle: SystemFontDownload,
                                            remainingPolls: Int,
-                                           underlyingError: Error?,
-                                           reachability: Reachability?,
                                            completion: @escaping (_ error: SystemFontDownloadError?)
                                              -> Void) {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -344,15 +334,9 @@ class Font: NSObject {
       } else if remainingPolls > 1 {
         self.waitForSystemFontActivation(handle: handle,
                                          remainingPolls: remainingPolls - 1,
-                                         underlyingError: underlyingError,
-                                         reachability: reachability,
                                          completion: completion)
       } else {
-        let status = (reachability ?? Reachability.forInternetConnection())
-          .currentReachabilityStatus()
-        completion(Font.classifySystemFontError(matched: true,
-                                                underlyingError: underlyingError,
-                                                reachabilityStatus: status))
+        completion(.activationPending)
       }
     }
   }

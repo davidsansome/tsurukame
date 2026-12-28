@@ -22,8 +22,7 @@ final class SystemFontDownloadErrorTest: XCTestCase {
                              userInfo: [
                                NSLocalizedDescriptionKey: "Font asset catalog download failed.",
                              ])
-    let error = Font.classifySystemFontError(matched: false,
-                                             underlyingError: underlying,
+    let error = Font.classifySystemFontError(underlyingError: underlying,
                                              reachabilityStatus: .ReachableViaWWAN)
     XCTAssertEqual(error, .cellularNotSupported)
     XCTAssertEqual(error.alertTitle, "Wi-Fi Required")
@@ -31,8 +30,7 @@ final class SystemFontDownloadErrorTest: XCTestCase {
   }
 
   func testOfflineFailureReturnsOffline() {
-    let error = Font.classifySystemFontError(matched: false,
-                                             underlyingError: nil,
+    let error = Font.classifySystemFontError(underlyingError: nil,
                                              reachabilityStatus: .NotReachable)
     XCTAssertEqual(error, .offline)
     XCTAssertEqual(error.alertTitle, "No Internet Connection")
@@ -45,8 +43,7 @@ final class SystemFontDownloadErrorTest: XCTestCase {
                              userInfo: [
                                NSLocalizedDescriptionKey: "Font asset catalog download failed.",
                              ])
-    let error = Font.classifySystemFontError(matched: false,
-                                             underlyingError: underlying,
+    let error = Font.classifySystemFontError(underlyingError: underlying,
                                              reachabilityStatus: .ReachableViaWiFi)
     XCTAssertEqual(error,
                    .catalogOrServerFailure(underlyingDescription: "Font asset catalog download failed."))
@@ -56,19 +53,15 @@ final class SystemFontDownloadErrorTest: XCTestCase {
   }
 
   func testWiFiUnmatchedWithoutUnderlyingErrorReturnsFontUnavailable() {
-    let error = Font.classifySystemFontError(matched: false,
-                                             underlyingError: nil,
+    let error = Font.classifySystemFontError(underlyingError: nil,
                                              reachabilityStatus: .ReachableViaWiFi)
     XCTAssertEqual(error, .fontUnavailableOnDevice)
     XCTAssertEqual(error.alertTitle, "Error downloading font")
     XCTAssertTrue(error.localizedDescription.contains("Wi-Fi"))
   }
 
-  func testMatchedButNotLoadedReturnsActivationPendingEvenOnCellular() {
-    let error = Font.classifySystemFontError(matched: true,
-                                             underlyingError: nil,
-                                             reachabilityStatus: .ReachableViaWWAN)
-    XCTAssertEqual(error, .activationPending)
+  func testActivationPendingHasClearMessage() {
+    let error = SystemFontDownloadError.activationPending
     XCTAssertEqual(error.alertTitle, "Font Activation Pending")
     XCTAssertTrue(error.localizedDescription.contains("activating"))
   }
