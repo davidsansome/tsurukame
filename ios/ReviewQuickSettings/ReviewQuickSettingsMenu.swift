@@ -17,7 +17,6 @@ import UIKit
 
 protocol ReviewQuickSettingsMenuDelegate: AnyObject {
   func quickSettingsChanged()
-  func closeMenuAndPush(viewController: UIViewController)
 }
 
 class ReviewQuickSettingsMenu: ReviewQuickSettingsTable {

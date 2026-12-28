@@ -19,10 +19,16 @@ class ReviewQuickSettingsDisplayMenu: ReviewQuickSettingsTable {
   override func rerender() {
     let model = MutableTableModel(tableView: tableView, delegate: self)
 
-    model.add(BasicModelItem(style: .default, title: "Dark/light mode",
-                             subtitle: nil, accessoryType: .disclosureIndicator) {
+    model.add(section: "Display")
+    model.add(BasicModelItem(style: .value1, title: "Dark/light mode",
+                             subtitle: Settings.interfaceStyle.description,
+                             accessoryType: .disclosureIndicator) {
         [unowned self] in
-        self.delegate?.closeMenuAndPush(viewController: makeInterfaceStyleViewController())
+        self.navigationController?
+          .pushViewController(ReviewQuickSettingsChoiceMenu(choiceList: makeInterfaceStyleChoiceList(),
+                                                            services: self.services,
+                                                            delegate: self.delegate),
+                              animated: true)
       })
     model.add(CheckmarkModelItem(style: .default, title: "Wave pattern background",
                                  on: Settings.showWavesBackground) { [weak self] on in
@@ -33,19 +39,32 @@ class ReviewQuickSettingsDisplayMenu: ReviewQuickSettingsTable {
                              subtitle: Settings.srsLevelIndicatorStyle.description,
                              accessoryType: .disclosureIndicator) {
         [unowned self] in
-        self.delegate?.closeMenuAndPush(viewController: makeSRSLevelIndicatorViewController())
+        self.navigationController?
+          .pushViewController(ReviewQuickSettingsChoiceMenu(choiceList: makeSRSLevelIndicatorChoiceList(),
+                                                            services: self.services,
+                                                            delegate: self.delegate),
+                              animated: true)
       })
     model.add(BasicModelItem(style: .default, title: "Fonts",
                              subtitle: nil, accessoryType: .disclosureIndicator) {
         [unowned self] in
-        let vc = StoryboardScene.SelectFonts.initialScene.instantiate()
-        vc.setup(services: self.services)
-        self.delegate?.closeMenuAndPush(viewController: vc)
+        self.navigationController?
+          .pushViewController(ReviewQuickSettingsFontsMenu(services: self.services,
+                                                           delegate: self.delegate),
+                              animated: true)
       })
-    model.add(BasicModelItem(style: .default, title: "Font size",
-                             subtitle: nil, accessoryType: .disclosureIndicator) {
+    let fontSizeText = Settings.fontSize != 0.0
+      ? "\(Int((Settings.fontSize * 100).rounded()))%"
+      : nil
+    model.add(BasicModelItem(style: .value1, title: "Font size",
+                             subtitle: fontSizeText,
+                             accessoryType: .disclosureIndicator) {
         [unowned self] in
-        self.delegate?.closeMenuAndPush(viewController: makeFontSizeViewController())
+        self.navigationController?
+          .pushViewController(ReviewQuickSettingsChoiceMenu(choiceList: makeFontSizeChoiceList(),
+                                                            services: self.services,
+                                                            delegate: self.delegate),
+                              animated: true)
       })
 
     self.model = model

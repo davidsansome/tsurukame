@@ -34,6 +34,12 @@ class DownloadModelItem: TableModelItem {
   weak var delegate: DownloadModelDelegate?
 
   var transparentBackground = false
+  var backgroundColor: UIColor?
+  var titleColor: UIColor?
+  var subtitleColor: UIColor?
+  var previewColor: UIColor?
+  var activeIconColor: UIColor?
+  var inactiveIconColor: UIColor?
   var previewText: String?
   var previewFontName: String?
   var previewAccessibilityLabel: String?
@@ -70,10 +76,19 @@ class DownloadModelView: TableModelCell {
     if item.transparentBackground {
       backgroundColor = .clear
     } else {
-      backgroundColor = TKMStyle.Color.cellBackground
+      backgroundColor = item.backgroundColor ?? TKMStyle.Color.cellBackground
     }
 
     title.text = item.title
+    if let titleColor = item.titleColor {
+      title.textColor = titleColor
+    }
+    if let subtitleColor = item.subtitleColor {
+      subtitle.textColor = subtitleColor
+    }
+
+    let activeIconColor = item.activeIconColor ?? TKMStyle.defaultTintColor
+    let inactiveIconColor = item.inactiveIconColor ?? TKMStyle.Color.grey66
 
     switch item.state {
     case .notInstalled:
@@ -83,23 +98,28 @@ class DownloadModelView: TableModelCell {
         subtitle.text = "not installed"
       }
       icon.image = Asset.baselineCloudDownloadBlack24pt.image
-      icon.tintColor = TKMStyle.defaultTintColor
+      icon.tintColor = activeIconColor
     case .downloading, .installing:
       updateProgress()
       icon.image = Asset.baselineCancelBlack24pt.image
-      icon.tintColor = TKMStyle.Color.grey66
+      icon.tintColor = inactiveIconColor
     case .installedSelected:
       subtitle.text = nil
       icon.image = Asset.tick.image
-      icon.tintColor = TKMStyle.defaultTintColor
+      icon.tintColor = activeIconColor
     case .installedNotSelected:
       subtitle.text = nil
       icon.image = Asset.tick.image
-      icon.tintColor = TKMStyle.Color.grey66
+      icon.tintColor = inactiveIconColor
     }
+    subtitle.isHidden = subtitle.text == nil
 
     preview.isHidden = true
     previewImageView.isHidden = true
+    if let previewColor = item.previewColor {
+      preview.textColor = previewColor
+      previewImageView.tintColor = previewColor
+    }
     if let previewText = item.previewText {
       preview.isHidden = false
       preview.text = previewText
@@ -133,9 +153,11 @@ class DownloadModelView: TableModelCell {
       } else {
         subtitle.text = "downloading..."
       }
+      subtitle.isHidden = false
     case .installing:
       let percent = Int(item.installingProgress * 100)
       subtitle.text = "installing \(percent)%"
+      subtitle.isHidden = false
 
     default:
       break

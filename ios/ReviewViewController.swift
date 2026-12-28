@@ -1612,6 +1612,11 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   // MARK: - Menu button
 
+  func settingsButtonCenterY(in targetView: UIView) -> CGFloat {
+    guard let superview = settingsButton.superview else { return 0 }
+    return superview.convert(settingsButton.center, to: targetView).y
+  }
+
   @IBAction func menuButtonPressed(_: Any) {
     delegate.tappedMenuButton?(reviewViewController: self, menuButton: settingsButton)
   }
