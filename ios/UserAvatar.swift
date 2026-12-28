@@ -148,6 +148,7 @@ final class UserAvatarStore {
   private let writeSelectionKey: (String) -> Void
   private let notificationCenter: NotificationCenter
   private var cachedCustomPhoto: UIImage?
+  private var selectionVersion: UInt64 = 0
 
   init(customPhotoURL: URL? = nil,
        readSelectionKey: @escaping () -> String = { Settings.userAvatar },
@@ -169,6 +170,12 @@ final class UserAvatarStore {
   var selection: UserAvatarSelection {
     lock.withLock {
       unlockedSelection()
+    }
+  }
+
+  var currentSelectionVersion: UInt64 {
+    lock.withLock {
+      selectionVersion
     }
   }
 
@@ -200,6 +207,7 @@ final class UserAvatarStore {
   // unused personal images are not left behind on disk.
   func selectBuiltIn(_ avatar: BuiltInAvatar) {
     lock.withLock {
+      selectionVersion &+= 1
       writeSelectionKey(avatar.rawValue)
       cachedCustomPhoto = nil
       removeCustomPhotoFileIfPresent()
@@ -207,7 +215,8 @@ final class UserAvatarStore {
     postChangedNotification()
   }
 
-  func setCustomPhoto(_ image: UIImage) throws {
+  @discardableResult
+  func setCustomPhoto(_ image: UIImage, expectedVersion: UInt64? = nil) throws -> Bool {
     guard image.size.width > 0, image.size.height > 0 else {
       throw UserAvatarError.failedToEncodeImage
     }
@@ -215,15 +224,23 @@ final class UserAvatarStore {
     guard let data = prepared.jpegData(compressionQuality: 0.9) else {
       throw UserAvatarError.failedToEncodeImage
     }
-    try lock.withLock {
+    let applied = try lock.withLock { () -> Bool in
+      if let expectedVersion = expectedVersion, selectionVersion != expectedVersion {
+        return false
+      }
       let parentDir = customPhotoURL.deletingLastPathComponent()
       try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
       try data.write(to: customPhotoURL,
                      options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+      selectionVersion &+= 1
       cachedCustomPhoto = prepared
       writeSelectionKey(Self.customPhotoKey)
+      return true
     }
-    postChangedNotification()
+    if applied {
+      postChangedNotification()
+    }
+    return applied
   }
 
   func resetToDefault() {

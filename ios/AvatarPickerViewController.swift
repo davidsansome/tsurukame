@@ -147,6 +147,7 @@ class AvatarPickerViewController: UIViewController, TKMViewController, UICollect
 
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
     let avatarStore = self.avatarStore
+    let expectedVersion = avatarStore.currentSelectionVersion
     picker.dismiss(animated: true) { [weak self] in
       guard let self = self, let itemProvider = results.first?.itemProvider else { return }
 
@@ -156,16 +157,18 @@ class AvatarPickerViewController: UIViewController, TKMViewController, UICollect
         }
         guard let image = image else {
           DispatchQueue.main.async {
+            guard avatarStore.currentSelectionVersion == expectedVersion else { return }
             self?.showPhotoError("Please choose a different image from your photo library.")
           }
           return
         }
         DispatchQueue.global(qos: .userInitiated).async {
           do {
-            try avatarStore.setCustomPhoto(image)
+            try avatarStore.setCustomPhoto(image, expectedVersion: expectedVersion)
           } catch {
             NSLog("Failed to save custom avatar photo: \(error)")
             DispatchQueue.main.async {
+              guard avatarStore.currentSelectionVersion == expectedVersion else { return }
               self?.showPhotoError("Unable to save the selected photo.")
             }
           }

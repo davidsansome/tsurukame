@@ -159,4 +159,22 @@ final class UserAvatarTest: XCTestCase {
     wait(for: [expectation], timeout: 2.0)
     XCTAssertEqual(store.selection, .customPhoto)
   }
+
+  func testStaleCustomPhotoWriteDoesNotOverwriteNewerSelection() throws {
+    let versionBeforePick = store.currentSelectionVersion
+
+    // Simulate user picking a built-in icon while a photo from PHPicker is still loading.
+    store.selectBuiltIn(.sakura)
+
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 80))
+    let stalePhoto = renderer.image { ctx in
+      UIColor.systemPink.setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 80, height: 80))
+    }
+
+    let applied = try store.setCustomPhoto(stalePhoto, expectedVersion: versionBeforePick)
+    XCTAssertFalse(applied)
+    XCTAssertEqual(store.selection, .builtIn(.sakura))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: customPhotoURL.path))
+  }
 }
