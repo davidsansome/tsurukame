@@ -29,10 +29,14 @@ extension DownloadTableDelegate {
   func cancelCustomDownload(_: DownloadModelItem) -> Bool { false }
 }
 
-// Breaks the strong reference cycle between URLSession and its delegate so DownloadTableController
-// can cancel and invalidate its session automatically in deinit.
-private final class WeakURLSessionDownloadDelegate: NSObject, URLSessionDownloadDelegate {
+// Bridges URLSessionDownloadDelegate without creating a permanent retain cycle. While at least
+// one download is active it strongly retains the controller and its delegate so navigating away
+// from the Fonts screen lets in-flight downloads finish installing in the background; once idle
+// the references are cleared so DownloadTableController deallocates and invalidates its session.
+private final class SessionDownloadDelegate: NSObject, URLSessionDownloadDelegate {
   weak var target: DownloadTableController?
+  var retainedTarget: DownloadTableController?
+  var retainedDelegate: DownloadTableDelegate?
 
   init(target: DownloadTableController) {
     self.target = target
@@ -63,6 +67,7 @@ class DownloadTableController: NSObject, DownloadModelDelegate {
   weak var presentingViewController: UIViewController?
   weak var delegate: DownloadTableDelegate?
 
+  private var sessionDelegate: SessionDownloadDelegate!
   private var urlSession: URLSession!
   private var downloads = [String: URLSessionDownloadTask]()
   private var indexPaths = [String: IndexPath]()
@@ -73,13 +78,33 @@ class DownloadTableController: NSObject, DownloadModelDelegate {
     super.init()
 
     let config = URLSessionConfiguration.default
+    sessionDelegate = SessionDownloadDelegate(target: self)
     urlSession = URLSession(configuration: config,
-                            delegate: WeakURLSessionDownloadDelegate(target: self),
+                            delegate: sessionDelegate,
                             delegateQueue: nil)
   }
 
   deinit {
     urlSession.invalidateAndCancel()
+  }
+
+  private func updateSessionRetention() {
+    if downloads.isEmpty {
+      sessionDelegate.retainedTarget = nil
+      sessionDelegate.retainedDelegate = nil
+    } else {
+      sessionDelegate.retainedTarget = self
+      sessionDelegate.retainedDelegate = delegate
+    }
+  }
+
+  private func finishTask(filename: String, matching task: URLSessionTask? = nil) {
+    if let task, downloads[filename] !== task {
+      return
+    }
+    downloads.removeValue(forKey: filename)
+    delegate?.rerender()
+    updateSessionRetention()
   }
 
   func activeDownload(filename: String) -> URLSessionDownloadTask? {
@@ -127,6 +152,7 @@ class DownloadTableController: NSObject, DownloadModelDelegate {
     let task = urlSession.downloadTask(with: url)
 
     downloads[downloadItem.filename] = task
+    updateSessionRetention()
     task.resume()
     delegate.rerender()
   }
@@ -136,18 +162,22 @@ class DownloadTableController: NSObject, DownloadModelDelegate {
       return
     }
     task.cancel()
-    downloads.removeValue(forKey: downloadItem.filename)
-    delegate?.rerender()
+    finishTask(filename: downloadItem.filename)
   }
 
   func urlSession(_: URLSession, downloadTask: URLSessionDownloadTask,
                   didFinishDownloadingTo location: URL) {
-    guard let delegate,
-          let url = downloadTask.originalRequest?.url,
-          let httpResponse = downloadTask.response as? HTTPURLResponse else {
+    guard let url = downloadTask.originalRequest?.url else {
       return
     }
     let filename = url.lastPathComponent
+    guard let delegate,
+          let httpResponse = downloadTask.response as? HTTPURLResponse else {
+      DispatchQueue.main.async { [weak self] in
+        self?.finishTask(filename: filename, matching: downloadTask)
+      }
+      return
+    }
 
     if httpResponse.statusCode != 200 {
       reportErrorOnMainThread(filename: filename, title: "HTTP error \(httpResponse.statusCode)",
@@ -186,24 +216,27 @@ class DownloadTableController: NSObject, DownloadModelDelegate {
         presentingViewController.present(ac, animated: true, completion: nil)
       }
       self.delegate?.rerender()
+      self.updateSessionRetention()
     }
   }
 
   func markDownloadComplete(filename: String) {
-    downloads.removeValue(forKey: filename)
-    delegate?.rerender()
+    finishTask(filename: filename)
   }
 
   func urlSession(_: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    guard let error = error as? URLError,
+    guard let error,
           let url = task.originalRequest?.url else {
       return
     }
-    if error.code == .cancelled {
+    let filename = url.lastPathComponent
+    if let urlError = error as? URLError, urlError.code == .cancelled {
+      DispatchQueue.main.async { [weak self] in
+        self?.finishTask(filename: filename, matching: task)
+      }
       return
     }
 
-    let filename = url.lastPathComponent
     reportErrorOnMainThread(filename: filename, title: error.localizedDescription,
                             message: url.absoluteString)
   }
