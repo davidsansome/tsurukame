@@ -15,19 +15,13 @@
 import Foundation
 import PromiseKit
 
+extension Notification.Name {
+  static let offlineAudioProgressChanged = Notification.Name("offlineAudioProgressChanged")
+}
+
 class OfflineAudio {
-  private static let kFilePattern = "%@/a%d-%d.mp3"
-
-  // Returns the local directory that contains cached audio files.
-  private var cacheDirectoryPath: String {
-    "\(NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0])/audio"
-  }
-
-  // Returns the filename of an individual cached audio file.
-  private func cacheFilename(subjectId: Int64, voiceActorId: Int64) -> String {
-    String(format: OfflineAudio.kFilePattern, cacheDirectoryPath, subjectId,
-           voiceActorId)
-  }
+  let files = OfflineAudioFiles(directory: FileManager.default
+    .urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("audio"))
 
   private let services: TKMServices
 
@@ -42,6 +36,9 @@ class OfflineAudio {
   // next call to queueDownloads. Only updateQueue is allowed to touch this list.
   private var downloadWorkItems = [DispatchWorkItem]()
 
+  // The session used by downloadWorkItems. Only updateQueue is allowed to touch this.
+  private var downloadSession: URLSession?
+
   // Overall download progress. This Progress object is replaced on each call to queueDownloads.
   private(set) var lastProgress: Progress?
 
@@ -53,39 +50,20 @@ class OfflineAudio {
     downloadQueue = DispatchQueue(label: "offlineaudio.download", qos: .background)
 
     // Create the cache directory.
-    try? FileManager.default.createDirectory(at: URL(fileURLWithPath: cacheDirectoryPath),
+    try? FileManager.default.createDirectory(at: files.directory,
                                              withIntermediateDirectories: true)
 
     nd.add(name: .lccUserInfoChanged) { [weak self] _ in self?.userInfoChanged() }
+    nd.add(name: .lccSubjectsChanged) { [weak self] _ in self?.queueDownloads() }
   }
 
-  // MARK: - URLs and filesystem access
-
-  // Returns the local file URL to an individual cached audio file. The file might not exist.
-  func cacheUrl(subjectId: Int64, voiceActorId: Int64) -> URL {
-    let filename = cacheFilename(subjectId: subjectId, voiceActorId: voiceActorId)
-    return URL(fileURLWithPath: filename)
-  }
-
-  // Returns true if the given cached audio file is cached locally.
-  func isCached(subjectId: Int64, voiceActorId: Int64) -> Bool {
-    let filename = cacheFilename(subjectId: subjectId, voiceActorId: voiceActorId)
-    return FileManager.default.fileExists(atPath: filename)
-  }
-
-  private func cacheUrl(item: LocalCachingClient.AudioUrl) -> URL {
-    cacheUrl(subjectId: item.subjectId, voiceActorId: item.voiceActorId)
-  }
-
-  private func isCached(item: LocalCachingClient.AudioUrl) -> Bool {
-    isCached(subjectId: item.subjectId, voiceActorId: item.voiceActorId)
-  }
+  // MARK: - Filesystem access
 
   // Calculates the total size in bytes of the audio cache.
   func cacheDirectorySize() -> Promise<Int64> {
     DispatchQueue.global(qos: .userInitiated).async(.promise) {
       var ret: Int64 = 0
-      let it = FileManager.default.enumerator(at: URL(fileURLWithPath: self.cacheDirectoryPath),
+      let it = FileManager.default.enumerator(at: self.files.directory,
                                               includingPropertiesForKeys: [.fileAllocatedSizeKey])!
       for url in it {
         if let url = url as? URL,
@@ -102,7 +80,7 @@ class OfflineAudio {
   func deleteAll() -> Promise<Void> {
     DispatchQueue.global(qos: .userInitiated).async(.promise) {
       let fm = FileManager.default
-      let it = fm.enumerator(at: URL(fileURLWithPath: self.cacheDirectoryPath),
+      let it = fm.enumerator(at: self.files.directory,
                              includingPropertiesForKeys: nil)!
       for url in it {
         if let url = url as? URL {
@@ -114,10 +92,10 @@ class OfflineAudio {
 
   // MARK: - Downloading audio
 
-  // Starts downloading any audio files that do not already exist in the cache. Returns a new
-  // Progress that can be used to track the progress of the downloads.
+  // Starts downloading any recordings that do not already exist in the cache, and deletes the files
+  // that they replace. Sets lastProgress to a new Progress that can be used to track the downloads.
   // Calling this a second time will cancel and re-queue all pending downloads.
-  func queueDownloads() -> Progress {
+  func queueDownloads() {
     let voiceActorIds = Array(Settings.offlineAudioVoiceActors)
 
     // Download levels in priority order, starting at the current level, then all previous levels,
@@ -127,11 +105,19 @@ class OfflineAudio {
 
     let progress = Progress(totalUnitCount: -1)
     lastProgress = progress
+    NotificationCenter.default.post(name: .offlineAudioProgressChanged, object: self)
 
     updateQueue.async { [unowned self] in
       // Cancel all the work items that we started last time.
       self.downloadWorkItems.forEach { item in item.cancel() }
       self.downloadWorkItems.removeAll()
+
+      // Cancel the downloads they started. Do this on downloadQueue because a work item that is
+      // already running would crash if it used an invalidated session.
+      if let oldSession = self.downloadSession {
+        self.downloadQueue.async { oldSession.invalidateAndCancel() }
+        self.downloadSession = nil
+      }
 
       // Don't do anything if offline audio is disabled.
       if !Settings.offlineAudio {
@@ -147,6 +133,7 @@ class OfflineAudio {
         config.waitsForConnectivity = true
       }
       let session = URLSession(configuration: config)
+      self.downloadSession = session
 
       // Create a work item for each audio file.
       var workItems = [DispatchWorkItem]()
@@ -158,12 +145,13 @@ class OfflineAudio {
         .sorted(by: { $0.1 < $1.1 })
         .map { $0.0 }
 
-      // Get all the subjects in all the selected levels.
-      for item in sortedUrls {
-        // Don't download the audio if it's locally cached already.
-        if !self.isCached(item: item) {
+      for group in self.files.groups(for: sortedUrls) {
+        self.files.removeObsoleteFiles(in: group)
+        for recording in group.missing {
+          guard let url = URL(string: recording.url) else { continue }
           workItems.append(DispatchWorkItem { [unowned self] in
-            self.downloadAudio(item, session: session, progress: progress)
+            self.download(url, to: self.files.fileUrl(recording), in: group, session: session,
+                          progress: progress)
           })
         }
       }
@@ -173,34 +161,38 @@ class OfflineAudio {
       workItems.forEach { item in self.downloadQueue.async(execute: item) }
       self.downloadWorkItems = workItems
     }
-
-    return progress
   }
 
-  private func downloadAudio(_ item: LocalCachingClient.AudioUrl, session: URLSession,
-                             progress: Progress) {
-    // Check again if the file has been downloaded already.
-    if isCached(item: item) {
-      progress.completedUnitCount += 1
-      return
-    }
-    let destination = cacheUrl(item: item)
+  private func download(_ url: URL, to destination: URL, in group: OfflineAudioFiles.Group,
+                        session: URLSession, progress: Progress) {
+    let files = files
 
-    let task = session.downloadTask(with: URL(string: item.url)!) { tempUrl, _, err in
-      progress.completedUnitCount += 1
+    let task = session.downloadTask(with: url) { tempUrl, response, err in
+      defer { progress.completedUnitCount += 1 }
 
       if let err = err {
-        NSLog("Failed to download audio from %@: %@", item.url, String(describing: err))
+        if (err as? URLError)?.code != .cancelled {
+          NSLog("Failed to download audio from %@: %@", url.absoluteString, String(describing: err))
+        }
+        return
+      }
+      // Don't save an error page as if it was audio.
+      if let status = (response as? HTTPURLResponse)?.statusCode, !(200 ..< 300).contains(status) {
+        NSLog("Failed to download audio from %@: HTTP %d", url.absoluteString, status)
         return
       }
       guard let tempUrl = tempUrl else { return }
       do {
         try FileManager.default.moveItem(at: tempUrl, to: destination)
       } catch {
-        NSLog("Failed to move downloaded audio from %@ to %@: %@",
-              tempUrl.absoluteString, destination.absoluteString, String(describing: error))
-        return
+        // A download that was cancelled too late might have saved this file already.
+        if !files.exists(destination) {
+          NSLog("Failed to move downloaded audio from %@ to %@: %@",
+                tempUrl.absoluteString, destination.absoluteString, String(describing: error))
+          return
+        }
       }
+      files.removeObsoleteFiles(in: group)
     }
 
     task.resume()
@@ -213,7 +205,7 @@ class OfflineAudio {
     // Queue any audio downloads when the user's level changes.
     if let level = services.localCachingClient.getUserInfo()?.level, level != lastLevel {
       lastLevel = level
-      _ = queueDownloads()
+      queueDownloads()
     }
   }
 }

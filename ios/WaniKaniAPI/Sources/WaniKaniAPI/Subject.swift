@@ -108,7 +108,7 @@ struct SubjectData: Codable {
     struct Metadata: Codable {
       var gender: String?
       var source_id: Int?
-      var pronounciation: String?
+      var pronunciation: String?
       var voice_actor_id: Int64?
       var voice_actor_name: String?
       var voice_description: String?
@@ -215,6 +215,9 @@ struct SubjectData: Codable {
           var audioPb = TKMVocabulary.PronunciationAudio()
           audioPb.url = audio.url
           audioPb.voiceActorID = audio.metadata.voice_actor_id ?? 0
+          if let pronunciation = audio.metadata.pronunciation {
+            audioPb.pronunciation = pronunciation
+          }
           ret.append(audioPb)
         }
       }

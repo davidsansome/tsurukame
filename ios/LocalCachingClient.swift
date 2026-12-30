@@ -404,10 +404,26 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     // Version 14. New parts of speech were added. Clear the sync marker so all subjects are
     // downloaded again with the new values.
     "UPDATE sync SET subjects_updated_after = \"\";",
+    // Version 15. Vocabulary with several readings has a recording of each one by each voice actor,
+    // so key audio_urls on the URL instead of the voice actor. Clear the sync marker so all
+    // subjects
+    // are downloaded again with the current URLs and the reading of each recording.
+    """
+    DROP TABLE audio_urls;
+    CREATE TABLE audio_urls (
+      subject_id INTEGER,
+      voice_actor_id INTEGER,
+      level INTEGER,
+      url TEXT,
+      PRIMARY KEY (subject_id, url)
+    );
+    CREATE INDEX idx_audio_url_by_level ON audio_urls (level, voice_actor_id);
+    UPDATE sync SET subjects_updated_after = "";
+    """,
   ]
 
   private let kInitialSchemaVersion = 8
-  private let kSchemaVersion = 14
+  private let kSchemaVersion = 15
 
   // Run when the user logs out. Clears everything in the database.
   private let kClearAllData = """
@@ -444,6 +460,7 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
   DELETE FROM subjects;
   DELETE FROM subject_progress;
   DELETE FROM voice_actors;
+  DELETE FROM audio_urls;
   DELETE FROM study_materials;
   DELETE FROM review_stats;
   """
@@ -1427,6 +1444,8 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
 
   private func insertAudioUrls(subject: TKMSubject, transaction db: FMDatabase) {
     guard subject.hasVocabulary else { return }
+    // Remove the URLs of any recordings that have been replaced.
+    db.mustExecuteUpdate("DELETE FROM audio_urls WHERE subject_id = ?", args: [subject.id])
     for audio in subject.vocabulary.audio {
       db.mustExecuteUpdate("REPLACE INTO audio_urls (subject_id, voice_actor_id, level, url) " +
         "VALUES (?, ?, ?, ?)", args: [
