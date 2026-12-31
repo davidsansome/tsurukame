@@ -1038,6 +1038,79 @@ class APIClientTest: XCTestCase {
     XCTAssertEqual(progress.completedUnitCount, 1)
   }
 
+  func testSubjectsPronunciationAudio() {
+    var request = StubRequest(method: .GET,
+                              url: URL(string: "https://api.wanikani.com/v2/subjects" +
+                                "?hidden=false&updated_after=audio")!)
+    request.response.body = """
+    {
+      "object": "collection",
+      "url": "https://api.wanikani.com/v2/subjects",
+      "pages": {
+        "per_page": 500,
+        "next_url": null,
+        "previous_url": null
+      },
+      "total_count": 1,
+      "data_updated_at": "2017-11-29T19:37:03.571377Z",
+      "data": [
+        {
+          "id": 2467,
+          "object": "vocabulary",
+          "url": "https://api.wanikani.com/v2/subjects/2467",
+          "data_updated_at": "2018-12-12T23:09:52.234049Z",
+          "data": {
+            "auxiliary_meanings": [],
+            "characters": "一",
+            "component_subject_ids": [440],
+            "context_sentences": [],
+            "created_at": "2012-02-28T08:04:47.000000Z",
+            "document_url": "https://www.wanikani.com/vocabulary/%E4%B8%80",
+            "hidden_at": null,
+            "lesson_position": 44,
+            "level": 1,
+            "meanings": [{"meaning": "One", "primary": true, "accepted_answer": true}],
+            "meaning_mnemonic": "",
+            "parts_of_speech": ["numeral"],
+            "pronunciation_audios": [
+              {
+                "url": "https://files.wanikani.com/mp3",
+                "metadata": {
+                  "gender": "male",
+                  "source_id": 2711,
+                  "pronunciation": "いち",
+                  "voice_actor_id": 2,
+                  "voice_actor_name": "Kenichi",
+                  "voice_description": "Tokyo accent"
+                },
+                "content_type": "audio/mpeg"
+              },
+              {
+                "url": "https://files.wanikani.com/webm",
+                "metadata": {"pronunciation": "いち", "voice_actor_id": 2},
+                "content_type": "audio/webm"
+              }
+            ],
+            "readings": [{"primary": true, "reading": "いち", "accepted_answer": true}],
+            "reading_mnemonic": "",
+            "slug": "一",
+            "spaced_repetition_system_id": 1
+          }
+        }
+      ]
+    }
+    """.data(using: .utf8)
+    Hippolyte.shared.add(stubbedRequest: request)
+
+    let progress = Progress(totalUnitCount: -1)
+    if let result = waitForPromise(client.subjects(progress: progress, updatedAfter: "audio")) {
+      let audio = result.subjects.first?.vocabulary.audio ?? []
+      XCTAssertEqual(audio.map(\.url), ["https://files.wanikani.com/mp3"])
+      XCTAssertEqual(audio.map(\.voiceActorID), [2])
+      XCTAssertEqual(audio.map(\.pronunciation), ["いち"])
+    }
+  }
+
   func testSubjectsUpdatedAfter() {
     var request = StubRequest(method: .GET,
                               url: URL(string: "https://api.wanikani.com/v2/subjects" +

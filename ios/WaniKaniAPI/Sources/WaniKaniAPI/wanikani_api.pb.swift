@@ -527,12 +527,23 @@ public nonisolated struct TKMVocabulary: Sendable {
     /// Clears the value of `voiceActorID`. Subsequent reads from it will return its default value.
     public mutating func clearVoiceActorID() {self._voiceActorID = nil}
 
+    /// The reading being pronounced, in kana.
+    public var pronunciation: String {
+      get {_pronunciation ?? String()}
+      set {_pronunciation = newValue}
+    }
+    /// Returns true if `pronunciation` has been explicitly set.
+    public var hasPronunciation: Bool {self._pronunciation != nil}
+    /// Clears the value of `pronunciation`. Subsequent reads from it will return its default value.
+    public mutating func clearPronunciation() {self._pronunciation = nil}
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
 
     fileprivate var _url: String? = nil
     fileprivate var _voiceActorID: Int64? = nil
+    fileprivate var _pronunciation: String? = nil
   }
 
   public init() {}
@@ -1890,7 +1901,7 @@ nonisolated extension TKMVocabulary.Sentence: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension TKMVocabulary.PronunciationAudio: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = TKMVocabulary.protoMessageName + ".PronunciationAudio"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{3}voice_actor_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{3}voice_actor_id\0\u{1}pronunciation\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1900,6 +1911,7 @@ nonisolated extension TKMVocabulary.PronunciationAudio: SwiftProtobuf.Message, S
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self._url) }()
       case 2: try { try decoder.decodeSingularInt64Field(value: &self._voiceActorID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self._pronunciation) }()
       default: break
       }
     }
@@ -1916,12 +1928,16 @@ nonisolated extension TKMVocabulary.PronunciationAudio: SwiftProtobuf.Message, S
     try { if let v = self._voiceActorID {
       try visitor.visitSingularInt64Field(value: v, fieldNumber: 2)
     } }()
+    try { if let v = self._pronunciation {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: TKMVocabulary.PronunciationAudio, rhs: TKMVocabulary.PronunciationAudio) -> Bool {
     if lhs._url != rhs._url {return false}
     if lhs._voiceActorID != rhs._voiceActorID {return false}
+    if lhs._pronunciation != rhs._pronunciation {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

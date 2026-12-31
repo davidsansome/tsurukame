@@ -29,6 +29,7 @@ class Audio: NSObject {
   private let services: TKMServices
   private var player: AVPlayer?
   private var lastPlayedAudioIndex: Int = 0
+  private var lastPlayedSubjectID: Int64?
   private var waitingToPlay = false
   private weak var delegate: AudioDelegate?
 
@@ -81,37 +82,21 @@ class Audio: NSObject {
     if !subject.hasVocabulary || subject.vocabulary.audio.isEmpty {
       return
     }
-    let offline = services.offlineAudio!
 
-    lastPlayedAudioIndex += 1
-    if lastPlayedAudioIndex >= subject.vocabulary.audio.count {
-      lastPlayedAudioIndex = 0
-    }
-    let audio = subject.vocabulary.audio[lastPlayedAudioIndex]
-
-    // Is the audio available offline?
-    if offline.isCached(subjectId: subject.id, voiceActorId: audio.voiceActorID) {
-      play(url: offline.cacheUrl(subjectId: subject.id, voiceActorId: audio.voiceActorID),
-           delegate: delegate)
-      return
-    }
-
-    // Maybe one of the other voice actors' audio is available offline.
-    for (index, audio) in subject.vocabulary.audio.enumerated() {
-      if offline.isCached(subjectId: subject.id, voiceActorId: audio.voiceActorID) {
-        lastPlayedAudioIndex = index
-        play(url: offline.cacheUrl(subjectId: subject.id, voiceActorId: audio.voiceActorID),
-             delegate: delegate)
-        return
-      }
-    }
-
-    if !services.reachability.isReachable() {
+    let sources = services.offlineAudio.files
+      .playbackSources(for: subject, isReachable: services.reachability.isReachable())
+    let urls = sources.primary + sources.other
+    if urls.isEmpty {
       showOfflineDialog()
       return
     }
 
-    play(url: URL(string: audio.url)!, delegate: delegate)
+    lastPlayedAudioIndex = OfflineAudioFiles.nextIndex(after: lastPlayedAudioIndex,
+                                                       primaryCount: sources.primary.count,
+                                                       totalCount: urls.count,
+                                                       isRepeat: subjectID == lastPlayedSubjectID)
+    lastPlayedSubjectID = subjectID
+    play(url: urls[lastPlayedAudioIndex], delegate: delegate)
   }
 
   private func play(url: URL, delegate: AudioDelegate?) {

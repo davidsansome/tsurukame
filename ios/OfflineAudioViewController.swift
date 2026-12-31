@@ -22,6 +22,8 @@ class OfflineAudioViewController: UITableViewController {
   private var statusIndex: IndexPath?
   private var sizeIndex: IndexPath?
 
+  private let nd = NotificationDispatcher()
+
   func setup(services: TKMServices) {
     self.services = services
   }
@@ -29,6 +31,12 @@ class OfflineAudioViewController: UITableViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     TKMStyle.Metrics.configureAdaptiveTable(tableView)
+
+    // Downloads are queued again whenever a sync finds changed subjects.
+    nd.add(name: .offlineAudioProgressChanged) { [weak self] _ in
+      guard let self = self else { return }
+      self.progress = self.services.offlineAudio.lastProgress
+    }
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -147,7 +155,7 @@ class OfflineAudioViewController: UITableViewController {
   }
 
   private func settingsChanged() {
-    progress = services.offlineAudio.queueDownloads()
+    services.offlineAudio.queueDownloads()
   }
 
   private var progressObservers = [NSKeyValueObservation]()
