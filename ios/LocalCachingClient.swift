@@ -1546,7 +1546,14 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     postNotificationOnMainQueue(.lccRecentMistakesCountChanged)
   }
 
-  @objc func receivedRecentMistakesFromCloud(notification _: Notification) {
+  @objc func receivedRecentMistakesFromCloud(notification: Notification) {
+    // Ignore changes to anything else in iCloud, such as settings. Merging uploads the mistakes
+    // again, which would notify the user's other devices and make them do the same.
+    if let changedKeys = notification
+      .userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String],
+      !changedKeys.contains(recentMistakeHandler.getCloudStorageKey()) {
+      return
+    }
     if !busySyncing {
       // we aren't syncing, so go ahead and update our local data with the data
       // from in the cloud

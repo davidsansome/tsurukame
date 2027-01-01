@@ -30,6 +30,10 @@ class SubjectDetailsSettingsViewController: SettingsTableViewController, TKMView
     rerender()
   }
 
+  override func settingsDidSync() {
+    rerender()
+  }
+
   private func rerender() {
     let model = MutableTableModel(tableView: tableView)
 

@@ -36,7 +36,19 @@ class SettingsTableViewController: UITableViewController {
     super.viewDidLoad()
     navigationItem.largeTitleDisplayMode = .always
     TKMStyle.Metrics.configureAdaptiveTable(tableView)
+    NotificationCenter.default.addObserver(self, selector: #selector(settingsSynced),
+                                           name: .settingsSynced, object: nil)
   }
+
+  @objc private func settingsSynced() {
+    // Pages that aren't visible are updated when they next appear.
+    if viewIfLoaded?.window != nil {
+      settingsDidSync()
+    }
+  }
+
+  // Override to show the new values after settings change on another device.
+  func settingsDidSync() {}
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)

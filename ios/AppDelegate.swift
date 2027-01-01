@@ -24,6 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   // Owned here rather than by the scene delegate: these outlive any individual scene, and are used
   // for background fetches that happen while no scene is connected.
   private(set) var services: TKMServices!
+  private(set) var settingsSync: SettingsSync!
 
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil)
@@ -36,6 +37,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     application.setMinimumBackgroundFetchInterval(UIApplication.backgroundFetchIntervalMinimum)
     services = TKMServices()
+
+    settingsSync = SettingsSync(canUpload: { [services] in
+                                  UIApplication.shared.applicationState != .background &&
+                                    services!.reachability.isReachable()
+                                },
+                                isInSession: { [weak self] in self?.isInFocusSession ?? false })
+    if !Settings.userApiToken.isEmpty {
+      settingsSync.start()
+    }
 
     return true
   }
@@ -140,6 +150,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
   }
 
+  // Whether the user is in the middle of reviews or lessons.
+  private var isInFocusSession: Bool {
+    SceneDelegate.activeSplitViewController?.isInFocusSession ??
+      (NavigationController.shared?.viewControllers.contains {
+        $0 is ReviewContainerViewController || $0 is LessonsViewController
+      } ?? false)
+  }
+
   override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
     if action == #selector(zoomIn) ||
       action == #selector(zoomOut) ||
@@ -150,10 +168,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     let splitVC = SceneDelegate.activeSplitViewController
     let hasSplitShell = splitVC != nil && services?.localCachingClient != nil
     let hasModal = splitVC?.presentedViewController != nil
-    let inFocusSession = splitVC?.isInFocusSession ??
-      (NavigationController.shared?.viewControllers.contains {
-        $0 is ReviewContainerViewController || $0 is LessonsViewController
-      } ?? false)
+    let inFocusSession = isInFocusSession
 
     if action == #selector(handleRefreshAction(_:)) {
       if let splitVC = splitVC {

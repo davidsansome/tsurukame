@@ -207,9 +207,12 @@
 		A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A1D47E0B2F00000100000001 /* FakeLocalCachingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */; };
 		A1D47E102F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
+		A1D47E302F00000100000001 /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E2F2F00000100000001 /* SettingsSync.swift */; };
 		A1D47E112F00000100000001 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E0F2F00000100000001 /* UserAvatar.swift */; };
+		A1D47E312F00000100000001 /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E2F2F00000100000001 /* SettingsSync.swift */; };
 		A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E122F00000100000001 /* AvatarPickerViewController.swift */; };
 		A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E142F00000100000001 /* UserAvatarTest.swift */; };
+		A1D47E352F00000100000001 /* SettingsSyncTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E342F00000100000001 /* SettingsSyncTest.swift */; };
 		A8C37490C70EB24EEC4C6AE8 /* PracticeCardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3565A0DBD16020ADBFAB194 /* PracticeCardItem.swift */; };
 		B15A00102F00000100000001 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00202F00000100000001 /* SnapshotTesting */; };
 		B15A00112F00000100000001 /* WaniKaniAPI in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00212F00000100000001 /* WaniKaniAPI */; };
@@ -531,8 +534,10 @@
 		0FA1D0A1000000000000F001 /* OfflineAudioTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineAudioTest.swift; sourceTree = "<group>"; };
 		A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLocalCachingClient.swift; sourceTree = "<group>"; };
 		A1D47E0F2F00000100000001 /* UserAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatar.swift; sourceTree = "<group>"; };
+		A1D47E2F2F00000100000001 /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
 		A1D47E122F00000100000001 /* AvatarPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarPickerViewController.swift; sourceTree = "<group>"; };
 		A1D47E142F00000100000001 /* UserAvatarTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatarTest.swift; sourceTree = "<group>"; };
+		A1D47E342F00000100000001 /* SettingsSyncTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSyncTest.swift; sourceTree = "<group>"; };
 		B15A00022F00000100000001 /* SnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B15A00302F00000100000001 /* SnapshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestCase.swift; sourceTree = "<group>"; };
 		B15A00312F00000100000001 /* DashboardSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSnapshotTests.swift; sourceTree = "<group>"; };
@@ -798,6 +803,7 @@
 				63F7F52B23D43DF6006A31FB /* Services.swift */,
 				A1D47E012F00000100000001 /* DateProvider.swift */,
 				A1D47E0F2F00000100000001 /* UserAvatar.swift */,
+				A1D47E2F2F00000100000001 /* SettingsSync.swift */,
 				A1D47E122F00000100000001 /* AvatarPickerViewController.swift */,
 				A1D47E092F00000100000001 /* FakeLocalCachingClient.swift */,
 				63E1386927E6C12500AC4706 /* SettingChoiceListViewController.swift */,
@@ -959,6 +965,7 @@
 				BB0F6B0B216698F800CB1306 /* TKMKanaInputTest.m */,
 				63CAB3FA2604A1450057E1C2 /* URLRequest+SetBodyTest.swift */,
 				A1D47E142F00000100000001 /* UserAvatarTest.swift */,
+				A1D47E342F00000100000001 /* SettingsSyncTest.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -1692,6 +1699,7 @@
 				63F7F52C23D43DF6006A31FB /* Services.swift in Sources */,
 				A1D47E022F00000100000001 /* DateProvider.swift in Sources */,
 				A1D47E102F00000100000001 /* UserAvatar.swift in Sources */,
+				A1D47E302F00000100000001 /* SettingsSync.swift in Sources */,
 				A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */,
 				A1D47E0A2F00000100000001 /* FakeLocalCachingClient.swift in Sources */,
 				630EB12125C5652400783E54 /* LessonsPageControl.swift in Sources */,
@@ -1760,7 +1768,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1D47E112F00000100000001 /* UserAvatar.swift in Sources */,
+				A1D47E312F00000100000001 /* SettingsSync.swift in Sources */,
 				A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */,
+				A1D47E352F00000100000001 /* SettingsSyncTest.swift in Sources */,
 				791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */,
 				63DB065B25A055D70071DC1C /* TestingAppDelegate.swift in Sources */,
 				791B8B612D659106000C8142 /* RecentMistakesTest.swift in Sources */,

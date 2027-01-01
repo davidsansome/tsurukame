@@ -16,11 +16,14 @@ import Foundation
 import WaniKaniAPI
 
 class LessonOrderViewController: UITableViewController, TKMViewController {
+  private let nd = NotificationDispatcher()
+
   var canSwipeToGoBack: Bool { true }
 
   override func viewDidLoad() {
     super.viewDidLoad()
     tableView.isEditing = true
+    nd.add(name: .settingsSynced) { [weak self] _ in self?.tableView.reloadData() }
   }
 
   override func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {

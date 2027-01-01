@@ -194,5 +194,6 @@ class NavigationController: UINavigationController, UINavigationControllerDelega
                             animated _: Bool) {
     isPushingViewController = false
     onNavigationStackChanged?()
+    (UIApplication.shared.delegate as? AppDelegate)?.settingsSync?.applyDeferredChanges()
   }
 }

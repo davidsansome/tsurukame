@@ -126,6 +126,11 @@ class MainViewController: UIViewController, LoginViewControllerDelegate,
     nd.add(name: .userAvatarChanged) { [weak self] _ in self?.updateUserInfo() }
     nd.add(name: .lccSRSCategoryCountsChanged) { [weak self] _ in self?.srsLevelCountsChanged() }
     nd.add(name: .srsColorPaletteChanged) { [weak self] _ in self?.recreateTableModel() }
+    nd.add(name: .settingsSynced) { [weak self] _ in
+      // Some settings change which lessons, reviews and leeches are counted.
+      self?.services.localCachingClient?.invalidateAllCachedValues()
+      self?.recreateTableModel()
+    }
     nd.add(name: .lccUnauthorized) { [weak self] _ in self?.clientIsUnauthorized() }
     nd.add(name: .lccHibernating) { [weak self] _ in self?.clientIsHibernating() }
     nd

@@ -45,6 +45,10 @@ class AppSettingsViewController: SettingsTableViewController, TKMViewController 
     rerender()
   }
 
+  override func settingsDidSync() {
+    rerender()
+  }
+
   private func rerender() {
     let model = MutableTableModel(tableView: tableView)
 
@@ -226,6 +230,10 @@ class SRSColorPaletteViewController: SettingsTableViewController, TKMViewControl
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
+    rerender()
+  }
+
+  override func settingsDidSync() {
     rerender()
   }
 

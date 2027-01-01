@@ -39,6 +39,10 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
     rerender()
   }
 
+  override func settingsDidSync() {
+    rerender()
+  }
+
   private func rerender() {
     // Ensure combine option is disabled if task type is not "both"
     if Settings.ankiModeTaskType != .both {
