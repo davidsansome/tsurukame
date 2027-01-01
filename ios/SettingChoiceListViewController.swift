@@ -135,6 +135,14 @@ class SettingChoiceListViewController<T: SettingProtocol>: SettingsTableViewCont
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     navigationController?.isNavigationBarHidden = false
+    rerender()
+  }
+
+  override func settingsDidSync() {
+    rerender()
+  }
+
+  private func rerender() {
     let model = MutableTableModel(tableView: tableView)
     choiceList.populate(model) { [weak self] value in
       guard let self else { return }

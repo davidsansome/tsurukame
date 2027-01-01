@@ -131,6 +131,32 @@ private func getArchiveData<T: Codable>(_ defaultValue: T, key: String) -> T {
   return (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data) as? T) ?? defaultValue
 }
 
+// Saves a value set by the app's code (as opposed to one received from iCloud), and reports it to
+// Settings.onChange if it's different to the old one.
+private func changeArchiveData<T: Codable & Equatable>(_ newValue: T, defaultValue: T,
+                                                       key: String) {
+  let oldValue = getArchiveData(defaultValue, key: key)
+  setArchiveData(newValue, key: key)
+  guard newValue != oldValue else { return }
+  // The avatar is saved on a background thread.
+  if Thread.isMainThread {
+    Settings.onChange?(key)
+  } else {
+    DispatchQueue.main.async { Settings.onChange?(key) }
+  }
+}
+
+// A setting whose value can be copied to and from the user's other devices.
+protocol SyncableSetting {
+  var key: String { get }
+  // The setting's current value, as a property list type that can be stored in iCloud.
+  var cloudValue: NSObject { get }
+  // Saves a value from iCloud without reporting it to Settings.onChange. Does nothing if it can't
+  // be used by this version of the app, for example because it's an enum value that was added in a
+  // newer version. Returns true if the setting changed.
+  func apply(cloudValue: Any) -> Bool
+}
+
 protocol SettingProtocol {
   associatedtype ValueType
 
@@ -138,7 +164,7 @@ protocol SettingProtocol {
   var wrappedValue: ValueType { get set }
 }
 
-@propertyWrapper struct Setting<T: Codable>: SettingProtocol {
+@propertyWrapper struct Setting<T: Codable & Equatable>: SettingProtocol {
   let defaultValue: T
   let key: String
 
@@ -149,14 +175,24 @@ protocol SettingProtocol {
 
   var wrappedValue: T {
     get { getArchiveData(defaultValue, key: key) }
-    set(newValue) { setArchiveData(newValue, key: key) }
+    set(newValue) { changeArchiveData(newValue, defaultValue: defaultValue, key: key) }
   }
 
   var projectedValue: Setting<T> { self }
 }
 
+extension Setting: SyncableSetting {
+  var cloudValue: NSObject { wrappedValue as! NSObject }
+
+  func apply(cloudValue: Any) -> Bool {
+    guard let value = cloudValue as? T, value != wrappedValue else { return false }
+    setArchiveData(value, key: key)
+    return true
+  }
+}
+
 @propertyWrapper struct EnumSetting<T: RawRepresentable>: SettingProtocol
-  where T.RawValue: Codable {
+  where T.RawValue: Codable & Equatable {
   typealias ValueType = T
 
   let defaultValue: T
@@ -169,16 +205,29 @@ protocol SettingProtocol {
 
   var wrappedValue: T {
     get { T(rawValue: getArchiveData(defaultValue.rawValue, key: key))! }
-    set(newValue) { setArchiveData(newValue.rawValue, key: key) }
+    set(newValue) {
+      changeArchiveData(newValue.rawValue, defaultValue: defaultValue.rawValue, key: key)
+    }
   }
 
   var projectedValue: EnumSetting<T> { self }
 }
 
+extension EnumSetting: SyncableSetting {
+  var cloudValue: NSObject { wrappedValue.rawValue as! NSObject }
+
+  func apply(cloudValue: Any) -> Bool {
+    guard let value = cloudValue as? T.RawValue, T(rawValue: value) != nil,
+          value != wrappedValue.rawValue else { return false }
+    setArchiveData(value, key: key)
+    return true
+  }
+}
+
 @propertyWrapper struct EnumArraySetting<A: Sequence, T: RawRepresentable> where A.Element == T,
-  T.RawValue: Codable {
+  T.RawValue: Codable & Hashable {
   private let defaultValue: [T.RawValue]
-  private let key: String
+  let key: String
 
   init(_ defaultValues: A, _ key: String) {
     defaultValue = EnumArraySetting<A, T>.toRawArray(defaultValues)
@@ -203,7 +252,25 @@ protocol SettingProtocol {
 
   var wrappedValue: A {
     get { EnumArraySetting<A, T>.fromRawArray(getArchiveData(defaultValue, key: key)) }
-    set(newValue) { setArchiveData(EnumArraySetting<A, T>.toRawArray(newValue), key: key) }
+    set(newValue) {
+      changeArchiveData(EnumArraySetting<A, T>.toRawArray(newValue), defaultValue: defaultValue,
+                        key: key)
+    }
+  }
+
+  var projectedValue: EnumArraySetting<A, T> { self }
+}
+
+extension EnumArraySetting: SyncableSetting {
+  var cloudValue: NSObject { getArchiveData(defaultValue, key: key) as NSArray }
+
+  func apply(cloudValue: Any) -> Bool {
+    // The user can only reorder the values, so it must contain the same ones as the default.
+    guard let values = cloudValue as? [T.RawValue], values.count == defaultValue.count,
+          Set(values) == Set(defaultValue),
+          values != getArchiveData(defaultValue, key: key) else { return false }
+    setArchiveData(values, key: key)
+    return true
   }
 }
 
@@ -295,6 +362,32 @@ protocol SettingProtocol {
   @Setting(true,
            #keyPath(subjectCatalogueViewShowAnswers)) static var subjectCatalogueViewShowAnswers: Bool
   @Setting(true, #keyPath(allowExcludeItems)) static var allowExcludeItems: Bool
+
+  // Called with a setting's key after the app changes its value.
+  @nonobjc static var onChange: ((_ key: String) -> Void)?
+
+  // The settings that SettingsSync copies between the user's devices. Anything that depends on the
+  // device is left out: login details, notifications (which need permission), offline audio and
+  // fonts (which need downloads), font size, keyboard switching and Live Activities. The avatar is
+  // synced separately, along with its photo.
+  @nonobjc static var synced: [SyncableSetting] {
+    [
+      $interfaceStyle, $srsColorPalette,
+      $prioritizeCurrentLevel, $lessonOrder, $lessonBatchSize, $showStatsSection, $showArtwork,
+      $showRadicalMnemonic,
+      $reviewOrder, $reviewBatchSize, $incorrectAnswerReturnDelay, $reviewItemsLimit,
+      $apprenticeLessonsLimit, $groupMeaningReading, $reviewItemsLimitEnabled, $meaningFirst,
+      $showAnswerImmediately, $showFullAnswer, $exactMatch, $enableCheats, $skipKanjiReadings,
+      $showOldMnemonic, $blurContextSentences, $useKatakanaForOnyomi, $srsLevelIndicatorStyle,
+      $showWaniKaniLevelIndicator, $showMinutesForNextLevelUpReview, $showAllReadings,
+      $showReviewAccuracy, $allowSkippingReviews, $minimizeReviewPenalty, $ankiMode,
+      $ankiModeTaskType, $ankiModeCombineReadingMeaning, $showPreviousLevelGraph,
+      $expandLevelGraphs, $showKanaOnlyVocab, $showSimilarKanjiAboveLevel, $leechThreshold,
+      $playAudioAutomatically, $interruptBackgroundAudio,
+      $animateParticleExplosion, $animateLevelUpPopup, $animatePlusOne, $showWavesBackground,
+      $subjectCatalogueViewShowAnswers, $allowExcludeItems,
+    ]
+  }
 
   // Converts settings stored by older versions of the app to their new form.
   static func migrate() {

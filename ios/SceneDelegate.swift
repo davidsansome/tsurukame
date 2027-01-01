@@ -23,6 +23,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   private(set) var mainSplitViewController: MainSplitViewController?
   private var services: TKMServices!
 
+  private var settingsSync: SettingsSync? {
+    (UIApplication.shared.delegate as? AppDelegate)?.settingsSync
+  }
+
   #if targetEnvironment(macCatalyst)
     private var toolbarCoordinator: MacToolbarCoordinator?
     private static let kDidSetInitialWindowSizeKey = "mac_did_set_initial_window_size"
@@ -66,6 +70,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
 
     let nc = NotificationCenter.default
     nc.addObserver(self, selector: #selector(logout), name: .logout, object: nil)
+    nc.addObserver(self, selector: #selector(settingsSynced), name: .settingsSynced, object: nil)
 
     if !Settings.userApiToken.isEmpty {
       setMainViewControllerAnimated(animated: false, clearUserData: false)
@@ -87,6 +92,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   func sceneDidBecomeActive(_ scene: UIScene) {
     guard services != nil else { return }
     services.reachability.startNotifier()
+    settingsSync?.refresh()
 
     #if targetEnvironment(macCatalyst)
       if #available(macCatalyst 16.0, *),
@@ -110,6 +116,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
     } else if let vc = navigationController?.topViewController as? MainViewController {
       vc.refresh(quick: true)
     }
+  }
+
+  func sceneDidEnterBackground(_: UIScene) {
+    settingsSync?.cancelFirstUpload()
   }
 
   func sceneWillResignActive(_: UIScene) {
@@ -285,13 +295,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
   // MARK: - LoginViewControllerDelegate
 
   func loginComplete() {
+    settingsSync?.start()
     setMainViewControllerAnimated(animated: true, clearUserData: true)
   }
 
   // MARK: - Notification observers
 
   @objc
+  private func settingsSynced(_: Notification) {
+    window?.setInterfaceStyle(Settings.interfaceStyle)
+  }
+
+  @objc
   private func logout(_: Notification?) {
+    settingsSync?.stop()
     Settings.userApiToken = ""
     Settings.userEmailAddress = ""
     services.userAvatar.resetToDefault()

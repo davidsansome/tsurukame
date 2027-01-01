@@ -133,6 +133,32 @@ enum UserAvatarSelection: Equatable {
   }
 }
 
+// The avatar as it's stored in iCloud. The selection and photo are kept in one value so that they
+// can't arrive on another device separately.
+struct SyncedAvatar: Equatable {
+  let selectionKey: String
+  let photo: Data?
+
+  init(selectionKey: String, photo: Data?) {
+    self.selectionKey = selectionKey
+    self.photo = photo
+  }
+
+  init?(propertyList: Any?) {
+    guard let dict = propertyList as? [String: Any],
+          let selectionKey = dict["selection"] as? String else {
+      return nil
+    }
+    self.init(selectionKey: selectionKey, photo: dict["photo"] as? Data)
+  }
+
+  var propertyList: [String: Any] {
+    var ret: [String: Any] = ["selection": selectionKey]
+    ret["photo"] = photo
+    return ret
+  }
+}
+
 enum UserAvatarError: Error {
   case failedToEncodeImage
 }
@@ -228,13 +254,7 @@ final class UserAvatarStore {
       if let expectedVersion = expectedVersion, selectionVersion != expectedVersion {
         return false
       }
-      let parentDir = customPhotoURL.deletingLastPathComponent()
-      try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
-      try data.write(to: customPhotoURL,
-                     options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-      selectionVersion &+= 1
-      cachedCustomPhoto = prepared
-      writeSelectionKey(Self.customPhotoKey)
+      try unlockedSaveCustomPhoto(prepared, data: data)
       return true
     }
     if applied {
@@ -245,6 +265,47 @@ final class UserAvatarStore {
 
   func resetToDefault() {
     selectBuiltIn(.defaultAvatar)
+  }
+
+  // MARK: - Syncing
+
+  // Nil if the custom photo can't be read.
+  var syncedValue: SyncedAvatar? {
+    lock.withLock {
+      switch unlockedSelection() {
+      case let .builtIn(avatar):
+        return SyncedAvatar(selectionKey: avatar.rawValue, photo: nil)
+      case .customPhoto:
+        guard let photo = try? Data(contentsOf: customPhotoURL) else { return nil }
+        return SyncedAvatar(selectionKey: Self.customPhotoKey, photo: photo)
+      }
+    }
+  }
+
+  // Ignores avatars that this version of the app doesn't have.
+  func apply(_ synced: SyncedAvatar) {
+    if let builtIn = BuiltInAvatar(rawValue: synced.selectionKey) {
+      selectBuiltIn(builtIn)
+    } else if synced.selectionKey == Self.customPhotoKey, let data = synced.photo,
+              let image = UIImage(data: data) {
+      do {
+        // Save the original data rather than encoding it again, so it still matches iCloud's copy.
+        try lock.withLock { try unlockedSaveCustomPhoto(image, data: data) }
+        postChangedNotification()
+      } catch {
+        NSLog("Unable to save synced avatar: \(error)")
+      }
+    }
+  }
+
+  private func unlockedSaveCustomPhoto(_ image: UIImage, data: Data) throws {
+    let parentDir = customPhotoURL.deletingLastPathComponent()
+    try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+    try data.write(to: customPhotoURL,
+                   options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    selectionVersion &+= 1
+    cachedCustomPhoto = image
+    writeSelectionKey(Self.customPhotoKey)
   }
 
   private func unlockedSelection() -> UserAvatarSelection {
