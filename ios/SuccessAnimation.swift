@@ -119,7 +119,53 @@ enum SuccessAnimation {
                    })
   }
 
+  private static let kBillboardClearanceMargin: CGFloat = 16.0
+  private static let kBillboardEdgeMargin: CGFloat = 8.0
+
+  private static func rotatedHalfExtents(size: CGSize, angleRadians: CGFloat) -> CGSize {
+    let absAngle = abs(angleRadians)
+    let cosAngle = cos(absAngle)
+    let sinAngle = sin(absAngle)
+    return CGSize(width: (size.width / 2) * cosAngle + (size.height / 2) * sinAngle,
+                  height: (size.height / 2) * cosAngle + (size.width / 2) * sinAngle)
+  }
+
+  static func billboardTargetCenter(originCenter: CGPoint,
+                                    billboardSize: CGSize,
+                                    angleRadians: CGFloat,
+                                    defaultDistance: CGFloat,
+                                    clearanceY: CGFloat?,
+                                    minTopY: CGFloat,
+                                    horizontalBounds: ClosedRange<CGFloat>? = nil) -> CGPoint {
+    let cosAngle = cos(abs(angleRadians))
+    let rotatedHalf = rotatedHalfExtents(size: billboardSize, angleRadians: angleRadians)
+
+    let defaultTargetY = originCenter.y - defaultDistance * cosAngle
+    var targetY = defaultTargetY
+    if let clearanceY = clearanceY {
+      let maxCenterY = clearanceY - rotatedHalf.height - kBillboardClearanceMargin
+      targetY = min(targetY, maxCenterY)
+    }
+
+    let minCenterY = minTopY + rotatedHalf.height
+    if targetY < minCenterY {
+      targetY = min(originCenter.y, minCenterY)
+    }
+
+    let verticalRise = max(0, originCenter.y - targetY)
+    var targetX = originCenter.x + verticalRise * tan(angleRadians)
+    if let horizontalBounds = horizontalBounds {
+      let minX = horizontalBounds.lowerBound + rotatedHalf.width
+      let maxX = horizontalBounds.upperBound - rotatedHalf.width
+      if minX <= maxX {
+        targetX = min(max(targetX, minX), maxX)
+      }
+    }
+    return CGPoint(x: targetX, y: targetY)
+  }
+
   private static func createSpringyBillboard(originView: UIView,
+                                             avoidViews: [UIView],
                                              text: String,
                                              font: UIFont,
                                              textColor: UIColor,
@@ -148,11 +194,15 @@ enum SuccessAnimation {
     label.clipsToBounds = true
     label.textAlignment = .center
     label.sizeToFit()
-    label.frame = label.frame.insetBy(dx: -padding, dy: -padding)
+    let billboardSize = CGSize(width: label.bounds.width + padding * 2,
+                               height: label.bounds.height + padding * 2)
+    label.frame = CGRect(origin: .zero, size: billboardSize)
 
-    let container = UIView(frame: label.frame)
+    let container = UIView(frame: CGRect(origin: .zero, size: billboardSize))
+    container.accessibilityIdentifier = "levelUpPopup"
+    container.isUserInteractionEnabled = false
+    container.translatesAutoresizingMaskIntoConstraints = false
     container.alpha = 0.0
-    container.center = originView.center
     container.transform = CGAffineTransform(rotationAngle: angleRadians)
     container.layer.shadowColor = UIColor.black.cgColor
     container.layer.shadowOffset = .zero
@@ -161,7 +211,46 @@ enum SuccessAnimation {
     container.clipsToBounds = false
     container.addSubview(label)
 
+    superview.layoutIfNeeded()
+
+    let clearanceY = avoidViews.compactMap { view -> CGFloat? in
+      guard !view.isHidden, view.alpha > 0, view.isDescendant(of: superview) else {
+        return nil
+      }
+      let rect = view.convert(view.bounds, to: superview)
+      guard rect.width > 0, rect.height > 0 else {
+        return nil
+      }
+      return rect.minY
+    }.min()
+
+    let safeLeft = superview.safeAreaInsets.left + kBillboardEdgeMargin
+    let safeRight = superview.bounds.width - superview.safeAreaInsets.right - kBillboardEdgeMargin
+    let horizontalBounds = safeLeft <= safeRight ? safeLeft ... safeRight : nil
+    let targetCenter = billboardTargetCenter(originCenter: originView.center,
+                                             billboardSize: billboardSize,
+                                             angleRadians: angleRadians,
+                                             defaultDistance: distance,
+                                             clearanceY: clearanceY,
+                                             minTopY: superview.safeAreaInsets.top +
+                                               kBillboardEdgeMargin,
+                                             horizontalBounds: horizontalBounds)
+
+    let rotatedHalf = rotatedHalfExtents(size: billboardSize, angleRadians: angleRadians)
+
     superview.addSubview(container)
+    let centerXConstraint = container.centerXAnchor.constraint(equalTo: originView.centerXAnchor)
+    let centerYConstraint = container.centerYAnchor.constraint(equalTo: originView.centerYAnchor)
+    centerYConstraint.priority = .defaultHigh
+    NSLayoutConstraint.activate([
+      container.widthAnchor.constraint(equalToConstant: billboardSize.width),
+      container.heightAnchor.constraint(equalToConstant: billboardSize.height),
+      centerXConstraint,
+      centerYConstraint,
+      container.centerYAnchor.constraint(greaterThanOrEqualTo: superview.safeAreaLayoutGuide
+        .topAnchor,
+        constant: rotatedHalf.height + kBillboardEdgeMargin),
+    ])
     superview.layoutIfNeeded()
 
     // Fade in.
@@ -173,15 +262,16 @@ enum SuccessAnimation {
                    })
 
     // Spring to target position.
+    let offset = CGPoint(x: targetCenter.x - originView.center.x,
+                         y: targetCenter.y - originView.center.y)
     UIView.animate(withDuration: duration * 0.3,
                    delay: 0.0,
                    usingSpringWithDamping: 0.5,
                    initialSpringVelocity: 1,
                    options: [],
                    animations: {
-                     container.center =
-                       CGPoint(x: container.center.x + distance * sin(angleRadians),
-                               y: container.center.y - distance * cos(angleRadians))
+                     centerXConstraint.constant = offset.x
+                     centerYConstraint.constant = offset.y
                      superview.layoutIfNeeded()
                    })
 
@@ -192,10 +282,9 @@ enum SuccessAnimation {
                    animations: {
                      container.transform = container.transform.scaledBy(x: 0.001, y: 0.001)
                      container.alpha = 0.0
-                     superview.layoutIfNeeded()
                    },
                    completion: { (_: Bool) in
-                     label.removeFromSuperview()
+                     container.removeFromSuperview()
                    })
   }
 
@@ -252,6 +341,7 @@ enum SuccessAnimation {
                   plusOneLabel: UILabel,
                   container: UIView,
                   srsLevelLabel: UILabel,
+                  avoidViews: [UIView] = [],
                   isSubjectFinished: Bool,
                   didLevelUp: Bool,
                   newSrsStage: SRSStage) {
@@ -279,7 +369,8 @@ enum SuccessAnimation {
           let srsLevelColor = TKMStyle.fillColor(forSRSStageCategory: newSrsStage.category)
           let srsLevelString = newSrsStage.category.description
 
-          createSpringyBillboard(originView: answerField, text: srsLevelString,
+          createSpringyBillboard(originView: answerField, avoidViews: avoidViews,
+                                 text: srsLevelString,
                                  font: UIFont.systemFont(ofSize: 16.0),
                                  textColor: .white, backgroundColor: srsLevelColor,
                                  cornerRadius: 5.0,

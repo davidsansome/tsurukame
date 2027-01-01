@@ -1963,6 +1963,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
         // the final position of the answerField, not the original position.
         SuccessAnimation.run(answerField: answerField, plusOneLabel: headerProgressLabel,
                              container: view, srsLevelLabel: levelLabel,
+                             avoidViews: [chips, previousSubjectButton, promptBarView],
                              isSubjectFinished: marked.subjectFinished,
                              didLevelUp: marked.didLevelUp, newSrsStage: marked.newSrsStage)
       }
