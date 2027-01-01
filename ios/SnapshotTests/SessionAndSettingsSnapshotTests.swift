@@ -95,6 +95,45 @@ final class SessionAndSettingsSnapshotTests: SnapshotTestCase {
     }
   }
 
+  func testReviewShakeAnimatesSubmitButtonWithAnswerField() throws {
+    let delegate = DummyReviewDelegate()
+    try withExtendedLifetime(delegate) {
+      let vc = makeReviewQuestionController(delegate: delegate, meaningFirst: false)
+      let nav = wrapInNavigationController(vc)
+      let defaultConfig = defaultViewImageConfig(style: .light)
+      let window = UIWindow(frame: CGRect(origin: .zero,
+                                          size: defaultConfig.size ?? UIScreen.main.bounds.size))
+      window.rootViewController = nav
+      window.makeKeyAndVisible()
+      nav.view.layoutIfNeeded()
+      defer {
+        window.isHidden = true
+        window.rootViewController = nil
+      }
+
+      let answerField = try XCTUnwrap(vc.view.subviews.first { $0 is AnswerTextField })
+      let submitButton = try XCTUnwrap(vc.view.subviews.first {
+        ($0 as? UIButton)?.accessibilityLabel == "Confirm"
+      })
+
+      vc.submitAnswerForTesting("abc")
+
+      let fieldAnim = try XCTUnwrap(answerField.layer
+        .animation(forKey: "shake") as? CABasicAnimation)
+      let buttonAnim = try XCTUnwrap(submitButton.layer
+        .animation(forKey: "shake") as? CABasicAnimation)
+      XCTAssertEqual(fieldAnim.keyPath, "transform.translation.x")
+      XCTAssertEqual(buttonAnim.keyPath, "transform.translation.x")
+      XCTAssertEqual(fieldAnim.fromValue as? Double, -10.0)
+      XCTAssertEqual(buttonAnim.fromValue as? Double, -10.0)
+      XCTAssertEqual(fieldAnim.toValue as? Double, 10.0)
+      XCTAssertEqual(buttonAnim.toValue as? Double, 10.0)
+      XCTAssertEqual(fieldAnim.duration, buttonAnim.duration)
+      XCTAssertEqual(fieldAnim.repeatCount, buttonAnim.repeatCount)
+      XCTAssertEqual(fieldAnim.autoreverses, buttonAnim.autoreverses)
+    }
+  }
+
   func testLessonsLearningMode() {
     let items = makeFixtureReviewItems()
     let vc = StoryboardScene.Lessons.initialScene.instantiate()

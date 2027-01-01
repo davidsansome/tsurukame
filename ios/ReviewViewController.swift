@@ -1874,18 +1874,18 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     case .Precise:
       markAnswer(.Correct)
     case .Imprecise:
-      if Settings.exactMatch { shakeView(answerField) }
+      if Settings.exactMatch { shakeAnswerField() }
       else { markAnswer(.Correct) }
     case .Incorrect:
       markAnswer(.Incorrect)
     case .OtherKanjiReading:
-      shakeView(answerField)
+      shakeAnswerField()
     case let .MismatchingOkurigana(ranges):
       highlightAndShakeAnswer(ranges: ranges)
     case let .ContainsInvalidCharacters(ranges):
       highlightAndShakeAnswer(ranges: ranges)
     case .IsReadingButWantMeaning:
-      shakeView(answerField)
+      shakeAnswerField()
 
       // The user knows the reading so mark it correct if they haven't done it yet.
       session.activeTask.answeredReading = true
@@ -1899,18 +1899,20 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
     answerField.attributedText = text
 
-    shakeView(answerField)
+    shakeAnswerField()
   }
 
-  func shakeView(_ view: UIView) {
-    let animation = CABasicAnimation(keyPath: "position")
+  private func shakeAnswerField() {
+    let animation = CABasicAnimation(keyPath: "transform.translation.x")
     animation.duration = 0.1
     animation.repeatCount = 3
     animation.autoreverses = true
-    animation.fromValue = NSValue(cgPoint: CGPoint(x: view.center.x - 10, y: view.center.y))
-    animation.toValue = NSValue(cgPoint: CGPoint(x: view.center.x + 10, y: view.center.y))
+    animation.fromValue = -10.0
+    animation.toValue = 10.0
 
-    view.layer.add(animation, forKey: nil)
+    for view: UIView in [answerField, submitButton] {
+      view.layer.add(animation, forKey: "shake")
+    }
   }
 
   private func markAnswer(_ result: AnswerResult) {
