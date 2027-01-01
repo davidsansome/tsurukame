@@ -213,6 +213,7 @@
 		A1D47E132F00000100000001 /* AvatarPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E122F00000100000001 /* AvatarPickerViewController.swift */; };
 		A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E142F00000100000001 /* UserAvatarTest.swift */; };
 		A1D47E352F00000100000001 /* SettingsSyncTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E342F00000100000001 /* SettingsSyncTest.swift */; };
+		A1D47E172F00000100000001 /* SettingsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D47E162F00000100000001 /* SettingsTest.swift */; };
 		A8C37490C70EB24EEC4C6AE8 /* PracticeCardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3565A0DBD16020ADBFAB194 /* PracticeCardItem.swift */; };
 		B15A00102F00000100000001 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00202F00000100000001 /* SnapshotTesting */; };
 		B15A00112F00000100000001 /* WaniKaniAPI in Frameworks */ = {isa = PBXBuildFile; productRef = B15A00212F00000100000001 /* WaniKaniAPI */; };
@@ -538,6 +539,7 @@
 		A1D47E122F00000100000001 /* AvatarPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarPickerViewController.swift; sourceTree = "<group>"; };
 		A1D47E142F00000100000001 /* UserAvatarTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatarTest.swift; sourceTree = "<group>"; };
 		A1D47E342F00000100000001 /* SettingsSyncTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSyncTest.swift; sourceTree = "<group>"; };
+		A1D47E162F00000100000001 /* SettingsTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTest.swift; sourceTree = "<group>"; };
 		B15A00022F00000100000001 /* SnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B15A00302F00000100000001 /* SnapshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestCase.swift; sourceTree = "<group>"; };
 		B15A00312F00000100000001 /* DashboardSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSnapshotTests.swift; sourceTree = "<group>"; };
@@ -966,6 +968,7 @@
 				63CAB3FA2604A1450057E1C2 /* URLRequest+SetBodyTest.swift */,
 				A1D47E142F00000100000001 /* UserAvatarTest.swift */,
 				A1D47E342F00000100000001 /* SettingsSyncTest.swift */,
+				A1D47E162F00000100000001 /* SettingsTest.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -1771,6 +1774,7 @@
 				A1D47E312F00000100000001 /* SettingsSync.swift in Sources */,
 				A1D47E152F00000100000001 /* UserAvatarTest.swift in Sources */,
 				A1D47E352F00000100000001 /* SettingsSyncTest.swift in Sources */,
+				A1D47E172F00000100000001 /* SettingsTest.swift in Sources */,
 				791B8B622D65B0F1000C8142 /* RecentMistakeHandler.swift in Sources */,
 				63DB065B25A055D70071DC1C /* TestingAppDelegate.swift in Sources */,
 				791B8B612D659106000C8142 /* RecentMistakesTest.swift in Sources */,

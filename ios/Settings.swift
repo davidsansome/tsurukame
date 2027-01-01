@@ -391,11 +391,12 @@ extension EnumArraySetting: SyncableSetting {
 
   // Converts settings stored by older versions of the app to their new form.
   static func migrate() {
-    // The SRS level indicator used to be an on/off switch.
+    // The SRS level indicator used to be an on/off switch that showed dots.
     let legacyKey = "showSRSLevelIndicator"
     if UserDefaults.standard.object(forKey: legacyKey) != nil {
-      if getArchiveData(false, key: legacyKey) {
-        srsLevelIndicatorStyle = .bubble
+      if UserDefaults.standard.object(forKey: #keyPath(srsLevelIndicatorStyle)) == nil,
+         getArchiveData(false, key: legacyKey) {
+        srsLevelIndicatorStyle = .dots
       }
       UserDefaults.standard.removeObject(forKey: legacyKey)
     }
